@@ -1,0 +1,99 @@
+openapi: 3.1.0
+info:
+  title: OpenClient Security Plane API
+  version: 0.1.0
+  description: >-
+    Zero-trust AWS Serverless control plane for RFC 8628 device activation,
+    OAuth 2.1 rotating refresh tokens with replay revocation, DynamoDB concurrent
+    playback leases, KMS-signed playback/CloudFront tokens, and KMS-encrypted
+    proactive OAuth refresh.
+servers:
+  - url: http://127.0.0.1:4190
+    description: Local zero-dependency wire-protocol server
+  - url: https://security.openclient.example
+    description: Production AWS API Gateway stage
+paths:
+  /healthz:
+    get:
+      summary: Service liveness check
+      responses:
+        '200':
+          description: Healthy control plane
+  /.well-known/jwks.json:
+    get:
+      summary: Public EC P-256 JSON Web Key Set backed by AWS KMS GetPublicKey
+      responses:
+        '200':
+          description: Public JWKS payload
+  /v1/device-auth/start:
+    post:
+      summary: Start RFC 8628 device authorization challenge for Smart TV or console
+      responses:
+        '201':
+          description: Device code and user activation code issued
+        '400':
+          description: Missing deviceId
+  /v1/device-auth/approve:
+    post:
+      summary: Approve or deny pending device activation code from trusted second-screen session
+      responses:
+        '200':
+          description: Device challenge updated
+        '404':
+          description: Device code expired or unknown
+  /v1/device-auth/token:
+    post:
+      summary: Exchange approved device code for KMS-signed ES256 access JWT and rotating refresh token
+      responses:
+        '200':
+          description: Token pair issued
+        '403':
+          description: Device authorization denied
+        '428':
+          description: Authorization still pending
+  /v1/tokens/refresh:
+    post:
+      summary: Rotate refresh token with OAuth 2.1 replay detection and family-wide revocation
+      responses:
+        '200':
+          description: Rotated token pair issued
+        '401':
+          description: Invalid token or TOKEN_REUSE_REVOKED security violation
+  /v1/playback/authorize:
+    post:
+      summary: Enforce BEX-* entitlements, acquire DynamoDB TTL stream lease, and mint KMS-signed playback/CloudFront tokens
+      responses:
+        '200':
+          description: Playback grant, DRM license JWT, and CloudFront signed cookies
+        '401':
+          description: Invalid or expired access JWT
+        '403':
+          description: Business restriction (BEX-PREMIUM-REQUIRED, BEX-MATURED-CONTENT, BEX-GEO-LOCATION)
+        '429':
+          description: Concurrent stream limit reached (BEX-STREAM-LIMIT-REACHED)
+  /v1/playback/heartbeat:
+    post:
+      summary: Extend TTL on an active playback concurrency lease
+      responses:
+        '200':
+          description: Lease extended
+        '404':
+          description: Lease expired or not found
+  /v1/playback/leases/{leaseId}:
+    delete:
+      summary: Release an active playback concurrency lease immediately
+      responses:
+        '200':
+          description: Lease released
+  /v1/vault/tokens/{provider}:
+    put:
+      summary: KMS-encrypt and store third-party OAuth tokens with proactive TTL refresh scheduling
+      responses:
+        '201':
+          description: Credential encrypted and stored
+  /v1/vault/tokens/{provider}/status:
+    get:
+      summary: Return non-secret connection status for a stored partner OAuth credential
+      responses:
+        '200':
+          description: Connection metadata without plaintext secrets

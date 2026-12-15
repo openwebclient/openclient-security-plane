@@ -1,0 +1,51 @@
+{
+  "name": "openclient-security-plane",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Zero-trust AWS Serverless IAM, RFC 8628 device activation, OAuth 2.1 replay-protected token rotation, DynamoDB concurrency lease, KMS edge signing, and proactive TTL/SNS OAuth refresh service.",
+  "type": "module",
+  "main": "./dist/src/index.js",
+  "types": "./dist/src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/src/index.d.ts",
+      "import": "./dist/src/index.js"
+    }
+  },
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "node ../build-once-spa-platform/tools/lint-rfc001.ts --no-frameworks .",
+    "build": "tsc",
+    "quality:check": "node ../build-once-spa-platform/packages/deploy-cli/bin/cli.mjs check-quality --root .",
+    "dev:server": "npm run build && node scripts/run-local-server.ts",
+    "test:unit": "npm run build && node --test src/__tests__/unit/*.test.mjs",
+    "test:cdk": "npm run build && node --test tests/cdkIamAssertions.test.mjs",
+    "test:wire": "npm run build && node --test tests/wireProtocolIntegration.test.mjs",
+    "test:coverage": "npm run build && node --test --experimental-test-coverage '--test-coverage-include=dist/src/**' '--test-coverage-include=dist/infra/**' src/__tests__/unit/*.test.mjs tests/*.test.mjs",
+    "test:coverage:gate": "npm run build && node ../build-once-spa-platform/tools/check-coverage-gate.ts --min-lines 80 --min-branches 75 --min-funcs 80 --include 'dist/src/**' --include 'dist/infra/**' -- src/__tests__/unit/*.test.mjs tests/*.test.mjs",
+    "test": "npm run test:unit && npm run test:cdk && npm run test:wire"
+  },
+  "devDependencies": {
+    "@build-once-spa/deploy-cli": "file:../build-once-spa-platform/packages/deploy-cli",
+    "@types/node": "^22.10.2",
+    "aws-cdk-lib": "^2.279.0",
+    "constructs": "^10.8.1",
+    "typescript": "^5.9.3"
+  },
+  "keywords": [
+    "aws-iam",
+    "aws-cdk",
+    "aws-kms",
+    "oauth2",
+    "device-authorization-grant",
+    "zero-trust",
+    "dynamodb",
+    "serverless",
+    "typescript"
+  ],
+  "license": "MIT"
+}

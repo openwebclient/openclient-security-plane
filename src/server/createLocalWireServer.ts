@@ -1,0 +1,101 @@
+import crypto from 'node:crypto';
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { createFailedResponse } from '../constants/envelopes.ts';
+import { createSecurityPlaneRouter } from '../router/index.ts';
+import type { SecurityPlaneServices } from '../types/dependencies.ts';
+import type { HttpRequestEvent } from '../types/event.ts';
+
+/**
+ * Running local wire-protocol server handle for zero-cost offline & CI integration testing.
+ */
+export interface LocalWireServerHandle {
+  readonly baseUrl: string;
+  readonly port: number;
+  close(): Promise<void>;
+}
+
+const MAX_BODY_BYTES = 64 * 1024;
+
+async function readJsonBody(req: http.IncomingMessage): Promise<Record<string, unknown> | null> {
+  const chunks: Buffer[] = [];
+  let totalBytes = 0;
+
+  for await (const chunk of req) {
+    const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    totalBytes += buf.length;
+    if (totalBytes > MAX_BODY_BYTES) throw new Error('Request payload exceeds 64KB limit.');
+    chunks.push(buf);
+  }
+
+  if (chunks.length === 0) return null;
+
+  const text = Buffer.concat(chunks).toString('utf8').trim();
+  if (!text) return null;
+
+  return JSON.parse(text) as Record<string, unknown>;
+}
+
+/**
+ * Starts a zero-dependency Node `http.Server` exposing the exact RFC-001 §6.6 router
+ * for local development, CI wire-protocol tests, and Composer DI integration.
+ */
+export async function startLocalWireServer(
+  services: SecurityPlaneServices,
+  port = 0,
+  host = '127.0.0.1',
+): Promise<LocalWireServerHandle> {
+  const dispatch = createSecurityPlaneRouter(services);
+
+  const server = http.createServer(async (req, res) => {
+    const url = new URL(req.url ?? '/', `http://${host}`);
+    const query: Record<string, string | undefined> = {};
+    url.searchParams.forEach((value, key) => {
+      query[key] = value;
+    });
+
+    const headers: Record<string, string | undefined> = {};
+    for (const [k, v] of Object.entries(req.headers)) {
+      headers[k.toLowerCase()] = Array.isArray(v) ? v[0] : v;
+    }
+
+    try {
+      const body = await readJsonBody(req);
+      const event: HttpRequestEvent = {
+        method: req.method ?? 'GET',
+        path: url.pathname,
+        headers,
+        query,
+        pathParams: {},
+        body,
+        correlationId: headers['x-correlation-id'] ?? crypto.randomUUID(),
+      };
+
+      const response = await dispatch(event);
+      res.writeHead(response.statusCode, response.headers);
+      res.end(JSON.stringify(response.body));
+    } catch (err: unknown) {
+      const isSyntax = err instanceof SyntaxError;
+      const fallback = createFailedResponse(
+        isSyntax ? 'Invalid Request' : 'Internal Server Error',
+        isSyntax ? 'Malformed JSON body.' : 'Unexpected control-plane failure.',
+        isSyntax ? 400 : 500,
+      );
+
+      res.writeHead(fallback.statusCode, fallback.headers);
+      res.end(JSON.stringify(fallback.body));
+    }
+  });
+
+  await new Promise<void>((resolve) => {
+    server.listen(port, host, () => resolve());
+  });
+
+  const address = server.address() as AddressInfo;
+
+  return {
+    baseUrl: `http://${host}:${address.port}`,
+    port: address.port,
+    close: () => new Promise<void>((resolve, reject) => server.close((err) => (err ? reject(err) : resolve()))),
+  };
+}

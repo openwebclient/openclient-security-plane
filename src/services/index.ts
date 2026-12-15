@@ -1,0 +1,85 @@
+import { createLocalKmsCryptoProvider } from '../crypto/kmsSigner.ts';
+import { redactSensitiveFields } from '../crypto/tokenUtils.ts';
+import { createInMemoryDynamoStore } from '../storage/dynamoClient.ts';
+import type { SecurityPlaneConfig } from '../types/config.ts';
+import type { CreateServicesOverrides, SecurityPlaneServices } from '../types/dependencies.ts';
+import type { UpstreamOAuthClient } from '../types/domain.ts';
+import type { SecurityAuditRecord } from '../types/event.ts';
+import { DeviceAuthService } from './deviceAuthService.ts';
+import { OAuthVaultService } from './oauthVaultService.ts';
+import { PlaybackLeaseService } from './playbackLeaseService.ts';
+
+const REQUIRED_CONFIG_KEYS: ReadonlyArray<keyof SecurityPlaneConfig> = [
+  'stage',
+  'issuer',
+  'audience',
+  'verificationUri',
+  'cloudfrontDomain',
+  'cloudfrontKeyPairId',
+  'tableName',
+  'signingKeyId',
+  'vaultKeyId',
+];
+
+function assertValidConfig(config: Partial<SecurityPlaneConfig> | null | undefined): asserts config is SecurityPlaneConfig {
+  if (!config || typeof config !== 'object') {
+    throw new TypeError(`config must contain ${REQUIRED_CONFIG_KEYS.join(', ')}`);
+  }
+
+  for (const key of REQUIRED_CONFIG_KEYS) {
+    const val = config[key];
+    if (typeof val !== 'string' || val.trim().length === 0) {
+      throw new TypeError(`config must contain non-empty string "${key}"`);
+    }
+  }
+}
+
+const DEFAULT_UPSTREAM_OAUTH: UpstreamOAuthClient = {
+  async refreshToken(provider: string, refreshToken: string) {
+    return {
+      accessToken: `refreshed-access-${provider}-${refreshToken.slice(0, 6)}`,
+      refreshToken: `refreshed-rt-${provider}-${Date.now()}`,
+      expiresInSec: 3600,
+      scope: 'presence:write',
+    };
+  },
+};
+
+/**
+ * Wires all domain services once with constructor-injected collaborators and fail-fast
+ * startup validation (RFC-001 §6.6 & §8.2 Tier A).
+ */
+export function createServices(
+  config: Partial<SecurityPlaneConfig>,
+  overrides: CreateServicesOverrides = {},
+): SecurityPlaneServices {
+  assertValidConfig(config);
+
+  const nowEpochSec = overrides.nowEpochSec ?? (() => Math.floor(Date.now() / 1000));
+  const store = overrides.store ?? createInMemoryDynamoStore(nowEpochSec);
+  const crypto = overrides.crypto ?? createLocalKmsCryptoProvider(config.signingKeyId, config.vaultKeyId);
+  const upstreamOAuth = overrides.upstreamOAuth ?? DEFAULT_UPSTREAM_OAUTH;
+
+  const emitAudit = (record: SecurityAuditRecord): void => {
+    const safeRecord: SecurityAuditRecord = { ...record, details: redactSensitiveFields(record.details) };
+    overrides.onAudit?.(safeRecord);
+  };
+
+  const deviceAuthService = new DeviceAuthService(config, store, crypto, nowEpochSec, emitAudit);
+  const playbackLeaseService = new PlaybackLeaseService(config, store, crypto, nowEpochSec, emitAudit);
+  const oauthVaultService = new OAuthVaultService(config, store, crypto, upstreamOAuth, nowEpochSec, emitAudit);
+
+  return Object.freeze({
+    config,
+    store,
+    crypto,
+    deviceAuthService,
+    playbackLeaseService,
+    oauthVaultService,
+    emitAudit,
+  });
+}
+
+export { DeviceAuthService } from './deviceAuthService.ts';
+export { OAuthVaultService, type OAuthVaultStatus } from './oauthVaultService.ts';
+export { PlaybackLeaseService, type PlaybackAuthorizeInput } from './playbackLeaseService.ts';

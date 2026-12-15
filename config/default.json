@@ -1,0 +1,18 @@
+{
+  "stage": "local",
+  "issuer": "https://security.openclient.local",
+  "audience": "openclient-media-clients",
+  "verificationUri": "https://app.openclient.local/activate",
+  "cloudfrontDomain": "https://cdn.openclient.local",
+  "cloudfrontKeyPairId": "K2OPENCLIENTKEY",
+  "tableName": "openclient-security-plane",
+  "signingKeyId": "alias/openclient-jwt-signing",
+  "vaultKeyId": "alias/openclient-oauth-vault",
+  "deviceCodeTtlSec": 600,
+  "accessTokenTtlSec": 900,
+  "refreshTokenTtlSec": 2592000,
+  "leaseTtlSec": 120,
+  "playbackTokenTtlSec": 300,
+  "oauthRefreshBufferSec": 300,
+  "maxRefreshRetries": 3
+}

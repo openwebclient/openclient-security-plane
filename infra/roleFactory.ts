@@ -1,0 +1,84 @@
+import * as iam from 'aws-cdk-lib/aws-iam';
+import type { Construct } from 'constructs';
+import { buildDynamoPartitionPolicy, buildKmsScopedPolicy, createScopedLambdaRole } from './iamPolicies.ts';
+
+/**
+ * Resource ARNs injected when assembling per-function least-privilege Lambda roles.
+ */
+export interface SecurityPlaneRoleArns {
+  prefix: string;
+  tableArn: string;
+  signingKeyArn: string;
+  vaultKeyArn: string;
+  refreshTopicArn: string;
+}
+
+/**
+ * Isolated per-function IAM roles enforcing strict DynamoDB `LeadingKeys` and split KMS blast radius.
+ */
+export interface SecurityPlaneRoles {
+  readonly deviceAuthRole: iam.Role;
+  readonly playbackLeaseRole: iam.Role;
+  readonly oauthVaultRole: iam.Role;
+  readonly oauthRefreshWorkerRole: iam.Role;
+}
+
+/**
+ * Provisions four distinct least-privilege Lambda IAM roles with zero wildcard actions or resources.
+ */
+export function createSecurityPlaneRoles(scope: Construct, arns: SecurityPlaneRoleArns): SecurityPlaneRoles {
+  const deviceAuthRole = createScopedLambdaRole(scope, 'DeviceAuthRole', {
+    functionName: `${arns.prefix}-device-auth`,
+    description: 'Least-privilege role for RFC 8628 device activation and OAuth 2.1 token rotation.',
+    statements: [
+      buildDynamoPartitionPolicy(
+        arns.tableArn,
+        ['dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:DeleteItem'],
+        ['DEVICE#*', 'USERCODE#*', 'TOKEN#*'],
+      ),
+      buildKmsScopedPolicy(arns.signingKeyArn, ['kms:Sign', 'kms:GetPublicKey']),
+    ],
+  });
+
+  const playbackLeaseRole = createScopedLambdaRole(scope, 'PlaybackLeaseRole', {
+    functionName: `${arns.prefix}-playback-lease`,
+    description: 'Least-privilege role for stream concurrency leases and playback edge signing.',
+    statements: [
+      buildDynamoPartitionPolicy(
+        arns.tableArn,
+        ['dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:Query', 'dynamodb:DeleteItem'],
+        ['LEASE#*'],
+      ),
+      buildKmsScopedPolicy(arns.signingKeyArn, ['kms:Sign', 'kms:Verify', 'kms:GetPublicKey']),
+    ],
+  });
+
+  const oauthVaultRole = createScopedLambdaRole(scope, 'OAuthVaultRole', {
+    functionName: `${arns.prefix}-oauth-vault`,
+    description: 'Least-privilege role for KMS-encrypted OAuth vault storage and status.',
+    statements: [
+      buildDynamoPartitionPolicy(arns.tableArn, ['dynamodb:GetItem', 'dynamodb:PutItem'], ['VAULT#*']),
+      buildKmsScopedPolicy(arns.vaultKeyArn, ['kms:Encrypt']),
+    ],
+  });
+
+  const oauthRefreshWorkerRole = createScopedLambdaRole(scope, 'OAuthRefreshWorkerRole', {
+    functionName: `${arns.prefix}-oauth-refresh-worker`,
+    description: 'Least-privilege async worker role for TTL-triggered OAuth refresh and corrupt-token deletion.',
+    statements: [
+      buildDynamoPartitionPolicy(
+        arns.tableArn,
+        ['dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:DeleteItem'],
+        ['VAULT#*'],
+      ),
+      buildKmsScopedPolicy(arns.vaultKeyArn, ['kms:Encrypt', 'kms:Decrypt']),
+      new iam.PolicyStatement({
+        effect: iam.Effect.ALLOW,
+        actions: ['sns:Publish'],
+        resources: [arns.refreshTopicArn],
+      }),
+    ],
+  });
+
+  return { deviceAuthRole, playbackLeaseRole, oauthVaultRole, oauthRefreshWorkerRole };
+}
