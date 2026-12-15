@@ -10,7 +10,7 @@
 [![Tests: 66 Passing](https://img.shields.io/badge/Tests-57%20Unit%20%2B%204%20CDK%20%2B%205%20Wire-22c55e.svg)](#4-quick-start--dual-mode-verification)
 [![Coverage Gate](https://img.shields.io/badge/Coverage-99.8%25%20L%20%7C%2093.2%25%20B%20%7C%2099.1%25%20F-10b981.svg)](#4-quick-start--dual-mode-verification)
 
-[Demo & Walkthrough](./DEMO.md) · [OpenAPI 3.1 Contract](./open-api.yaml) · [Security Policy](./SECURITY.md) · [Contributing](./CONTRIBUTING.md)
+[Codebase Tour](./CODEBASE_TOUR.md) · [Demo & Walkthrough](./DEMO.md) · [OpenAPI 3.1 Contract](./open-api.yaml) · [Security Policy](./SECURITY.md) · [Contributing](./CONTRIBUTING.md)
 
 </div>
 
