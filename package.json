@@ -18,16 +18,16 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "lint": "node ../build-once-spa-platform/tools/lint-rfc001.ts --no-frameworks .",
+    "lint": "npx build-once-spa lint --no-frameworks --root .",
     "docs:pdf": "node ../build-once-spa-platform/tools/render-docs-pdf.ts",
     "build": "tsc",
-    "quality:check": "node ../build-once-spa-platform/packages/deploy-cli/bin/cli.mjs check-quality --root .",
+    "quality:check": "npx build-once-spa check-quality --root .",
     "dev:server": "npm run build && node scripts/run-local-server.ts",
     "test:unit": "npm run build && node --test src/__tests__/unit/*.test.mjs",
     "test:cdk": "npm run build && node --test tests/cdkIamAssertions.test.mjs",
     "test:wire": "npm run build && node --test tests/wireProtocolIntegration.test.mjs",
     "test:coverage": "npm run build && node --test --experimental-test-coverage '--test-coverage-include=dist/src/**' '--test-coverage-include=dist/infra/**' src/__tests__/unit/*.test.mjs tests/*.test.mjs",
-    "test:coverage:gate": "npm run build && node ../build-once-spa-platform/tools/check-coverage-gate.ts --min-lines 80 --min-branches 75 --min-funcs 80 --include 'dist/src/**' --include 'dist/infra/**' -- src/__tests__/unit/*.test.mjs tests/*.test.mjs",
+    "test:coverage:gate": "npm run build && npx build-once-spa coverage-gate --root . --min-lines 80 --min-branches 75 --min-funcs 80 --include 'dist/src/**,dist/infra/**' --tests 'src/__tests__/unit/*.test.mjs,tests/*.test.mjs'",
     "test": "npm run test:unit && npm run test:cdk && npm run test:wire"
   },
   "devDependencies": {
