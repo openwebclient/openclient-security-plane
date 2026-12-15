@@ -21,10 +21,20 @@ export interface KmsCryptoProvider {
   readonly signingKeyId: string;
   readonly vaultKeyId: string;
   signBytes(payload: Buffer): Promise<Buffer>;
-  verifyBytes(payload: Buffer, signature: Buffer): Promise<boolean>;
+  verifyBytes(payload: Buffer, signature: Buffer, kid?: string): Promise<boolean>;
   getPublicJwk(): Promise<PublicJwk>;
+  /** Optional multi-key JWKS endpoint supporting overlapping active + retiring keys (RFC-003 v1.1). */
+  getPublicJwks?(): Promise<PublicJwk[]>;
   encryptSecret(plaintext: string): Promise<string>;
   decryptSecret(ciphertext: string): Promise<string>;
+}
+
+/**
+ * Optional key-rotation configuration attaching retiring public keys during KMS rotation windows.
+ */
+export interface LocalKmsCryptoOptions {
+  /** Retiring providers still accepted for JWT verification and published on `/.well-known/jwks.json`. */
+  retiringProviders?: ReadonlyArray<KmsCryptoProvider>;
 }
 
 const GCM_IV_BYTES = 12;
@@ -37,16 +47,25 @@ const GCM_TAG_BYTES = 16;
 export function createLocalKmsCryptoProvider(
   signingKeyId = 'alias/openclient-jwt-signing',
   vaultKeyId = 'alias/openclient-oauth-vault',
+  options: LocalKmsCryptoOptions = {},
 ): KmsCryptoProvider {
   const { publicKey, privateKey } = crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
   const vaultKey = crypto.randomBytes(32);
+  const retiringProviders = options.retiringProviders ?? [];
 
   async function signBytes(payload: Buffer): Promise<Buffer> {
     return crypto.sign('sha256', payload, { key: privateKey, dsaEncoding: 'ieee-p1363' });
   }
 
-  async function verifyBytes(payload: Buffer, signature: Buffer): Promise<boolean> {
-    return crypto.verify('sha256', payload, { key: publicKey, dsaEncoding: 'ieee-p1363' }, signature);
+  async function verifyBytes(payload: Buffer, signature: Buffer, kid?: string): Promise<boolean> {
+    if (!kid || kid === signingKeyId) {
+      return crypto.verify('sha256', payload, { key: publicKey, dsaEncoding: 'ieee-p1363' }, signature);
+    }
+
+    const retiring = retiringProviders.find((provider) => provider.signingKeyId === kid);
+    if (!retiring) return false;
+
+    return retiring.verifyBytes(payload, signature, kid);
   }
 
   async function getPublicJwk(): Promise<PublicJwk> {
@@ -61,6 +80,13 @@ export function createLocalKmsCryptoProvider(
       use: 'sig',
       kid: signingKeyId,
     };
+  }
+
+  async function getPublicJwks(): Promise<PublicJwk[]> {
+    const active = await getPublicJwk();
+    const retiringJwks = await Promise.all(retiringProviders.map((provider) => provider.getPublicJwk()));
+
+    return [active, ...retiringJwks];
   }
 
   async function encryptSecret(plaintext: string): Promise<string> {
@@ -94,6 +120,7 @@ export function createLocalKmsCryptoProvider(
     signBytes,
     verifyBytes,
     getPublicJwk,
+    getPublicJwks,
     encryptSecret,
     decryptSecret,
   });

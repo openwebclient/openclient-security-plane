@@ -21,6 +21,8 @@ const REQUIRED_CONFIG_KEYS: ReadonlyArray<keyof SecurityPlaneConfig> = [
   'vaultKeyId',
 ];
 
+const MAX_SHORT_LIVED_JWT_TTL_SEC = 900;
+
 function assertValidConfig(config: Partial<SecurityPlaneConfig> | null | undefined): asserts config is SecurityPlaneConfig {
   if (!config || typeof config !== 'object') {
     throw new TypeError(`config must contain ${REQUIRED_CONFIG_KEYS.join(', ')}`);
@@ -31,6 +33,14 @@ function assertValidConfig(config: Partial<SecurityPlaneConfig> | null | undefin
     if (typeof val !== 'string' || val.trim().length === 0) {
       throw new TypeError(`config must contain non-empty string "${key}"`);
     }
+  }
+
+  if (typeof config.accessTokenTtlSec === 'number' && config.accessTokenTtlSec > MAX_SHORT_LIVED_JWT_TTL_SEC) {
+    throw new TypeError(`config.accessTokenTtlSec must be <= ${MAX_SHORT_LIVED_JWT_TTL_SEC}s (RFC-003 v1.1 §2.2)`);
+  }
+
+  if (typeof config.playbackTokenTtlSec === 'number' && config.playbackTokenTtlSec > MAX_SHORT_LIVED_JWT_TTL_SEC) {
+    throw new TypeError(`config.playbackTokenTtlSec must be <= ${MAX_SHORT_LIVED_JWT_TTL_SEC}s (RFC-003 v1.1 §2.2)`);
   }
 }
 

@@ -1,4 +1,8 @@
 export {
+  createSecurityPlaneHttpApi,
+  type SecurityPlaneHttpApiTargets,
+} from './httpApiFactory.ts';
+export {
   buildDynamoPartitionPolicy,
   buildKmsScopedPolicy,
   createScopedLambdaRole,

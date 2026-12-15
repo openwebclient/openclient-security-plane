@@ -101,4 +101,62 @@ describe('SecurityPlaneStack AWS CDK Least-Privilege IAM Assertions', () => {
     assert.ok(trustJson.includes('sts.amazonaws.com'));
     assert.ok(trustJson.includes('repo:openclient-org/openclient-security-plane:ref:refs/heads/main'));
   });
+
+  it('wires API Gateway HTTP API routes, SNS refresh subscription, real ARM64 Lambda entrypoints, and API domain outputs', () => {
+    template.resourceCountIs('AWS::ApiGatewayV2::Api', 1);
+    template.resourceCountIs('AWS::ApiGatewayV2::Route', 11);
+    template.resourceCountIs('AWS::SNS::Subscription', 1);
+
+    template.hasResourceProperties('AWS::Lambda::Function', {
+      Runtime: 'nodejs22.x',
+      Architectures: ['arm64'],
+      Handler: 'src/aws/lambdaEntrypoints.deviceAuthHandler',
+    });
+    template.hasResourceProperties('AWS::Lambda::Function', {
+      Handler: 'src/aws/lambdaEntrypoints.playbackLeaseHandler',
+    });
+    template.hasResourceProperties('AWS::Lambda::Function', {
+      Handler: 'src/aws/lambdaEntrypoints.oauthVaultHandler',
+    });
+    template.hasResourceProperties('AWS::Lambda::Function', {
+      Handler: 'src/aws/lambdaEntrypoints.oauthRefreshWorkerHandler',
+    });
+
+    const outputs = template.findOutputs('*');
+    assert.ok(outputs.SecurityPlaneApiUrl, 'Expected SecurityPlaneApiUrl CloudFormation output');
+    assert.ok(outputs.SecurityPlaneApiDomain, 'Expected SecurityPlaneApiDomain CloudFormation output');
+  });
+
+  it('defaults DynamoDB PITR off in dev stage for zero-cost free-tier operation', () => {
+    const devApp = new cdk.App();
+    const devStack = new SecurityPlaneStack(devApp, 'DevSecurityPlaneStack', {
+      stage: 'dev',
+      githubOrg: 'openclient-org',
+      githubRepo: 'openclient-security-plane',
+      env: { account: '111122223333', region: 'us-east-1' },
+    });
+    const devTemplate = Template.fromStack(devStack);
+
+    devTemplate.hasResourceProperties('AWS::DynamoDB::Table', {
+      PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: false },
+    });
+  });
+
+  it('enforces RFC-003 v1.1 denial-of-wallet bounds: Lambda caps, API throttling, SQS DLQ, and zero idle NAT Gateways', () => {
+    template.resourceCountIs('AWS::EC2::NatGateway', 0);
+    template.resourceCountIs('AWS::SQS::Queue', 1);
+
+    template.hasResourceProperties('AWS::Lambda::Function', {
+      MemorySize: 256,
+      Timeout: 15,
+      ReservedConcurrentExecutions: 25,
+    });
+
+    template.hasResourceProperties('AWS::ApiGatewayV2::Stage', {
+      DefaultRouteSettings: {
+        ThrottlingRateLimit: 100,
+        ThrottlingBurstLimit: 200,
+      },
+    });
+  });
 });

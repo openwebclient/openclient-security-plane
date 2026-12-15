@@ -1,4 +1,5 @@
 export * from './__fixtures__/index.ts';
+export * from './aws/index.ts';
 export * from './constants/index.ts';
 export * from './controllers/index.ts';
 export * from './crypto/index.ts';

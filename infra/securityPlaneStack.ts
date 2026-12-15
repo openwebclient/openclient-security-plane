@@ -1,10 +1,17 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import * as cdk from 'aws-cdk-lib';
+import type * as apigwv2 from 'aws-cdk-lib/aws-apigatewayv2';
 import * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
 import type * as iam from 'aws-cdk-lib/aws-iam';
 import * as kms from 'aws-cdk-lib/aws-kms';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
+import { SnsEventSource } from 'aws-cdk-lib/aws-lambda-event-sources';
 import * as sns from 'aws-cdk-lib/aws-sns';
+import * as sqs from 'aws-cdk-lib/aws-sqs';
 import type { Construct } from 'constructs';
+import { createSecurityPlaneHttpApi } from './httpApiFactory.ts';
 import { createGitHubOidcDeployRole } from './oidcDeployRole.ts';
 import { createSecurityPlaneRoles } from './roleFactory.ts';
 
@@ -16,24 +23,43 @@ export interface SecurityPlaneStackProps extends cdk.StackProps {
   githubOrg: string;
   githubRepo: string;
   allowedBranch?: string;
+  issuer?: string;
+  audience?: string;
+  verificationUri?: string;
+  cloudfrontDomain?: string;
+  cloudfrontKeyPairId?: string;
+  enablePointInTimeRecovery?: boolean;
+  lambdaCodeAssetPath?: string;
+  /** Hard per-Lambda concurrency cap preventing denial-of-wallet spikes (RFC-003 v1.1 §2.3). */
+  maxFunctionConcurrency?: number;
 }
 
-const PLACEHOLDER_HANDLER = 'exports.handler = async () => ({ statusCode: 200, body: "ok" });';
+function resolveDefaultLambdaAssetPath(): string {
+  const currentDir = path.dirname(fileURLToPath(import.meta.url));
+  const distRoot = path.resolve(currentDir, '..');
+  if (fs.existsSync(path.join(distRoot, 'src', 'aws', 'lambdaEntrypoints.js'))) {
+    return distRoot;
+  }
+
+  return path.resolve(distRoot, 'dist');
+}
 
 /**
  * AWS CDK stack enforcing per-function least-privilege IAM roles, DynamoDB `LeadingKeys`
- * partition isolation, split KMS signing vs. vault keys, and GitHub OIDC deploy boundaries.
+ * partition isolation, split KMS signing vs. vault keys, HTTP API routing, and OIDC boundaries.
  */
 export class SecurityPlaneStack extends cdk.Stack {
   readonly table: dynamodb.Table;
   readonly signingKey: kms.Key;
   readonly vaultEncryptionKey: kms.Key;
   readonly refreshTopic: sns.Topic;
+  readonly httpApi: apigwv2.HttpApi;
 
   constructor(scope: Construct, id: string, props: SecurityPlaneStackProps) {
     super(scope, id, props);
 
     const prefix = `openclient-security-plane-${props.stage}`;
+    const pitrEnabled = props.enablePointInTimeRecovery ?? props.stage === 'prod';
 
     this.table = new dynamodb.Table(this, 'SecurityPlaneTable', {
       tableName: prefix,
@@ -42,7 +68,7 @@ export class SecurityPlaneStack extends cdk.Stack {
       billingMode: dynamodb.BillingMode.PAY_PER_REQUEST,
       timeToLiveAttribute: 'ttl',
       stream: dynamodb.StreamViewType.NEW_AND_OLD_IMAGES,
-      pointInTimeRecoverySpecification: { pointInTimeRecoveryEnabled: true },
+      pointInTimeRecoverySpecification: { pointInTimeRecoveryEnabled: pitrEnabled },
       removalPolicy: cdk.RemovalPolicy.DESTROY,
     });
 
@@ -74,29 +100,67 @@ export class SecurityPlaneStack extends cdk.Stack {
       refreshTopicArn: this.refreshTopic.topicArn,
     });
 
-    const fnSpecs: ReadonlyArray<{ id: string; name: string; role: iam.Role }> = [
-      { id: 'DeviceAuthFn', name: `${prefix}-device-auth`, role: roles.deviceAuthRole },
-      { id: 'PlaybackLeaseFn', name: `${prefix}-playback-lease`, role: roles.playbackLeaseRole },
-      { id: 'OAuthVaultApiFn', name: `${prefix}-oauth-vault`, role: roles.oauthVaultRole },
-      { id: 'OAuthRefreshWorkerFn', name: `${prefix}-oauth-refresh-worker`, role: roles.oauthRefreshWorkerRole },
-    ];
+    const assetPath = props.lambdaCodeAssetPath ?? resolveDefaultLambdaAssetPath();
+    const sharedEnv: Record<string, string> = {
+      STAGE: props.stage,
+      TABLE_NAME: this.table.tableName,
+      SIGNING_KEY_ID: this.signingKey.keyArn,
+      VAULT_KEY_ID: this.vaultEncryptionKey.keyArn,
+      ISSUER: props.issuer ?? `https://auth.${props.stage}.openclient.local`,
+      AUDIENCE: props.audience ?? 'openclient-media',
+      VERIFICATION_URI: props.verificationUri ?? `https://app.${props.stage}.openclient.local/activate`,
+      CLOUDFRONT_DOMAIN: props.cloudfrontDomain ?? `media.${props.stage}.openclient.local`,
+      CLOUDFRONT_KEY_PAIR_ID: props.cloudfrontKeyPairId ?? 'KOPENCLIENTDEV',
+    };
 
-    for (const spec of fnSpecs) {
-      new lambda.Function(this, spec.id, {
-        functionName: spec.name,
+    const makeFn = (fnId: string, name: string, handler: string, role: iam.Role): lambda.Function =>
+      new lambda.Function(this, fnId, {
+        functionName: name,
         runtime: lambda.Runtime.NODEJS_22_X,
-        handler: 'index.handler',
-        code: lambda.Code.fromInline(PLACEHOLDER_HANDLER),
-        role: spec.role,
-        environment: { TABLE_NAME: this.table.tableName, STAGE: props.stage },
+        architecture: lambda.Architecture.ARM_64,
+        memorySize: 256,
+        timeout: cdk.Duration.seconds(15),
+        reservedConcurrentExecutions: props.maxFunctionConcurrency ?? 25,
+        handler,
+        code: lambda.Code.fromAsset(assetPath),
+        role,
+        environment: sharedEnv,
       });
-    }
+
+    const deviceAuthFn = makeFn('DeviceAuthFn', `${prefix}-device-auth`, 'src/aws/lambdaEntrypoints.deviceAuthHandler', roles.deviceAuthRole);
+    const playbackLeaseFn = makeFn('PlaybackLeaseFn', `${prefix}-playback-lease`, 'src/aws/lambdaEntrypoints.playbackLeaseHandler', roles.playbackLeaseRole);
+    const oauthVaultFn = makeFn('OAuthVaultApiFn', `${prefix}-oauth-vault`, 'src/aws/lambdaEntrypoints.oauthVaultHandler', roles.oauthVaultRole);
+    const refreshWorkerFn = makeFn('OAuthRefreshWorkerFn', `${prefix}-oauth-refresh-worker`, 'src/aws/lambdaEntrypoints.oauthRefreshWorkerHandler', roles.oauthRefreshWorkerRole);
+
+    const refreshDlq = new sqs.Queue(this, 'OAuthRefreshDlq', {
+      queueName: `${prefix}-oauth-refresh-dlq`,
+      retentionPeriod: cdk.Duration.days(14),
+      encryptionMasterKey: this.vaultEncryptionKey,
+    });
+
+    refreshWorkerFn.addEventSource(new SnsEventSource(this.refreshTopic, { deadLetterQueue: refreshDlq }));
+
+    this.httpApi = createSecurityPlaneHttpApi(this, {
+      apiName: `${prefix}-http-api`,
+      deviceAuthFn,
+      playbackLeaseFn,
+      oauthVaultFn,
+    });
 
     createGitHubOidcDeployRole(this, 'GitHubOidcDeployRole', {
       githubOrg: props.githubOrg,
       githubRepo: props.githubRepo,
       allowedBranch: props.allowedBranch,
       stackPrefix: prefix,
+    });
+
+    new cdk.CfnOutput(this, 'SecurityPlaneApiUrl', {
+      value: this.httpApi.apiEndpoint,
+      description: 'Base HTTPS endpoint of the Security Plane API Gateway HTTP API.',
+    });
+    new cdk.CfnOutput(this, 'SecurityPlaneApiDomain', {
+      value: cdk.Fn.select(2, cdk.Fn.split('/', this.httpApi.apiEndpoint)),
+      description: 'Hostname of the Security Plane HTTP API for CloudFront HttpOrigin wiring.',
     });
   }
 }

@@ -4,7 +4,7 @@
 
 **10-minute guided map for new engineers: RFC-001 §6.6 Middleware-DI serverless API, zero-private-key KMS signing, OAuth 2.1 replay protection, DynamoDB leases, and least-privilege AWS CDK IAM.**
 
-[Back to README](./README.md) · [OpenAPI 3.1 Contract](./open-api.yaml) · [Demo](./DEMO.md)
+[<kbd>&nbsp;Back to README&nbsp;</kbd>](./README.md) [<kbd>&nbsp;OpenAPI 3.1 Contract&nbsp;</kbd>](./open-api.yaml) [<kbd>&nbsp;Demo&nbsp;</kbd>](./DEMO.md)
 
 </div>
 

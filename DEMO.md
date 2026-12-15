@@ -4,7 +4,7 @@
 
 **Happy-path and adversarial sad-path verification across RFC 8628 QR activation, OAuth 2.1 replay revocation, concurrent stream leases, KMS vault refresh, and CDK IAM assertions.**
 
-[Back to README](./README.md) · [OpenAPI 3.1 Contract](./open-api.yaml)
+[<kbd>&nbsp;Back to README&nbsp;</kbd>](./README.md) [<kbd>&nbsp;OpenAPI 3.1 Contract&nbsp;</kbd>](./open-api.yaml)
 
 </div>
 

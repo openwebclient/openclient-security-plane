@@ -4,9 +4,11 @@ import type { UserEntitlements } from '../../types/domain.ts';
 import type { HttpResponse } from '../../types/event.ts';
 
 export async function getJwksController(event: RequestWithDependencies): Promise<HttpResponse> {
-  const jwk = await event.dependencies.crypto.getPublicJwk();
+  const keys = event.dependencies.crypto.getPublicJwks
+    ? await event.dependencies.crypto.getPublicJwks()
+    : [await event.dependencies.crypto.getPublicJwk()];
 
-  return createSuccessfulResponse('JWKS public signing keys', { keys: [jwk] }, 200, {
+  return createSuccessfulResponse('JWKS public signing keys', { keys }, 200, {
     'cache-control': 'public, max-age=300',
   });
 }

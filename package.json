@@ -19,6 +19,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "lint": "node ../build-once-spa-platform/tools/lint-rfc001.ts --no-frameworks .",
+    "docs:pdf": "node ../build-once-spa-platform/tools/render-docs-pdf.ts",
     "build": "tsc",
     "quality:check": "node ../build-once-spa-platform/packages/deploy-cli/bin/cli.mjs check-quality --root .",
     "dev:server": "npm run build && node scripts/run-local-server.ts",

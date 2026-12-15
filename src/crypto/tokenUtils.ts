@@ -57,14 +57,15 @@ export async function verifyJwt<TClaims extends Record<string, unknown> = Record
   const [encodedHeader, encodedClaims, encodedSig] = parts;
   if (!encodedHeader || !encodedClaims || !encodedSig) return null;
 
-  const valid = await kms.verifyBytes(
-    Buffer.from(`${encodedHeader}.${encodedClaims}`, 'utf8'),
-    Buffer.from(encodedSig, 'base64url'),
-  );
-  if (!valid) return null;
-
   try {
     const header = JSON.parse(Buffer.from(encodedHeader, 'base64url').toString('utf8')) as VerifiedJwt['header'];
+    const valid = await kms.verifyBytes(
+      Buffer.from(`${encodedHeader}.${encodedClaims}`, 'utf8'),
+      Buffer.from(encodedSig, 'base64url'),
+      typeof header.kid === 'string' ? header.kid : undefined,
+    );
+    if (!valid) return null;
+
     const claims = JSON.parse(Buffer.from(encodedClaims, 'base64url').toString('utf8')) as TClaims;
     const exp = typeof claims.exp === 'number' ? claims.exp : 0;
 
