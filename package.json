@@ -31,7 +31,7 @@
     "test": "npm run test:unit && npm run test:cdk && npm run test:wire"
   },
   "devDependencies": {
-    "@build-once-spa/deploy-cli": "file:../build-once-spa-platform/packages/deploy-cli",
+    "@build-once-spa/deploy-cli": "^0.1.0",
     "@types/node": "^22.10.2",
     "aws-cdk-lib": "^2.279.0",
     "constructs": "^10.8.1",

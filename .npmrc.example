@@ -1,0 +1,5 @@
+# Copy to .npmrc (gitignored) or inject NPM_REGISTRY_URL / NPM_TOKEN in CI.
+# Local incremental dev: NPM_REGISTRY_URL=http://127.0.0.1:4873/
+# Enterprise / CI:       NPM_REGISTRY_URL=https://npm.pkg.github.com/
+@build-once-spa:registry=${NPM_REGISTRY_URL}
+//npm.pkg.github.com/:_authToken=${NPM_TOKEN}
