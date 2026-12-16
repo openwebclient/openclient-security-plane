@@ -131,6 +131,7 @@ export class SecurityPlaneStack extends cdk.Stack {
     const playbackLeaseFn = makeFn('PlaybackLeaseFn', `${prefix}-playback-lease`, 'src/aws/lambdaEntrypoints.playbackLeaseHandler', roles.playbackLeaseRole);
     const oauthVaultFn = makeFn('OAuthVaultApiFn', `${prefix}-oauth-vault`, 'src/aws/lambdaEntrypoints.oauthVaultHandler', roles.oauthVaultRole);
     const refreshWorkerFn = makeFn('OAuthRefreshWorkerFn', `${prefix}-oauth-refresh-worker`, 'src/aws/lambdaEntrypoints.oauthRefreshWorkerHandler', roles.oauthRefreshWorkerRole);
+    const ottEdgeFn = makeFn('OttEdgeApiFn', `${prefix}-ott-edge`, 'src/aws/lambdaEntrypoints.ottEdgeHandler', roles.ottEdgeRole);
 
     const refreshDlq = new sqs.Queue(this, 'OAuthRefreshDlq', {
       queueName: `${prefix}-oauth-refresh-dlq`,
@@ -145,6 +146,7 @@ export class SecurityPlaneStack extends cdk.Stack {
       deviceAuthFn,
       playbackLeaseFn,
       oauthVaultFn,
+      ottEdgeFn,
     });
 
     createGitHubOidcDeployRole(this, 'GitHubOidcDeployRole', {

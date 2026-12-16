@@ -90,6 +90,22 @@ export function createServices(
   });
 }
 
+export {
+  ChannelBroadcastService,
+  ChecksumConflictError,
+  computeCanonicalChecksum,
+  type ChannelBroadcastReport,
+  type ChannelSubscriber,
+  type ChecksummedChannelState,
+} from './channelBroadcastService.ts';
 export { DeviceAuthService } from './deviceAuthService.ts';
 export { OAuthVaultService, type OAuthVaultStatus } from './oauthVaultService.ts';
+export {
+  executePartnerFanout,
+  type LinkedPartnerAccount,
+  type PartnerErrorDisposition,
+  type PartnerFanoutFailure,
+  type PartnerFanoutOptions,
+  type PartnerFanoutReport,
+} from './partnerFanoutService.ts';
 export { PlaybackLeaseService, type PlaybackAuthorizeInput } from './playbackLeaseService.ts';

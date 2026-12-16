@@ -21,6 +21,7 @@ export interface SecurityPlaneRoles {
   readonly playbackLeaseRole: iam.Role;
   readonly oauthVaultRole: iam.Role;
   readonly oauthRefreshWorkerRole: iam.Role;
+  readonly ottEdgeRole: iam.Role;
 }
 
 /**
@@ -80,5 +81,18 @@ export function createSecurityPlaneRoles(scope: Construct, arns: SecurityPlaneRo
     ],
   });
 
-  return { deviceAuthRole, playbackLeaseRole, oauthVaultRole, oauthRefreshWorkerRole };
+  const ottEdgeRole = createScopedLambdaRole(scope, 'OttEdgeRole', {
+    functionName: `${arns.prefix}-ott-edge`,
+    description: 'Least-privilege role for thin DynamoDB-backed OTT profiles, catalog, watchlist, and playback.',
+    statements: [
+      buildDynamoPartitionPolicy(
+        arns.tableArn,
+        ['dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:Query', 'dynamodb:DeleteItem'],
+        ['OTT_CATALOG#*', 'OTT_USER#*'],
+      ),
+      buildKmsScopedPolicy(arns.signingKeyArn, ['kms:Sign', 'kms:Verify', 'kms:GetPublicKey']),
+    ],
+  });
+
+  return { deviceAuthRole, playbackLeaseRole, oauthVaultRole, oauthRefreshWorkerRole, ottEdgeRole };
 }

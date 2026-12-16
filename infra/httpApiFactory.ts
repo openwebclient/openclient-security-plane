@@ -11,6 +11,7 @@ export interface SecurityPlaneHttpApiTargets {
   deviceAuthFn: lambda.IFunction;
   playbackLeaseFn: lambda.IFunction;
   oauthVaultFn: lambda.IFunction;
+  ottEdgeFn?: lambda.IFunction;
   throttlingRateLimit?: number;
   throttlingBurstLimit?: number;
 }
@@ -52,7 +53,26 @@ export function createSecurityPlaneHttpApi(
     { path: '/v1/vault/tokens/{provider}/status', methods: [apigwv2.HttpMethod.GET], integration: oauthVaultIntegration },
   ];
 
-  for (const route of routes) {
+  const allRoutes: RouteBinding[] = [...routes];
+  if (targets.ottEdgeFn) {
+    const ottIntegration = new HttpLambdaIntegration('OttEdgeIntegration', targets.ottEdgeFn);
+    allRoutes.push(
+      { path: '/auth/v1/token', methods: [apigwv2.HttpMethod.POST], integration: ottIntegration },
+      { path: '/auth/v1/revoke', methods: [apigwv2.HttpMethod.POST], integration: ottIntegration },
+      { path: '/accounts/v1/me/multiprofiles', methods: [apigwv2.HttpMethod.GET, apigwv2.HttpMethod.POST], integration: ottIntegration },
+      { path: '/accounts/v1/me/multiprofiles/{profileId}/activate', methods: [apigwv2.HttpMethod.POST], integration: ottIntegration },
+      { path: '/content/v2/discover/home_feed', methods: [apigwv2.HttpMethod.GET], integration: ottIntegration },
+      { path: '/content/v2/cms/objects/{itemId}', methods: [apigwv2.HttpMethod.GET], integration: ottIntegration },
+      { path: '/content/v2/discover/watchlist', methods: [apigwv2.HttpMethod.GET, apigwv2.HttpMethod.POST], integration: ottIntegration },
+      { path: '/content/v2/discover/watchlist/{itemId}', methods: [apigwv2.HttpMethod.DELETE], integration: ottIntegration },
+      { path: '/content/v2/discover/watch-history', methods: [apigwv2.HttpMethod.GET], integration: ottIntegration },
+      { path: '/playback/v2/{itemId}/play', methods: [apigwv2.HttpMethod.GET], integration: ottIntegration },
+      { path: '/playback/v2/{itemId}/heartbeat', methods: [apigwv2.HttpMethod.POST], integration: ottIntegration },
+      { path: '/playback/v2/{itemId}/session', methods: [apigwv2.HttpMethod.DELETE], integration: ottIntegration },
+    );
+  }
+
+  for (const route of allRoutes) {
     httpApi.addRoutes({ path: route.path, methods: route.methods, integration: route.integration });
   }
 

@@ -1,4 +1,5 @@
 import type { TtlRefreshBatchResult } from '../controllers/streamEvents/ttlRefreshController.ts';
+import { createOttEdgeLambdaHandler } from '../ott/ottLocalServer.ts';
 import { createServices } from '../services/index.ts';
 import type { SecurityPlaneConfig } from '../types/config.ts';
 import type { SecurityPlaneServices } from '../types/dependencies.ts';
@@ -115,4 +116,11 @@ export async function oauthRefreshWorkerHandler(event: SnsLambdaEvent): Promise<
   const services = await getLambdaServices();
 
   return createSnsRefreshLambdaHandler(services)(event);
+}
+
+/** AWS Lambda entrypoint for thin DynamoDB-backed Streaming OTT auth, profile, catalog, watchlist, and playback endpoints. */
+export async function ottEdgeHandler(event: ApiGatewayHttpV2Event): Promise<ApiGatewayHttpV2Result> {
+  const services = await getLambdaServices();
+
+  return createOttEdgeLambdaHandler(services)(event);
 }

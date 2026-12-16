@@ -68,8 +68,9 @@ describe('SecurityPlaneStack AWS CDK Least-Privilege IAM Assertions', () => {
     const playbackLeasePolicy = findPolicy('PlaybackLeaseRole');
     const oauthVaultPolicy = findPolicy('OAuthVaultRole');
     const refreshWorkerPolicy = findPolicy('OAuthRefreshWorkerRole');
+    const ottEdgePolicy = findPolicy('OttEdgeRole');
 
-    assert.ok(deviceAuthPolicy && playbackLeasePolicy && oauthVaultPolicy && refreshWorkerPolicy);
+    assert.ok(deviceAuthPolicy && playbackLeasePolicy && oauthVaultPolicy && refreshWorkerPolicy && ottEdgePolicy);
 
     const hasLeadingKeys = (policy, expected) =>
       policy.Properties.PolicyDocument.Statement.some(
@@ -80,9 +81,12 @@ describe('SecurityPlaneStack AWS CDK Least-Privilege IAM Assertions', () => {
     assert.ok(hasLeadingKeys(playbackLeasePolicy, ['LEASE#*']));
     assert.ok(hasLeadingKeys(oauthVaultPolicy, ['VAULT#*']));
     assert.ok(hasLeadingKeys(refreshWorkerPolicy, ['VAULT#*']));
+    assert.ok(hasLeadingKeys(ottEdgePolicy, ['OTT_CATALOG#*', 'OTT_USER#*']));
 
-    // PlaybackLeaseRole must never hold kms:Decrypt; OAuthRefreshWorkerRole must never hold kms:Sign
+    // PlaybackLeaseRole & OttEdgeRole must never hold kms:Decrypt; OAuthRefreshWorkerRole must never hold kms:Sign
     assert.ok(!JSON.stringify(playbackLeasePolicy).includes('kms:Decrypt'));
+    assert.ok(!JSON.stringify(ottEdgePolicy).includes('kms:Decrypt'));
+    assert.ok(!JSON.stringify(ottEdgePolicy).includes('VAULT#*'));
     assert.ok(!JSON.stringify(oauthVaultPolicy).includes('kms:Decrypt'));
     assert.ok(!JSON.stringify(oauthVaultPolicy).includes('kms:Sign'));
     assert.ok(!JSON.stringify(refreshWorkerPolicy).includes('kms:Sign'));
@@ -104,7 +108,7 @@ describe('SecurityPlaneStack AWS CDK Least-Privilege IAM Assertions', () => {
 
   it('wires API Gateway HTTP API routes, SNS refresh subscription, real ARM64 Lambda entrypoints, and API domain outputs', () => {
     template.resourceCountIs('AWS::ApiGatewayV2::Api', 1);
-    template.resourceCountIs('AWS::ApiGatewayV2::Route', 11);
+    template.resourceCountIs('AWS::ApiGatewayV2::Route', 25);
     template.resourceCountIs('AWS::SNS::Subscription', 1);
 
     template.hasResourceProperties('AWS::Lambda::Function', {
@@ -120,6 +124,11 @@ describe('SecurityPlaneStack AWS CDK Least-Privilege IAM Assertions', () => {
     });
     template.hasResourceProperties('AWS::Lambda::Function', {
       Handler: 'src/aws/lambdaEntrypoints.oauthRefreshWorkerHandler',
+    });
+    template.hasResourceProperties('AWS::Lambda::Function', {
+      Runtime: 'nodejs22.x',
+      Architectures: ['arm64'],
+      Handler: 'src/aws/lambdaEntrypoints.ottEdgeHandler',
     });
 
     const outputs = template.findOutputs('*');
