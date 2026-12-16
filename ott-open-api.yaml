@@ -11,6 +11,26 @@ servers:
     description: Local dual-mode OTT wire server
   - url: https://api.dev.openclient.local
     description: Deployed AWS API Gateway HTTP API v2 stage
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Short-lived ES256 Bearer JWT issued by `POST /auth/v1/token`.
+  schemas:
+    ErrorEnvelope:
+      type: object
+      required: [code, type, message]
+      properties:
+        code:
+          type: string
+          example: UNAUTHORIZED
+        type:
+          type: string
+          example: AUTH_ERROR
+        message:
+          type: string
 paths:
   /auth/v1/device/code:
     post:

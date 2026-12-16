@@ -12,6 +12,26 @@ servers:
     description: Local zero-dependency wire-protocol server
   - url: https://security.openclient.example
     description: Production AWS API Gateway stage
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Short-lived ES256 JWT signed by AWS KMS (`<= 900s` TTL).
+  schemas:
+    ErrorEnvelope:
+      type: object
+      required: [code, type, message]
+      properties:
+        code:
+          type: string
+          example: BEX-STREAM-LIMIT-REACHED
+        type:
+          type: string
+          example: RATE_LIMITED
+        message:
+          type: string
 paths:
   /healthz:
     get:
