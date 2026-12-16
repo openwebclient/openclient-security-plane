@@ -20,7 +20,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "npx build-once-spa lint --no-frameworks --root .",
     "docs:pdf": "node ../build-once-spa-platform/tools/render-docs-pdf.ts",
-    "build": "tsc",
+    "build": "tsc && node -e \"require('node:fs').writeFileSync('dist/package.json', JSON.stringify({type:'module'}) + '\\n')\"",
     "quality:check": "npx build-once-spa check-quality --root .",
     "dev:server": "npm run build && node scripts/run-local-server.ts",
     "test:unit": "npm run build && node --test src/__tests__/unit/*.test.mjs",
