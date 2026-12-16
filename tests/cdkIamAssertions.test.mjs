@@ -108,6 +108,11 @@ describe('SecurityPlaneStack AWS CDK Least-Privilege IAM Assertions', () => {
 
   it('wires API Gateway HTTP API routes, SNS refresh subscription, real ARM64 Lambda entrypoints, and API domain outputs', () => {
     template.resourceCountIs('AWS::ApiGatewayV2::Api', 1);
+    template.hasResourceProperties('AWS::ApiGatewayV2::Api', {
+      CorsConfiguration: {
+        AllowOrigins: ['https://bbcawodu.github.io', 'http://127.0.0.1:4173', 'http://localhost:4173', 'http://localhost:5173'],
+      },
+    });
     template.resourceCountIs('AWS::ApiGatewayV2::Route', 43);
     template.resourceCountIs('AWS::SNS::Subscription', 1);
 

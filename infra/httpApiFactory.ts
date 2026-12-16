@@ -1,3 +1,4 @@
+import * as cdk from 'aws-cdk-lib';
 import * as apigwv2 from 'aws-cdk-lib/aws-apigatewayv2';
 import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations';
 import type * as lambda from 'aws-cdk-lib/aws-lambda';
@@ -13,9 +14,17 @@ export interface SecurityPlaneHttpApiTargets {
   oauthVaultFn: lambda.IFunction;
   ottEdgeFn?: lambda.IFunction;
   opsSignalsFn?: lambda.IFunction;
+  corsAllowOrigins?: ReadonlyArray<string>;
   throttlingRateLimit?: number;
   throttlingBurstLimit?: number;
 }
+
+const DEFAULT_CORS_ALLOW_ORIGINS: ReadonlyArray<string> = [
+  'https://bbcawodu.github.io',
+  'http://127.0.0.1:4173',
+  'http://localhost:4173',
+  'http://localhost:5173',
+];
 
 interface RouteBinding {
   path: string;
@@ -31,9 +40,27 @@ export function createSecurityPlaneHttpApi(
   scope: Construct,
   targets: SecurityPlaneHttpApiTargets,
 ): apigwv2.HttpApi {
+  const allowOrigins = [...(targets.corsAllowOrigins?.length ? targets.corsAllowOrigins : DEFAULT_CORS_ALLOW_ORIGINS)];
+  if (allowOrigins.includes('*')) {
+    throw new TypeError('SecurityPlaneHttpApi forbids wildcard "*" CORS origin (RFC-003 §2.6).');
+  }
+
   const httpApi = new apigwv2.HttpApi(scope, 'SecurityPlaneHttpApi', {
     apiName: targets.apiName,
     description: 'Zero-trust Security Plane HTTP API splitting auth, lease, and vault blast radii.',
+    corsPreflight: {
+      allowOrigins,
+      allowMethods: [
+        apigwv2.CorsHttpMethod.GET,
+        apigwv2.CorsHttpMethod.POST,
+        apigwv2.CorsHttpMethod.PUT,
+        apigwv2.CorsHttpMethod.PATCH,
+        apigwv2.CorsHttpMethod.DELETE,
+        apigwv2.CorsHttpMethod.OPTIONS,
+      ],
+      allowHeaders: ['content-type', 'authorization', 'x-request-id'],
+      maxAge: cdk.Duration.hours(1),
+    },
   });
 
   const deviceAuthIntegration = new HttpLambdaIntegration('DeviceAuthIntegration', targets.deviceAuthFn);
