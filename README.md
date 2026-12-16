@@ -15,7 +15,7 @@
 </div>
 
 > [!TIP]
-> **Zero cloud spend to verify locally or in CI:** `npm run test:coverage:gate` runs unit tests, synthesized AWS CDK IAM policy assertions, live local HTTP wire-protocol tests, and an automated **41-route OpenAPI 3.1 parity check** against RFC-001 `80% / 75% / 80%` merge-gate floors.
+> **Zero cloud spend to verify locally or in CI:** `npm run test:coverage:gate` runs unit tests, synthesized AWS CDK IAM policy assertions, live local HTTP wire-protocol tests, and an automated **41-route OpenAPI 3.1 parity check** against RFC-001 `80% / 75% / 80%` merge-gate floors, while `npm run rfc:score` scores PR diffs against the pinned `RFC-001 v2.6` executable manifest (`FM-1`..`FM-4`).
 
 <details>
 <summary><b>Table of Contents</b></summary>

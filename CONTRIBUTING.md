@@ -141,6 +141,8 @@ npx aws-cdk destroy OpenClientSecurityPlane-dev -c stage=dev -c githubOrg=openwe
 
 ---
 
+- **Executable RFC Compliance Gate (`RFC-001 §10.5`):** `.github/workflows/rfc-compliance.yml` scores PR diffs against pinned `v2.6` (overrideable via `vars.RFC_REPO` / `--rfc-source`), enforcing `FM-1`..`FM-4` guardrails (pinned immutable tags, deterministic Tier 1 `MUST` blocking, diff scoping, offline fallback).
+
 ## 5. Pull Request & Merge Gate Checklist
 
 Run the full verification suite locally before opening a PR:
@@ -153,6 +155,7 @@ npm run test:coverage:gate
 npm run test:cdk
 npm run test:wire
 npm run quality:check
+npm run rfc:score
 ```
 
 - Complete every required section in `.github/PULL_REQUEST_TEMPLATE.md`.

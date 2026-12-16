@@ -19,7 +19,10 @@ npm run typecheck
 npm run lint
 npm run test:coverage:gate
 npm run quality:check
+npm run rfc:score
 ```
+
+- **`rfc:score` (RFC-001 §10.5 Executable Compliance Gate):** Scores PR diffs `0–100` against the pinned `bbcawodu/engineering-rfcs@v2.6` manifest (overrideable via `vars.RFC_REPO` / `--rfc-source`), flagging wildcard IAM, `process.env` in controllers, and `any` escapes with exact `file:line` fix suggestions and SARIF annotations while keeping `--ai-advisory` strictly non-blocking (`FM-1`..`FM-4`).
 
 Expected results:
 - **`test:unit` (57/57 PASS):** RFC 8628 device activation, OAuth 2.1 refresh-token replay family revocation, `BEX-*` entitlement gates, concurrent lease acquisition/heartbeat/release, all HTTP controller validation/error envelopes, DynamoDB conditional/TTL storage, KMS envelope encryption, `429` no-retry, corrupt-token remediation, config permutation `TypeError`s, and recursive audit redaction.
