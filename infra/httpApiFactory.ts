@@ -20,6 +20,7 @@ export interface SecurityPlaneHttpApiTargets {
 }
 
 const DEFAULT_CORS_ALLOW_ORIGINS: ReadonlyArray<string> = [
+  'https://openwebclient.github.io',
   'https://bbcawodu.github.io',
   'http://127.0.0.1:4173',
   'http://localhost:4173',
