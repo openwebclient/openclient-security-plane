@@ -117,3 +117,19 @@ paths:
       responses:
         '200':
           description: Connection metadata without plaintext secrets
+  /v1/ops/signals:
+    post:
+      summary: Ingest batched ad-blocker-proof client operational signals (Web Vitals, Playback QoE, memory residency, errors) as $0/mo CloudWatch EMF logs
+      responses:
+        '202':
+          description: Signal batch sanitized and accepted
+        '400':
+          description: Missing or non-array events field
+        '413':
+          description: Payload exceeds 32 KB abuse ceiling
+  /v1/ops/signals/summary:
+    get:
+      summary: Return bounded live operational metrics rollup (counts, route views, p95 LCP/startup, latest memory snapshot)
+      responses:
+        '200':
+          description: Aggregated live telemetry summary

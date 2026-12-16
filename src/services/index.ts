@@ -7,6 +7,7 @@ import type { UpstreamOAuthClient } from '../types/domain.ts';
 import type { SecurityAuditRecord } from '../types/event.ts';
 import { DeviceAuthService } from './deviceAuthService.ts';
 import { OAuthVaultService } from './oauthVaultService.ts';
+import { OpsSignalsService } from './opsSignalsService.ts';
 import { PlaybackLeaseService } from './playbackLeaseService.ts';
 
 const REQUIRED_CONFIG_KEYS: ReadonlyArray<keyof SecurityPlaneConfig> = [
@@ -78,6 +79,7 @@ export function createServices(
   const deviceAuthService = new DeviceAuthService(config, store, crypto, nowEpochSec, emitAudit);
   const playbackLeaseService = new PlaybackLeaseService(config, store, crypto, nowEpochSec, emitAudit);
   const oauthVaultService = new OAuthVaultService(config, store, crypto, upstreamOAuth, nowEpochSec, emitAudit);
+  const opsSignalsService = new OpsSignalsService(config.stage, overrides.onOpsMetricLog);
 
   return Object.freeze({
     config,
@@ -86,6 +88,7 @@ export function createServices(
     deviceAuthService,
     playbackLeaseService,
     oauthVaultService,
+    opsSignalsService,
     emitAudit,
   });
 }
@@ -100,6 +103,15 @@ export {
 } from './channelBroadcastService.ts';
 export { DeviceAuthService } from './deviceAuthService.ts';
 export { OAuthVaultService, type OAuthVaultStatus } from './oauthVaultService.ts';
+export {
+  OPS_SIGNALS_LIMITS,
+  OpsSignalsService,
+  type OpsSignalEvent,
+  type OpsSignalKind,
+  type OpsSignalsBatchInput,
+  type OpsSignalsIngestResult,
+  type OpsSignalsSummary,
+} from './opsSignalsService.ts';
 export {
   executePartnerFanout,
   type LinkedPartnerAccount,

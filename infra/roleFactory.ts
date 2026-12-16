@@ -22,6 +22,7 @@ export interface SecurityPlaneRoles {
   readonly oauthVaultRole: iam.Role;
   readonly oauthRefreshWorkerRole: iam.Role;
   readonly ottEdgeRole: iam.Role;
+  readonly opsSignalsRole: iam.Role;
 }
 
 /**
@@ -94,5 +95,11 @@ export function createSecurityPlaneRoles(scope: Construct, arns: SecurityPlaneRo
     ],
   });
 
-  return { deviceAuthRole, playbackLeaseRole, oauthVaultRole, oauthRefreshWorkerRole, ottEdgeRole };
+  const opsSignalsRole = createScopedLambdaRole(scope, 'OpsSignalsRole', {
+    functionName: `${arns.prefix}-ops-signals`,
+    description: 'Zero-data-access role for CloudWatch EMF operational signals ingestion (no DynamoDB or KMS).',
+    statements: [],
+  });
+
+  return { deviceAuthRole, playbackLeaseRole, oauthVaultRole, oauthRefreshWorkerRole, ottEdgeRole, opsSignalsRole };
 }

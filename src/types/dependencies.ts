@@ -2,6 +2,7 @@ import type { KmsCryptoProvider } from '../crypto/kmsSigner.ts';
 import type { DynamoDocumentStore } from '../storage/dynamoClient.ts';
 import type { DeviceAuthService } from '../services/deviceAuthService.ts';
 import type { OAuthVaultService } from '../services/oauthVaultService.ts';
+import type { OpsSignalsService } from '../services/opsSignalsService.ts';
 import type { PlaybackLeaseService } from '../services/playbackLeaseService.ts';
 import type { SecurityPlaneConfig } from './config.ts';
 import type { UpstreamOAuthClient } from './domain.ts';
@@ -17,6 +18,7 @@ export interface SecurityPlaneServices {
   deviceAuthService: DeviceAuthService;
   playbackLeaseService: PlaybackLeaseService;
   oauthVaultService: OAuthVaultService;
+  opsSignalsService: OpsSignalsService;
   emitAudit(record: SecurityAuditRecord): void;
 }
 
@@ -29,4 +31,5 @@ export interface CreateServicesOverrides {
   upstreamOAuth?: UpstreamOAuthClient;
   nowEpochSec?: () => number;
   onAudit?: (record: SecurityAuditRecord) => void;
+  onOpsMetricLog?: (line: string) => void;
 }

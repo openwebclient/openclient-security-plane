@@ -66,6 +66,6 @@ describe('OpenAPI 3.1 Contract Parity (RFC-003 §2.6)', () => {
 
     assert.deepEqual(missingInOpenApi, [], `Routes deployed in CDK but missing from OpenAPI specs: ${missingInOpenApi.join(', ')}`);
     assert.deepEqual(missingInCdk, [], `Routes in OpenAPI specs but missing from CDK stack: ${missingInCdk.join(', ')}`);
-    assert.equal(documentedKeys.size, 41);
+    assert.equal(documentedKeys.size, 43);
   });
 });

@@ -77,6 +77,7 @@ export async function getLambdaServices(
         vaultKeyId: config.vaultKeyId,
         transport: kmsTransport,
       }),
+      onOpsMetricLog: (line) => console.log(line),
     });
   })();
 
@@ -123,4 +124,11 @@ export async function ottEdgeHandler(event: ApiGatewayHttpV2Event): Promise<ApiG
   const services = await getLambdaServices();
 
   return createOttEdgeLambdaHandler(services)(event);
+}
+
+/** AWS Lambda entrypoint for zero-cost CloudWatch EMF operational signals ingestion and rollups. */
+export async function opsSignalsHandler(event: ApiGatewayHttpV2Event): Promise<ApiGatewayHttpV2Result> {
+  const services = await getLambdaServices();
+
+  return createHttpApiLambdaHandler(services)(event);
 }

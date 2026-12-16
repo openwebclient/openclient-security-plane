@@ -5,7 +5,9 @@ import {
   exchangeDeviceTokenController,
   getJwksController,
   getOAuthStatusController,
+  getOpsSignalsSummaryController,
   heartbeatLeaseController,
+  ingestOpsSignalsController,
   releaseLeaseController,
   rotateRefreshTokenController,
   startDeviceAuthController,
@@ -35,6 +37,8 @@ const ROUTES: ReadonlyArray<RouteEntry> = [
   { method: 'DELETE', openApiPath: '/v1/playback/leases/{leaseId}', pattern: /^\/v1\/playback\/leases\/([^/]+)$/, paramNames: ['leaseId'], handler: releaseLeaseController },
   { method: 'PUT', openApiPath: '/v1/vault/tokens/{provider}', pattern: /^\/v1\/vault\/tokens\/([^/]+)$/, paramNames: ['provider'], handler: storeOAuthTokenController },
   { method: 'GET', openApiPath: '/v1/vault/tokens/{provider}/status', pattern: /^\/v1\/vault\/tokens\/([^/]+)\/status$/, paramNames: ['provider'], handler: getOAuthStatusController },
+  { method: 'POST', openApiPath: '/v1/ops/signals', pattern: /^\/v1\/ops\/signals$/, paramNames: [], handler: ingestOpsSignalsController },
+  { method: 'GET', openApiPath: '/v1/ops/signals/summary', pattern: /^\/v1\/ops\/signals\/summary$/, paramNames: [], handler: getOpsSignalsSummaryController },
 ];
 
 /**

@@ -6,6 +6,7 @@ export {
   startDeviceAuthController,
 } from './deviceAuthController.ts';
 export { getOAuthStatusController, storeOAuthTokenController } from './oauthVaultController.ts';
+export { getOpsSignalsSummaryController, ingestOpsSignalsController } from './opsSignalsController.ts';
 export {
   authorizePlaybackController,
   heartbeatLeaseController,

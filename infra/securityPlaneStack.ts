@@ -125,7 +125,7 @@ export class SecurityPlaneStack extends cdk.Stack {
       CLOUDFRONT_KEY_PAIR_ID: props.cloudfrontKeyPairId ?? 'KOPENCLIENTDEV',
     };
 
-    const makeFn = (fnId: string, name: string, handler: string, role: iam.Role): lambda.Function => {
+    const makeFn = (fnId: string, name: string, handler: string, role: iam.Role, memorySize = 256): lambda.Function => {
       const logGroup = new logs.LogGroup(this, `${fnId}Logs`, {
         logGroupName: `/aws/lambda/${name}`,
         retention: logRetention,
@@ -136,7 +136,7 @@ export class SecurityPlaneStack extends cdk.Stack {
         functionName: name,
         runtime: lambda.Runtime.NODEJS_22_X,
         architecture: lambda.Architecture.ARM_64,
-        memorySize: 256,
+        memorySize,
         timeout: cdk.Duration.seconds(15),
         reservedConcurrentExecutions: cloudPolicy.maxConcurrency,
         handler,
@@ -152,6 +152,7 @@ export class SecurityPlaneStack extends cdk.Stack {
     const oauthVaultFn = makeFn('OAuthVaultApiFn', `${prefix}-oauth-vault`, 'src/aws/lambdaEntrypoints.oauthVaultHandler', roles.oauthVaultRole);
     const refreshWorkerFn = makeFn('OAuthRefreshWorkerFn', `${prefix}-oauth-refresh-worker`, 'src/aws/lambdaEntrypoints.oauthRefreshWorkerHandler', roles.oauthRefreshWorkerRole);
     const ottEdgeFn = makeFn('OttEdgeApiFn', `${prefix}-ott-edge`, 'src/aws/lambdaEntrypoints.ottEdgeHandler', roles.ottEdgeRole);
+    const opsSignalsFn = makeFn('OpsSignalsFn', `${prefix}-ops-signals`, 'src/aws/lambdaEntrypoints.opsSignalsHandler', roles.opsSignalsRole, 128);
 
     const refreshDlq = new sqs.Queue(this, 'OAuthRefreshDlq', {
       queueName: `${prefix}-oauth-refresh-dlq`,
@@ -168,6 +169,7 @@ export class SecurityPlaneStack extends cdk.Stack {
       playbackLeaseFn,
       oauthVaultFn,
       ottEdgeFn,
+      opsSignalsFn,
     });
 
     createGitHubOidcDeployRole(this, 'GitHubOidcDeployRole', {

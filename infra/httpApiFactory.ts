@@ -12,6 +12,7 @@ export interface SecurityPlaneHttpApiTargets {
   playbackLeaseFn: lambda.IFunction;
   oauthVaultFn: lambda.IFunction;
   ottEdgeFn?: lambda.IFunction;
+  opsSignalsFn?: lambda.IFunction;
   throttlingRateLimit?: number;
   throttlingBurstLimit?: number;
 }
@@ -82,6 +83,14 @@ export function createSecurityPlaneHttpApi(
       { path: '/playback/v2/{itemId}/play', methods: [apigwv2.HttpMethod.GET], integration: ottIntegration },
       { path: '/playback/v2/{itemId}/heartbeat', methods: [apigwv2.HttpMethod.POST], integration: ottIntegration },
       { path: '/playback/v2/{itemId}/session', methods: [apigwv2.HttpMethod.DELETE], integration: ottIntegration },
+    );
+  }
+
+  if (targets.opsSignalsFn) {
+    const opsIntegration = new HttpLambdaIntegration('OpsSignalsIntegration', targets.opsSignalsFn);
+    allRoutes.push(
+      { path: '/v1/ops/signals', methods: [apigwv2.HttpMethod.POST], integration: opsIntegration },
+      { path: '/v1/ops/signals/summary', methods: [apigwv2.HttpMethod.GET], integration: opsIntegration },
     );
   }
 
