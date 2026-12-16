@@ -4,7 +4,7 @@ import { SecurityPlaneStack } from '../securityPlaneStack.ts';
 
 const app = new cdk.App();
 const stage = String(app.node.tryGetContext('stage') ?? process.env['STAGE'] ?? 'dev');
-const githubOrg = String(app.node.tryGetContext('githubOrg') ?? 'bbcawodu');
+const githubOrg = String(app.node.tryGetContext('githubOrg') ?? 'openwebclient');
 const githubRepo = String(app.node.tryGetContext('githubRepo') ?? 'openclient-security-plane');
 
 new SecurityPlaneStack(app, `OpenClientSecurityPlane-${stage}`, {
