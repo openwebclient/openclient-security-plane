@@ -5,6 +5,7 @@ export * from './controllers/index.ts';
 export * from './crypto/index.ts';
 export * from './middleware/index.ts';
 export * from './ott/index.ts';
+export * from './ports/index.ts';
 export * from './router/index.ts';
 export * from './server/index.ts';
 export * from './services/index.ts';

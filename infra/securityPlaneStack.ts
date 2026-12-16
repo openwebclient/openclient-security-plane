@@ -12,6 +12,7 @@ import * as logs from 'aws-cdk-lib/aws-logs';
 import * as sns from 'aws-cdk-lib/aws-sns';
 import * as sqs from 'aws-cdk-lib/aws-sqs';
 import type { Construct } from 'constructs';
+import { resolveCloudSecurityDefaults } from '../src/ports/index.ts';
 import { createSecurityPlaneHttpApi } from './httpApiFactory.ts';
 import { createGitHubOidcDeployRole } from './oidcDeployRole.ts';
 import { createSecurityPlaneRoles } from './roleFactory.ts';
@@ -60,9 +61,14 @@ export class SecurityPlaneStack extends cdk.Stack {
     super(scope, id, props);
 
     const prefix = `openclient-security-plane-${props.stage}`;
-    const isProd = props.stage === 'prod';
+    const cloudPolicy = resolveCloudSecurityDefaults({
+      stage: props.stage,
+      provider: 'aws',
+      maxConcurrency: props.maxFunctionConcurrency,
+    });
+    const isProd = cloudPolicy.isProduction;
     const pitrEnabled = props.enablePointInTimeRecovery ?? isProd;
-    const keyPendingWindow = cdk.Duration.days(isProd ? 30 : 7);
+    const keyPendingWindow = cdk.Duration.days(cloudPolicy.keyDeletionWindowDays);
     const logRetention = isProd ? logs.RetentionDays.ONE_MONTH : logs.RetentionDays.ONE_WEEK;
 
     this.table = new dynamodb.Table(this, 'SecurityPlaneTable', {
@@ -132,7 +138,7 @@ export class SecurityPlaneStack extends cdk.Stack {
         architecture: lambda.Architecture.ARM_64,
         memorySize: 256,
         timeout: cdk.Duration.seconds(15),
-        reservedConcurrentExecutions: props.maxFunctionConcurrency ?? 25,
+        reservedConcurrentExecutions: cloudPolicy.maxConcurrency,
         handler,
         code: lambda.Code.fromAsset(assetPath),
         role,
@@ -149,7 +155,7 @@ export class SecurityPlaneStack extends cdk.Stack {
 
     const refreshDlq = new sqs.Queue(this, 'OAuthRefreshDlq', {
       queueName: `${prefix}-oauth-refresh-dlq`,
-      retentionPeriod: cdk.Duration.days(isProd ? 14 : 4),
+      retentionPeriod: cdk.Duration.days(cloudPolicy.dlqRetentionDays),
       encryptionMasterKey: this.vaultEncryptionKey,
       removalPolicy: isProd ? cdk.RemovalPolicy.RETAIN : cdk.RemovalPolicy.DESTROY,
     });

@@ -95,6 +95,21 @@ flowchart LR
 | **`OAuthRefreshWorkerRole`** | `VAULT#*` | `kms:Encrypt`, `kms:Decrypt` on `VaultEncryptionKey` + `sns:Publish` | Zero `kms:Sign`; zero access to `DEVICE#*`, `TOKEN#*`, `LEASE#*` |
 | **`GitHubOidcDeployRole`** | None (CloudFormation scoped stack prefix) | None | Locked to `repo:<org>/<repo>:ref:refs/heads/<branch>` + mandatory IAM **Permission Boundary** |
 
+<details>
+<summary><b>Multi-Cloud Portability Map (AWS / GCP / Heroku / Cloudflare / Self-Hosted — RFC-003 §2.7)</b></summary>
+
+All domain security and OTT services consume vendor-neutral TypeScript ports (`src/ports/cloudPrimitives.ts` + `KeyValueStore` / `AsymmetricSigner` / `EnvelopeCipher`), while AWS CDK (`infra/`) acts as a thin native provider adapter:
+
+| Portable Port | AWS (Reference CDK) | GCP | Heroku / Fly.io | Cloudflare |
+| :--- | :--- | :--- | :--- | :--- |
+| **TTL Key-Value Store** | DynamoDB (`LeadingKeys` ABAC + TTL) | Firestore / Memorystore (IAM + TTL) | Postgres / Redis + per-role schemas | KV / Durable Objects (TTL) |
+| **Asymmetric Signer** | AWS KMS `ECC_NIST_P256` | Cloud KMS `EC_SIGN_P256` | Vault Transit / HSM | WebCrypto / External HSM |
+| **Vault Cipher** | Separate rotated AWS KMS Key | Separate rotated Cloud KMS Key | Vault Transit / AES-256-GCM | Workers Secrets + Envelope |
+| **Async Events + DLQ** | DynamoDB Stream → SNS → SQS DLQ | Eventarc / Pub/Sub + DLQ | Redis Streams / BullMQ + DLQ | Cloudflare Queues + DLQ |
+| **Compute Edge** | API Gateway v2 + ARM64 Lambda | Cloud Run / Cloud Functions | Web Dyno / Fly Machine | Cloudflare Workers |
+
+</details>
+
 ---
 
 ## 4. API Contracts (OpenAPI 3.1 / Swagger)
