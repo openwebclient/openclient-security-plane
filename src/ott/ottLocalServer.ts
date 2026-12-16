@@ -16,7 +16,7 @@ export function createOttEdgeLambdaHandler(
   services: SecurityPlaneServices,
 ): (event: ApiGatewayHttpV2Event) => Promise<ApiGatewayHttpV2Result> {
   const ottService = new OttEdgeService(services.config, services.store, services.crypto);
-  const route = createOttEdgeRouter(ottService);
+  const route = createOttEdgeRouter(ottService, services.store);
 
   return async function _ottEdgeLambdaAdapter(event: ApiGatewayHttpV2Event): Promise<ApiGatewayHttpV2Result> {
     const headers: Record<string, string | undefined> = {};
@@ -34,6 +34,7 @@ export function createOttEdgeLambdaHandler(
     const res = await route({
       method: event.requestContext?.http?.method ?? 'GET',
       path: event.rawPath ?? event.requestContext?.http?.path ?? '/',
+      query: event.queryStringParameters ?? {},
       headers,
       body,
     });
@@ -52,7 +53,7 @@ export async function startLocalOttWireServer(
   port = 0,
 ): Promise<LocalOttWireServerHandle> {
   const ottService = new OttEdgeService(services.config, services.store, services.crypto);
-  const route = createOttEdgeRouter(ottService);
+  const route = createOttEdgeRouter(ottService, services.store);
 
   const server = http.createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://127.0.0.1');
@@ -66,7 +67,10 @@ export async function startLocalOttWireServer(
       headers[k.toLowerCase()] = Array.isArray(v) ? v.join(', ') : v;
     }
 
-    const result = await route({ method: req.method ?? 'GET', path: url.pathname, headers, body: parsedBody });
+    const query: Record<string, string | undefined> = {};
+    for (const [k, v] of url.searchParams.entries()) query[k] = v;
+
+    const result = await route({ method: req.method ?? 'GET', path: url.pathname, query, headers, body: parsedBody });
     res.writeHead(result.statusCode, result.headers);
     res.end(JSON.stringify(result.body));
   });

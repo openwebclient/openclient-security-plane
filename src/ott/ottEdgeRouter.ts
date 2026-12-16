@@ -1,9 +1,13 @@
+import crypto from 'node:crypto';
+import type { DynamoDocumentStore } from '../storage/dynamoClient.ts';
 import type { OttEdgeService } from './ottEdgeService.ts';
+import { routeExtendedOttRequest } from './ottExtendedRouter.ts';
 
 /** Minimal HTTP request contract consumed by `createOttEdgeRouter` (Lambda v2 & local Node HTTP). */
 export interface OttEdgeRequest {
   readonly method: string;
   readonly path: string;
+  readonly query?: Readonly<Record<string, string | undefined>>;
   readonly headers: Readonly<Record<string, string | undefined>>;
   readonly body: Record<string, unknown> | null;
 }
@@ -29,10 +33,21 @@ function jsonResp(statusCode: number, body: Record<string, unknown>): OttEdgeRes
  */
 export function createOttEdgeRouter(
   service: OttEdgeService,
+  store?: DynamoDocumentStore,
 ): (req: OttEdgeRequest) => Promise<OttEdgeResponse> {
   return async function _routeOttEdgeRequest(req: OttEdgeRequest): Promise<OttEdgeResponse> {
     const method = req.method.toUpperCase();
     const body = req.body ?? {};
+
+    if (method === 'POST' && req.path === '/auth/v1/device/code') {
+      const code = crypto.randomBytes(3).toString('hex').toUpperCase();
+      return jsonResp(200, {
+        user_code: `${code.slice(0, 3)}-${code.slice(3)}`,
+        device_code: `ott-dc-${crypto.randomBytes(12).toString('hex')}`,
+        verification_uri: 'https://app.openclient.local/activate',
+        expires_in: 600,
+      });
+    }
 
     if (method === 'POST' && req.path === '/auth/v1/token') {
       try {
@@ -137,6 +152,11 @@ export function createOttEdgeRouter(
     const stopMatch = /^\/playback\/v2\/([^/]+)\/session$/.exec(req.path);
     if (method === 'DELETE' && stopMatch?.[1]) {
       return jsonResp(200, { released: true, itemId: decodeURIComponent(stopMatch[1]) });
+    }
+
+    if (store) {
+      const extended = await routeExtendedOttRequest(req, accountId, profileId, service, store);
+      if (extended) return extended;
     }
 
     return jsonResp(404, { error: 'route_not_found' });

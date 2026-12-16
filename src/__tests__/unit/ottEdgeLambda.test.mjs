@@ -100,6 +100,55 @@ describe('Thin OTT Edge Lambda + DynamoDB Service', () => {
         });
         assert.equal(refreshRes.status, 200);
         assert.ok((await refreshRes.json()).access_token);
+
+        const authHeaders = { authorization: `Bearer ${token}`, 'content-type': 'application/json' };
+        const browseRes = await fetch(`${handle.baseUrl}/content/v2/discover/browse?genre=anime&sort_by=title`, { headers: authHeaders });
+        assert.equal(browseRes.status, 200);
+        assert.ok((await browseRes.json()).items.length >= 2);
+
+        const searchRes = await fetch(`${handle.baseUrl}/content/v2/discover/search?q=sintel`, { headers: authHeaders });
+        assert.equal((await searchRes.json()).items[0].id, 'ott-sintel-03');
+
+        const similarRes = await fetch(`${handle.baseUrl}/content/v2/discover/similar_to/ott-anime-02`, { headers: authHeaders });
+        assert.ok((await similarRes.json()).items.length >= 1);
+
+        const seasonsRes = await fetch(`${handle.baseUrl}/content/v2/cms/series/series-starlight/seasons`, { headers: authHeaders });
+        assert.equal((await seasonsRes.json()).items.length, 1);
+
+        const episodesRes = await fetch(`${handle.baseUrl}/content/v2/cms/seasons/season-starlight-1/episodes`, { headers: authHeaders });
+        assert.ok((await episodesRes.json()).items.length >= 1);
+
+        const listCreate = await fetch(`${handle.baseUrl}/content/v2/discover/custom-lists`, {
+          method: 'POST',
+          headers: authHeaders,
+          body: JSON.stringify({ title: 'Favorites', item_ids: ['ott-cosmos-01'] }),
+        });
+        assert.equal(listCreate.status, 201);
+        const listsRes = await fetch(`${handle.baseUrl}/content/v2/discover/custom-lists`, { headers: authHeaders });
+        assert.equal((await listsRes.json()).items[0].title, 'Favorites');
+
+        const rateRes = await fetch(`${handle.baseUrl}/content-reviews/v2/user/rating/ott-cosmos-01`, {
+          method: 'PUT',
+          headers: authHeaders,
+          body: JSON.stringify({ rating: 5 }),
+        });
+        assert.equal((await rateRes.json()).rating, 5);
+
+        const liveRes = await fetch(`${handle.baseUrl}/content/v2/live/channels`, { headers: authHeaders });
+        assert.equal((await liveRes.json()).items.length, 1);
+
+        const dlRes = await fetch(`${handle.baseUrl}/offline/v1/downloads/ott-cosmos-01/entitlement`, {
+          method: 'POST',
+          headers: authHeaders,
+        });
+        assert.equal(dlRes.status, 200);
+        assert.ok((await dlRes.json()).licenseToken);
+
+        const clearHist = await fetch(`${handle.baseUrl}/content/v2/discover/watch-history`, {
+          method: 'DELETE',
+          headers: authHeaders,
+        });
+        assert.equal((await clearHist.json()).cleared, true);
       } finally {
         await handle.close();
       }

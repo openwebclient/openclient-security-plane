@@ -1,0 +1,195 @@
+openapi: 3.1.0
+info:
+  title: OpenClient Streaming OTT Edge API
+  version: 0.1.0
+  description: >-
+    Thin DynamoDB-backed AWS Lambda HTTP API v2 providing full discovery,
+    multi-profile, watchlist, watch-history, ratings, custom-lists, live EPG,
+    offline entitlement, and playback parity for createStreamingOttBackendAdapter.
+servers:
+  - url: http://127.0.0.1:4191
+    description: Local dual-mode OTT wire server
+  - url: https://api.dev.openclient.local
+    description: Deployed AWS API Gateway HTTP API v2 stage
+paths:
+  /auth/v1/device/code:
+    post:
+      summary: Initiate RFC 8628 QR/PIN device authorization challenge
+      responses:
+        '200':
+          description: User activation code and device code issued
+  /auth/v1/token:
+    post:
+      summary: Issue or refresh ES256 KMS-signed Bearer JWT access and refresh tokens
+      responses:
+        '200':
+          description: OAuth token pair issued
+        '401':
+          description: Invalid grant or refresh token
+  /auth/v1/revoke:
+    post:
+      summary: Revoke active access token
+      responses:
+        '200':
+          description: Token revoked
+  /accounts/v1/me/multiprofiles:
+    get:
+      summary: List household viewer profiles stored in DynamoDB OTT_USER partition
+      responses:
+        '200':
+          description: Profile list
+    post:
+      summary: Create a household viewer profile
+      responses:
+        '201':
+          description: Profile created
+  /accounts/v1/me/multiprofiles/{profileId}:
+    patch:
+      summary: Update an existing household viewer profile
+      responses:
+        '200':
+          description: Profile updated
+    delete:
+      summary: Delete a household viewer profile
+      responses:
+        '200':
+          description: Profile removed
+  /accounts/v1/me/multiprofiles/{profileId}/activate:
+    post:
+      summary: Set active household profile
+      responses:
+        '200':
+          description: Active profile switched
+  /content/v2/discover/home_feed:
+    get:
+      summary: Fetch hero item, continue-watching history, next-up, and curated rails
+      responses:
+        '200':
+          description: Home feed payload
+  /content/v2/discover/browse:
+    get:
+      summary: Filter, sort, and paginate catalog items by genre or category
+      responses:
+        '200':
+          description: Paginated catalog results
+  /content/v2/discover/search:
+    get:
+      summary: Full-text substring search across catalog titles, descriptions, and genres
+      responses:
+        '200':
+          description: Matching catalog items
+  /content/v2/discover/similar_to/{itemId}:
+    get:
+      summary: Retrieve related titles sharing genres with the specified item
+      responses:
+        '200':
+          description: Related catalog items
+  /content/v2/cms/objects/{itemId}:
+    get:
+      summary: Retrieve full metadata for a single catalog item
+      responses:
+        '200':
+          description: Item details
+        '404':
+          description: Item not found
+  /content/v2/cms/series/{seriesId}/seasons:
+    get:
+      summary: List seasons belonging to a series
+      responses:
+        '200':
+          description: Season list
+  /content/v2/cms/seasons/{seasonId}/episodes:
+    get:
+      summary: List episodes belonging to a season
+      responses:
+        '200':
+          description: Episode list
+  /content/v2/discover/watchlist:
+    get:
+      summary: List profile watchlist items
+      responses:
+        '200':
+          description: Watchlist items
+    post:
+      summary: Add an item to the active profile watchlist
+      responses:
+        '200':
+          description: Item added to watchlist
+  /content/v2/discover/watchlist/{itemId}:
+    delete:
+      summary: Remove an item from the active profile watchlist
+      responses:
+        '200':
+          description: Item removed from watchlist
+  /content/v2/discover/watch-history:
+    get:
+      summary: List continue-watching history for the active profile
+      responses:
+        '200':
+          description: Watch history items
+    delete:
+      summary: Clear all playhead history rows for the active profile
+      responses:
+        '200':
+          description: Watch history cleared
+  /content/v2/discover/playheads/{itemId}:
+    post:
+      summary: Mark an item fully watched or unwatched
+      responses:
+        '200':
+          description: Playhead status updated
+  /content/v2/discover/custom-lists:
+    get:
+      summary: List custom user collections for the active profile
+      responses:
+        '200':
+          description: Custom list array
+    post:
+      summary: Create a custom user collection
+      responses:
+        '201':
+          description: Custom list created
+  /content-reviews/v2/user/rating/{itemId}:
+    put:
+      summary: Persist a 1-5 star user rating for a catalog item
+      responses:
+        '200':
+          description: Rating saved
+  /content/v2/live/channels:
+    get:
+      summary: List linear live TV channels
+      responses:
+        '200':
+          description: Live channel list
+  /content/v2/live/schedule:
+    get:
+      summary: Fetch live TV EPG schedule blocks
+      responses:
+        '200':
+          description: EPG schedule
+  /offline/v1/downloads/{itemId}/entitlement:
+    post:
+      summary: Issue a time-bounded offline download entitlement token
+      responses:
+        '200':
+          description: Download entitlement issued
+  /playback/v2/{itemId}/play:
+    get:
+      summary: Resolve stream manifest URL, tracks, and skip markers for playback
+      responses:
+        '200':
+          description: Playback info payload
+        '404':
+          description: Item not found
+  /playback/v2/{itemId}/heartbeat:
+    post:
+      summary: Record live playback position in DynamoDB OTT_USER playhead partition
+      responses:
+        '200':
+          description: Playhead persisted
+  /playback/v2/{itemId}/session:
+    delete:
+      summary: Release playback session cleanly on stop
+      responses:
+        '200':
+          description: Session released

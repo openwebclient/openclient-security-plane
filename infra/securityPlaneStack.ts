@@ -8,6 +8,7 @@ import type * as iam from 'aws-cdk-lib/aws-iam';
 import * as kms from 'aws-cdk-lib/aws-kms';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
 import { SnsEventSource } from 'aws-cdk-lib/aws-lambda-event-sources';
+import * as logs from 'aws-cdk-lib/aws-logs';
 import * as sns from 'aws-cdk-lib/aws-sns';
 import * as sqs from 'aws-cdk-lib/aws-sqs';
 import type { Construct } from 'constructs';
@@ -59,7 +60,10 @@ export class SecurityPlaneStack extends cdk.Stack {
     super(scope, id, props);
 
     const prefix = `openclient-security-plane-${props.stage}`;
-    const pitrEnabled = props.enablePointInTimeRecovery ?? props.stage === 'prod';
+    const isProd = props.stage === 'prod';
+    const pitrEnabled = props.enablePointInTimeRecovery ?? isProd;
+    const keyPendingWindow = cdk.Duration.days(isProd ? 30 : 7);
+    const logRetention = isProd ? logs.RetentionDays.ONE_MONTH : logs.RetentionDays.ONE_WEEK;
 
     this.table = new dynamodb.Table(this, 'SecurityPlaneTable', {
       tableName: prefix,
@@ -76,6 +80,7 @@ export class SecurityPlaneStack extends cdk.Stack {
       description: 'Asymmetric P-256 KMS key for JWT and CloudFront edge signing (private key never leaves KMS).',
       keySpec: kms.KeySpec.ECC_NIST_P256,
       keyUsage: kms.KeyUsage.SIGN_VERIFY,
+      pendingWindow: keyPendingWindow,
       removalPolicy: cdk.RemovalPolicy.DESTROY,
     });
 
@@ -84,6 +89,7 @@ export class SecurityPlaneStack extends cdk.Stack {
       keySpec: kms.KeySpec.SYMMETRIC_DEFAULT,
       keyUsage: kms.KeyUsage.ENCRYPT_DECRYPT,
       enableKeyRotation: true,
+      pendingWindow: keyPendingWindow,
       removalPolicy: cdk.RemovalPolicy.DESTROY,
     });
 
@@ -113,8 +119,14 @@ export class SecurityPlaneStack extends cdk.Stack {
       CLOUDFRONT_KEY_PAIR_ID: props.cloudfrontKeyPairId ?? 'KOPENCLIENTDEV',
     };
 
-    const makeFn = (fnId: string, name: string, handler: string, role: iam.Role): lambda.Function =>
-      new lambda.Function(this, fnId, {
+    const makeFn = (fnId: string, name: string, handler: string, role: iam.Role): lambda.Function => {
+      const logGroup = new logs.LogGroup(this, `${fnId}Logs`, {
+        logGroupName: `/aws/lambda/${name}`,
+        retention: logRetention,
+        removalPolicy: isProd ? cdk.RemovalPolicy.RETAIN : cdk.RemovalPolicy.DESTROY,
+      });
+
+      return new lambda.Function(this, fnId, {
         functionName: name,
         runtime: lambda.Runtime.NODEJS_22_X,
         architecture: lambda.Architecture.ARM_64,
@@ -124,8 +136,10 @@ export class SecurityPlaneStack extends cdk.Stack {
         handler,
         code: lambda.Code.fromAsset(assetPath),
         role,
+        logGroup,
         environment: sharedEnv,
       });
+    };
 
     const deviceAuthFn = makeFn('DeviceAuthFn', `${prefix}-device-auth`, 'src/aws/lambdaEntrypoints.deviceAuthHandler', roles.deviceAuthRole);
     const playbackLeaseFn = makeFn('PlaybackLeaseFn', `${prefix}-playback-lease`, 'src/aws/lambdaEntrypoints.playbackLeaseHandler', roles.playbackLeaseRole);
@@ -135,8 +149,9 @@ export class SecurityPlaneStack extends cdk.Stack {
 
     const refreshDlq = new sqs.Queue(this, 'OAuthRefreshDlq', {
       queueName: `${prefix}-oauth-refresh-dlq`,
-      retentionPeriod: cdk.Duration.days(14),
+      retentionPeriod: cdk.Duration.days(isProd ? 14 : 4),
       encryptionMasterKey: this.vaultEncryptionKey,
+      removalPolicy: isProd ? cdk.RemovalPolicy.RETAIN : cdk.RemovalPolicy.DESTROY,
     });
 
     refreshWorkerFn.addEventSource(new SnsEventSource(this.refreshTopic, { deadLetterQueue: refreshDlq }));

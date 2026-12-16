@@ -108,7 +108,7 @@ describe('SecurityPlaneStack AWS CDK Least-Privilege IAM Assertions', () => {
 
   it('wires API Gateway HTTP API routes, SNS refresh subscription, real ARM64 Lambda entrypoints, and API domain outputs', () => {
     template.resourceCountIs('AWS::ApiGatewayV2::Api', 1);
-    template.resourceCountIs('AWS::ApiGatewayV2::Route', 25);
+    template.resourceCountIs('AWS::ApiGatewayV2::Route', 41);
     template.resourceCountIs('AWS::SNS::Subscription', 1);
 
     template.hasResourceProperties('AWS::Lambda::Function', {
@@ -148,6 +148,13 @@ describe('SecurityPlaneStack AWS CDK Least-Privilege IAM Assertions', () => {
 
     devTemplate.hasResourceProperties('AWS::DynamoDB::Table', {
       PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: false },
+    });
+    devTemplate.resourceCountIs('AWS::Logs::LogGroup', 5);
+    devTemplate.hasResourceProperties('AWS::Logs::LogGroup', {
+      RetentionInDays: 7,
+    });
+    devTemplate.hasResourceProperties('AWS::KMS::Key', {
+      PendingWindowInDays: 7,
     });
   });
 
