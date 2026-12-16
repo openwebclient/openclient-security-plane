@@ -1,3 +1,8 @@
+export { requestCorrelationMiddleware } from './correlationMiddleware.ts';
+export {
+  corsAllowlistMiddleware,
+  type CorsAllowlistOptions,
+} from './corsMiddleware.ts';
 export {
   composePipeline,
   errorEnvelopeMiddleware,
