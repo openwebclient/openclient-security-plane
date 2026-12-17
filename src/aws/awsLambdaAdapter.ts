@@ -41,6 +41,9 @@ export interface SnsLambdaEvent {
   }>;
 }
 
+const MAX_HTTP_BODY_BYTES = 64 * 1024;
+const PAYLOAD_TOO_LARGE_CODE = 'PAYLOAD_TOO_LARGE';
+
 function normalizeHeaders(
   raw: Readonly<Record<string, string | undefined>> | undefined,
 ): Record<string, string | undefined> {
@@ -58,6 +61,12 @@ function parseEventBody(body: string | null | undefined, isBase64?: boolean): Re
   if (!body || !body.trim()) return null;
 
   const decoded = isBase64 ? Buffer.from(body, 'base64').toString('utf8') : body;
+  if (Buffer.byteLength(decoded, 'utf8') > MAX_HTTP_BODY_BYTES) {
+    const err = new RangeError('Request body exceeds 64KB limit.');
+    err.name = PAYLOAD_TOO_LARGE_CODE;
+    throw err;
+  }
+
   const parsed: unknown = JSON.parse(decoded);
 
   return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : null;
@@ -103,19 +112,39 @@ export function createHttpApiLambdaHandler(
     let request: HttpRequestEvent;
     try {
       request = adaptApiGatewayV2Event(event);
-    } catch {
+    } catch (error: unknown) {
+      if (error instanceof Error && error.name === PAYLOAD_TOO_LARGE_CODE) {
+        return {
+          statusCode: 413,
+          headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
+          body: JSON.stringify({
+            code: 413,
+            type: 'Payload Too Large',
+            message: 'Request body exceeds 64KB limit.',
+          }),
+        };
+      }
+
       return {
         statusCode: 400,
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ code: 400, type: 'Bad Request', message: 'Request body must be valid JSON.' }),
+        headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
+        body: JSON.stringify({
+          code: 400,
+          type: 'Invalid Request',
+          message: 'Malformed JSON request body.',
+        }),
       };
     }
 
     const res = await route(request);
+    const defaultHeaders: Record<string, string> =
+      res.statusCode >= 400
+        ? { 'content-type': 'application/json', 'cache-control': 'no-store' }
+        : { 'content-type': 'application/json' };
 
     return {
       statusCode: res.statusCode,
-      headers: { 'content-type': 'application/json', ...res.headers },
+      headers: { ...defaultHeaders, ...res.headers },
       body: JSON.stringify(res.body),
     };
   };

@@ -177,6 +177,33 @@ describe('AWS API Gateway HTTP API v2 and SNS Lambda adapters', () => {
       requestContext: { http: { method: 'POST' } },
     });
     assert.equal(badJson.statusCode, 400);
+    assert.equal(badJson.headers['cache-control'], 'no-store');
+    assert.equal(JSON.parse(badJson.body).type, 'Invalid Request');
+    assert.match(JSON.parse(badJson.body).message, /Malformed JSON/i);
+  });
+
+  it('should reject oversized plain and base64 payloads exceeding 64KB with 413 and cache-control: no-store', async () => {
+    const services = createServices(mockSecurityPlaneConfig());
+    const handler = createHttpApiLambdaHandler(services);
+    const oversized = JSON.stringify({ deviceId: 'x'.repeat(70 * 1024) });
+
+    const plainRes = await handler({
+      rawPath: '/v1/device-auth/start',
+      body: oversized,
+      requestContext: { http: { method: 'POST' } },
+    });
+    assert.equal(plainRes.statusCode, 413);
+    assert.equal(plainRes.headers['cache-control'], 'no-store');
+    assert.equal(JSON.parse(plainRes.body).type, 'Payload Too Large');
+
+    const base64Res = await handler({
+      rawPath: '/v1/device-auth/start',
+      body: Buffer.from(oversized, 'utf8').toString('base64'),
+      isBase64Encoded: true,
+      requestContext: { http: { method: 'POST' } },
+    });
+    assert.equal(base64Res.statusCode, 413);
+    assert.equal(base64Res.headers['cache-control'], 'no-store');
   });
 
   it('should refresh valid SNS partner records and isolate failing siblings in one batch', async () => {
