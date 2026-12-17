@@ -17,7 +17,7 @@
     "node": ">=22.18.0"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json --noEmit",
+    "typecheck": "npm run build && tsc -p tsconfig.test.json --noEmit",
     "lint": "npx build-once-spa lint --no-frameworks --root .",
     "rfc:score": "npx build-once-spa rfc-score --root . --ref v2.7 --base origin/main --format markdown",
     "docs:pdf": "node ../build-once-spa-platform/tools/render-docs-pdf.ts",
