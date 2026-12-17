@@ -78,3 +78,10 @@ npm run rfc:score
 - **`test:cdk` (4/4 PASS):** Synthesizes CloudFormation and asserts zero wildcard `*` IAM actions/resources, strict per-function `dynamodb:LeadingKeys` isolation, split KMS signing vs. vault keys, and GitHub OIDC `sub` + Permission Boundary constraints.
 - **`test:wire` (5/5 PASS):** Exercises the full HTTP wire protocol + malformed JSON, `> 64 KB` rejection, and `404` framing guards (supports `SECURITY_PLANE_LIVE_URL` override for live AWS stages).
 - **`test:coverage:gate` (PASS):** Exceeds the `80% / 75% / 80%` merge-gate safety floor with zero `autoUpdate: true` drift.
+
+---
+
+## Where to Go Next
+
+- **Status:** **End of Security Plane Walkthrough** — you now have the Sky-High IAM `LeadingKeys` matrix, adversarial `curl` boundary probes, and `$0` local verification commands.
+- **Next Logical Steps:** [**🏠 Back to Security Plane README →**](./README.md) &nbsp;·&nbsp; [**📜 OpenAPI 3.1 Contract →**](./open-api.yaml) &nbsp;·&nbsp; [**🧭 Codebase Tour →**](./CODEBASE_TOUR.md)

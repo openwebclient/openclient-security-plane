@@ -207,3 +207,10 @@ SECURITY_PLANE_LIVE_URL=https://api.example.com npm run test:wire
 # Deploy to AWS (Free-Tier-friendly dev defaults: 7d logs, 7d KMS teardown, 4d DLQ, 0 NAT Gateways)
 npx aws-cdk deploy -c stage=dev
 ```
+
+---
+
+## Where to Go Next
+
+- **Status:** You have the zero-trust security architecture, IAM `LeadingKeys` design, and OpenAPI flow overview.
+- **Next Logical Steps:** [**🎬 Sky-High IAM Matrix & Adversarial Walkthrough (`DEMO.md`) →**](./DEMO.md) &nbsp;·&nbsp; [**📜 OpenAPI 3.1 Contract →**](./open-api.yaml) &nbsp;·&nbsp; [**🧭 Codebase Tour →**](./CODEBASE_TOUR.md)
