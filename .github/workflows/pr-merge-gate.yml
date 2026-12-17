@@ -1,4 +1,4 @@
-name: PR & Main Merge Gate (RFC-001 v2.2)
+name: PR & Main Merge Gate (@build-once-spa/governance)
 
 on:
   pull_request:
@@ -11,54 +11,10 @@ permissions:
   pull-requests: read
 
 jobs:
-  typecheck-and-lint:
-    name: typecheck-and-lint
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22.18'
-          cache: npm
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm run lint
-
-  coverage-and-integration-gate:
-    name: coverage-and-integration-gate
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22.18'
-          cache: npm
-      - run: npm ci
-      - run: npm run build
-      - run: npm run test:coverage:gate
-
-  pr-quality-and-security-gate:
-    name: pr-quality-and-security-gate
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22.18'
-          cache: npm
-      - run: npm ci
-      - run: npm run quality:check
-      - name: Enforce PR description sections on public PRs
-        if: github.event_name == 'pull_request'
-        env:
-          PR_BODY: ${{ github.event.pull_request.body }}
-        run: |
-          node -e '
-            const body = process.env.PR_BODY || "";
-            const required = ["## Overview", "## Description", "## Testing Instructions", "## Operational Readiness Checklist"];
-            const missing = required.filter((s) => !body.includes(s));
-            if (missing.length > 0) {
-              console.error("PR rejected: missing required template sections:", missing.join(", "));
-              process.exit(1);
-            }
-          '
+  merge-gate:
+    uses: build-once-spa/Build-Once-SPA-Platform/.github/workflows/reusable-pr-merge-gate.yml@main
+    with:
+      config-path: build-once-spa.config.ts
+      build-command: npm run build
+      test-command: npm run test:coverage:gate
+      gov-cli: npx build-once-gov

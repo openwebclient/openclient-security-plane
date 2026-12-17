@@ -1,0 +1,25 @@
+name: Ticket Sync & Parent Epic Rollup
+
+on:
+  issues:
+    types: [closed, reopened]
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: Sub-issue number to roll up to its parent Epic
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+
+jobs:
+  rollup:
+    uses: build-once-spa/Build-Once-SPA-Platform/.github/workflows/reusable-ticket-sync.yml@main
+    with:
+      mode: parent-rollup
+      issue-number: ${{ inputs.issue_number || github.event.issue.number }}
+    secrets:
+      SYNC_TOKEN: ${{ secrets.SYNC_TOKEN }}
