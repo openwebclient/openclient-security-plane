@@ -35,3 +35,4 @@
 - [ ] Zero wildcard IAM actions (`*` / `service:*`) or resources (`*`) in synthesized CloudFormation.
 - [ ] Zero secrets, private keys, or PII logged in structured audit events.
 - [ ] Backward compatibility & rollback plan documented for any OpenAPI or DynamoDB schema change.
+- [ ] **AI-Assisted Review & Verification (`RFC-004`):** Any AI-assisted code was reviewed line-by-line by the PR author, verified post-edit, and contains zero leaked secrets, fabricated claims, or placeholder stubs.
