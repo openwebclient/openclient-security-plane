@@ -22,4 +22,6 @@ jobs:
       mode: parent-rollup
       issue-number: ${{ inputs.issue_number || github.event.issue.number }}
     secrets:
+      GOV_APP_ID: ${{ secrets.GOV_APP_ID }}
+      GOV_APP_PRIVATE_KEY: ${{ secrets.GOV_APP_PRIVATE_KEY }}
       SYNC_TOKEN: ${{ secrets.SYNC_TOKEN }}
