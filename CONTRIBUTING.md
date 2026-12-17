@@ -194,3 +194,14 @@ npm run rfc:score
 
 - Complete every required section in `.github/PULL_REQUEST_TEMPLATE.md`.
 - Coverage floors (`80%` lines / `75%` branches / `80%` functions) and all 7 CDK IAM assertions must pass with zero warnings.
+
+
+---
+
+## AI-Assisted Contributions (`RFC-004`)
+
+AI assistants are welcome under [**RFC-004 — AI Usage, Agentic Governance & Verification Invariants ↗**](https://github.com/bbcawodu/engineering-rfcs/blob/main/rfcs/rfc-004/README.md):
+- **Human Ownership & Post-Edit Proof (`MUST`):** Review every AI-generated line, execute all local checks *after* your final edit, and confirm the AI verification checkbox in `.github/PULL_REQUEST_TEMPLATE.md`.
+- **Zero Placeholder Stubs & Zero Fabrication (`MUST`):** Zero `TODO: implement` / `Not implemented` stubs in production code and zero fabricated URLs, benchmarks, or UI labels.
+- **Data Privacy (`MUST`):** Never paste credentials, `.env` files, PII, or proprietary former-employer code into external prompts or commits.
+- **Single-Source Agent Contract (`SHOULD`):** Follow [`AGENTS.md`](./AGENTS.md) and keep blocking CI checks strictly deterministic (`FM-2`).
