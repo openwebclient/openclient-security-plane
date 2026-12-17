@@ -20,5 +20,5 @@
     "types": ["node"]
   },
   "include": ["src/**/*.ts", "infra/**/*.ts"],
-  "exclude": ["node_modules", "dist", "cdk.out"]
+  "exclude": ["node_modules", "dist", "cdk.out", "src/__tests__"]
 }

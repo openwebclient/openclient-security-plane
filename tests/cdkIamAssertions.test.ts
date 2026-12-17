@@ -4,6 +4,52 @@ import * as cdk from 'aws-cdk-lib';
 import { Template } from 'aws-cdk-lib/assertions';
 import { SecurityPlaneStack } from '../dist/infra/index.js';
 
+interface CfnPolicyStatement {
+  Action: string | string[];
+  Resource: string | string[];
+  Condition?: {
+    'ForAllValues:StringLike'?: Record<string, string[]>;
+    Null?: Record<string, string>;
+  };
+}
+
+interface CfnIamPolicyResource {
+  Type: 'AWS::IAM::Policy' | 'AWS::IAM::ManagedPolicy';
+  Properties: {
+    PolicyDocument: {
+      Statement: CfnPolicyStatement[];
+    };
+  };
+}
+
+interface CfnIamRoleResource {
+  Type: 'AWS::IAM::Role';
+  Properties: {
+    PermissionsBoundary?: unknown;
+    AssumeRolePolicyDocument?: unknown;
+  };
+}
+
+interface CfnResource {
+  Type: string;
+}
+
+function isCfnResource(val: unknown): val is CfnResource {
+  return typeof val === 'object' && val !== null && 'Type' in val && typeof (val as { Type: unknown }).Type === 'string';
+}
+
+function isIamPolicyResource(val: unknown): val is CfnIamPolicyResource {
+  return isCfnResource(val) && (val.Type === 'AWS::IAM::Policy' || val.Type === 'AWS::IAM::ManagedPolicy');
+}
+
+function isInlineIamPolicyResource(val: unknown): val is CfnIamPolicyResource {
+  return isCfnResource(val) && val.Type === 'AWS::IAM::Policy';
+}
+
+function isIamRoleResource(val: unknown): val is CfnIamRoleResource {
+  return isCfnResource(val) && val.Type === 'AWS::IAM::Role';
+}
+
 describe('SecurityPlaneStack AWS CDK Least-Privilege IAM Assertions', () => {
   const app = new cdk.App();
   const stack = new SecurityPlaneStack(app, 'TestSecurityPlaneStack', {
@@ -37,8 +83,9 @@ describe('SecurityPlaneStack AWS CDK Least-Privilege IAM Assertions', () => {
   });
 
   it('enforces zero wildcard actions or wildcard resources across every synthesized IAM policy', () => {
-    const policies = Object.entries(raw.Resources).filter(
-      ([, res]) => res.Type === 'AWS::IAM::Policy' || res.Type === 'AWS::IAM::ManagedPolicy',
+    const resources = (raw.Resources ?? {}) as Record<string, unknown>;
+    const policies = Object.entries(resources).filter(
+      (entry): entry is [string, CfnIamPolicyResource] => isIamPolicyResource(entry[1]),
     );
     assert.ok(policies.length >= 5, 'Expected per-function policies plus permission boundary');
 
@@ -61,8 +108,12 @@ describe('SecurityPlaneStack AWS CDK Least-Privilege IAM Assertions', () => {
   });
 
   it('enforces per-function DynamoDB LeadingKeys isolation and split KMS key blast radius', () => {
-    const policies = Object.entries(raw.Resources).filter(([, res]) => res.Type === 'AWS::IAM::Policy');
-    const findPolicy = (prefix) => policies.find(([id]) => id.startsWith(prefix))?.[1];
+    const resources = (raw.Resources ?? {}) as Record<string, unknown>;
+    const policies = Object.entries(resources).filter(
+      (entry): entry is [string, CfnIamPolicyResource] => isInlineIamPolicyResource(entry[1]),
+    );
+    const findPolicy = (prefix: string): CfnIamPolicyResource | undefined =>
+      policies.find(([id]) => id.startsWith(prefix))?.[1];
 
     const deviceAuthPolicy = findPolicy('DeviceAuthRole');
     const playbackLeasePolicy = findPolicy('PlaybackLeaseRole');
@@ -72,9 +123,9 @@ describe('SecurityPlaneStack AWS CDK Least-Privilege IAM Assertions', () => {
 
     assert.ok(deviceAuthPolicy && playbackLeasePolicy && oauthVaultPolicy && refreshWorkerPolicy && ottEdgePolicy);
 
-    const hasLeadingKeys = (policy, expected) =>
+    const hasLeadingKeys = (policy: CfnIamPolicyResource, expected: string[]): boolean =>
       policy.Properties.PolicyDocument.Statement.some(
-        (s) =>
+        (s: CfnPolicyStatement) =>
           JSON.stringify(s.Condition?.['ForAllValues:StringLike']?.['dynamodb:LeadingKeys']) === JSON.stringify(expected) &&
           s.Condition?.Null?.['dynamodb:LeadingKeys'] === 'false',
       );
@@ -95,12 +146,16 @@ describe('SecurityPlaneStack AWS CDK Least-Privilege IAM Assertions', () => {
   });
 
   it('locks GitHub Actions OIDC deploy role to repo/branch and attaches an IAM Permission Boundary', () => {
-    const oidcRoles = Object.entries(raw.Resources).filter(
-      ([id, res]) => res.Type === 'AWS::IAM::Role' && id.startsWith('GitHubOidcDeployRole'),
+    const resources = (raw.Resources ?? {}) as Record<string, unknown>;
+    const oidcRoles = Object.entries(resources).filter(
+      (entry): entry is [string, CfnIamRoleResource] =>
+        isIamRoleResource(entry[1]) && entry[0].startsWith('GitHubOidcDeployRole'),
     );
     assert.equal(oidcRoles.length, 1);
 
-    const roleProps = oidcRoles[0][1].Properties;
+    const firstOidcRole = oidcRoles[0];
+    assert.ok(firstOidcRole);
+    const roleProps = firstOidcRole[1].Properties;
     assert.ok(roleProps.PermissionsBoundary, 'GitHub OIDC deploy role MUST attach a PermissionsBoundary');
 
     const trustJson = JSON.stringify(roleProps.AssumeRolePolicyDocument);

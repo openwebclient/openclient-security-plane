@@ -8,6 +8,7 @@ import {
 } from '../../../dist/src/middleware/index.js';
 import { mockSecurityPlaneConfig } from '../../../dist/src/__fixtures__/index.js';
 import { createServices } from '../../../dist/src/services/index.js';
+import type { SecurityAuditRecord } from '../../../dist/src/types/index.js';
 
 describe('Strict CORS Allowlist & Correlation Middleware (RFC-003 §2.6)', () => {
   it('should allow explicitly listed origins, reject wildcard entries, and handle OPTIONS preflight', async () => {
@@ -64,7 +65,7 @@ describe('Strict CORS Allowlist & Correlation Middleware (RFC-003 §2.6)', () =>
   });
 
   it('should propagate x-request-id into response headers and record structured latency audit events', async () => {
-    const records = [];
+    const records: SecurityAuditRecord[] = [];
     const services = createServices(mockSecurityPlaneConfig(), { onAudit: (record) => records.push(record) });
     const handler = composePipeline(
       services,

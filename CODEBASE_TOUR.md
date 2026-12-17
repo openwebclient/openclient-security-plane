@@ -14,7 +14,7 @@
 
 1. **Four-layer serverless pipeline:** `Router` ([`src/router/index.ts`](./src/router/index.ts)) -> `Middleware DI` ([`src/middleware/pipeline.ts`](./src/middleware/pipeline.ts)) -> `Thin Controller` ([`src/controllers/apis/`](./src/controllers/apis/index.ts)) -> `Domain Service` ([`src/services/`](./src/services/index.ts)).
 2. **Zero private keys in app runtime:** JWTs and CloudFront policies sign via [`KmsCryptoProvider`](./src/crypto/kmsSigner.ts) (asymmetric `ECC_NIST_P256` KMS in AWS, in-process P-256 locally); partner OAuth secrets encrypt under a separate symmetric KMS key.
-3. **Blast-radius IAM proven in CI:** [`infra/securityPlaneStack.ts`](./infra/securityPlaneStack.ts) assigns 4 isolated Lambda IAM roles with `dynamodb:LeadingKeys` partition locks + a GitHub OIDC Permission Boundary, mechanically verified by [`tests/cdkIamAssertions.test.mjs`](./tests/cdkIamAssertions.test.mjs).
+3. **Blast-radius IAM proven in CI:** [`infra/securityPlaneStack.ts`](./infra/securityPlaneStack.ts) assigns 4 isolated Lambda IAM roles with `dynamodb:LeadingKeys` partition locks + a GitHub OIDC Permission Boundary, mechanically verified by [`tests/cdkIamAssertions.test.ts`](./tests/cdkIamAssertions.test.ts).
 
 ---
 
@@ -34,16 +34,16 @@
 
 | Layer | Start Here | Key Modules | Tests |
 | :--- | :--- | :--- | :--- |
-| **Router & Middleware DI** | [`src/router/index.ts`](./src/router/index.ts) | [`src/middleware/pipeline.ts`](./src/middleware/pipeline.ts), [`src/constants/envelopes.ts`](./src/constants/envelopes.ts) | [`controllersAndRouter.test.mjs`](./src/__tests__/unit/controllersAndRouter.test.mjs) |
-| **Controllers (HTTP & Stream)** | [`src/controllers/index.ts`](./src/controllers/index.ts) | [`deviceAuthController.ts`](./src/controllers/apis/deviceAuthController.ts), [`playbackLeaseController.ts`](./src/controllers/apis/playbackLeaseController.ts), [`ttlRefreshController.ts`](./src/controllers/streamEvents/ttlRefreshController.ts) | [`controllersAndRouter.test.mjs`](./src/__tests__/unit/controllersAndRouter.test.mjs) |
-| **Domain Services** | [`src/services/index.ts`](./src/services/index.ts) | [`deviceAuthService.ts`](./src/services/deviceAuthService.ts), [`playbackLeaseService.ts`](./src/services/playbackLeaseService.ts), [`oauthVaultService.ts`](./src/services/oauthVaultService.ts) | [`deviceAuthService.test.mjs`](./src/__tests__/unit/deviceAuthService.test.mjs), [`playbackLeaseService.test.mjs`](./src/__tests__/unit/playbackLeaseService.test.mjs), [`oauthVaultAndPipeline.test.mjs`](./src/__tests__/unit/oauthVaultAndPipeline.test.mjs) |
-| **Crypto & DynamoDB Store** | [`src/crypto/index.ts`](./src/crypto/index.ts) · [`src/storage/index.ts`](./src/storage/index.ts) | [`kmsSigner.ts`](./src/crypto/kmsSigner.ts), [`tokenUtils.ts`](./src/crypto/tokenUtils.ts), [`dynamoClient.ts`](./src/storage/dynamoClient.ts) | [`storageAndCrypto.test.mjs`](./src/__tests__/unit/storageAndCrypto.test.mjs) |
-| **AWS CDK & IAM Guardrails** | [`infra/index.ts`](./infra/index.ts) | [`securityPlaneStack.ts`](./infra/securityPlaneStack.ts), [`iamPolicies.ts`](./infra/iamPolicies.ts), [`oidcDeployRole.ts`](./infra/oidcDeployRole.ts) | [`tests/cdkIamAssertions.test.mjs`](./tests/cdkIamAssertions.test.mjs) |
-| **Local Wire Server** | [`src/server/index.ts`](./src/server/index.ts) | [`createLocalWireServer.ts`](./src/server/createLocalWireServer.ts) | [`tests/wireProtocolIntegration.test.mjs`](./tests/wireProtocolIntegration.test.mjs) |
+| **Router & Middleware DI** | [`src/router/index.ts`](./src/router/index.ts) | [`src/middleware/pipeline.ts`](./src/middleware/pipeline.ts), [`src/constants/envelopes.ts`](./src/constants/envelopes.ts) | [`controllersAndRouter.test.ts`](./src/__tests__/unit/controllersAndRouter.test.ts) |
+| **Controllers (HTTP & Stream)** | [`src/controllers/index.ts`](./src/controllers/index.ts) | [`deviceAuthController.ts`](./src/controllers/apis/deviceAuthController.ts), [`playbackLeaseController.ts`](./src/controllers/apis/playbackLeaseController.ts), [`ttlRefreshController.ts`](./src/controllers/streamEvents/ttlRefreshController.ts) | [`controllersAndRouter.test.ts`](./src/__tests__/unit/controllersAndRouter.test.ts) |
+| **Domain Services** | [`src/services/index.ts`](./src/services/index.ts) | [`deviceAuthService.ts`](./src/services/deviceAuthService.ts), [`playbackLeaseService.ts`](./src/services/playbackLeaseService.ts), [`oauthVaultService.ts`](./src/services/oauthVaultService.ts) | [`deviceAuthService.test.ts`](./src/__tests__/unit/deviceAuthService.test.ts), [`playbackLeaseService.test.ts`](./src/__tests__/unit/playbackLeaseService.test.ts), [`oauthVaultAndPipeline.test.ts`](./src/__tests__/unit/oauthVaultAndPipeline.test.ts) |
+| **Crypto & DynamoDB Store** | [`src/crypto/index.ts`](./src/crypto/index.ts) · [`src/storage/index.ts`](./src/storage/index.ts) | [`kmsSigner.ts`](./src/crypto/kmsSigner.ts), [`tokenUtils.ts`](./src/crypto/tokenUtils.ts), [`dynamoClient.ts`](./src/storage/dynamoClient.ts) | [`storageAndCrypto.test.ts`](./src/__tests__/unit/storageAndCrypto.test.ts) |
+| **AWS CDK & IAM Guardrails** | [`infra/index.ts`](./infra/index.ts) | [`securityPlaneStack.ts`](./infra/securityPlaneStack.ts), [`iamPolicies.ts`](./infra/iamPolicies.ts), [`oidcDeployRole.ts`](./infra/oidcDeployRole.ts) | [`tests/cdkIamAssertions.test.ts`](./tests/cdkIamAssertions.test.ts) |
+| **Local Wire Server** | [`src/server/index.ts`](./src/server/index.ts) | [`createLocalWireServer.ts`](./src/server/createLocalWireServer.ts) | [`tests/wireProtocolIntegration.test.ts`](./tests/wireProtocolIntegration.test.ts) |
 
 ---
 
 ## 4. Common Engineering Recipes ("Where Do I Edit?")
 
 - **Add a new API endpoint:** Document it in [`open-api.yaml`](./open-api.yaml), add a thin controller in [`src/controllers/apis/`](./src/controllers/apis/), wire the route in [`src/router/index.ts`](./src/router/index.ts), grant minimal `LeadingKeys`/KMS access in [`infra/roleFactory.ts`](./infra/roleFactory.ts), and verify with `npm run test:coverage:gate`.
-- **Add a new IAM policy assertion:** Add a CloudFormation assertion in [`tests/cdkIamAssertions.test.mjs`](./tests/cdkIamAssertions.test.mjs) so CI rejects policy regressions automatically.
+- **Add a new IAM policy assertion:** Add a CloudFormation assertion in [`tests/cdkIamAssertions.test.ts`](./tests/cdkIamAssertions.test.ts) so CI rejects policy regressions automatically.

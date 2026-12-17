@@ -14,7 +14,7 @@
 </div>
 
 > [!IMPORTANT]
-> Every IAM policy, KMS key grant, DynamoDB `LeadingKeys` prefix, and API Gateway route change must have matching automated assertions in [`tests/cdkIamAssertions.test.mjs`](./tests/cdkIamAssertions.test.mjs) and OpenAPI 3.1 contract parity tests before merging.
+> Every IAM policy, KMS key grant, DynamoDB `LeadingKeys` prefix, and API Gateway route change must have matching automated assertions in [`tests/cdkIamAssertions.test.ts`](./tests/cdkIamAssertions.test.ts) and OpenAPI 3.1 contract parity tests before merging.
 
 ---
 
@@ -67,7 +67,7 @@ npm run dev:server
 - **Modularity & §6.6 Middleware-DI:** Keep non-test source files `<= 150 LOC` soft (`<= 250 LOC` hard ceiling), export at most one class per file, include barrel `index.ts` files in every source subdirectory, and never read `process.env.*` directly inside `controllers/` (inject config via middleware/bootstrap).
 - **Zero Wildcard IAM:** Never introduce `*` actions, `service:*` wildcards, or `Resource: "*"` in `infra/`. Every Lambda role must scope DynamoDB access with `dynamodb:LeadingKeys` and split KMS key permissions strictly (`kms:Sign` vs `kms:Encrypt`/`kms:Decrypt`).
 - **OpenAPI 3.1 Contract Parity:** Whenever you add, rename, or remove an HTTP route or status code, update [`open-api.yaml`](./open-api.yaml) or [`ott-open-api.yaml`](./ott-open-api.yaml) in the same PR so automated route-parity tests stay green.
-- **CORS Origin Allowlist:** Update both [`infra/httpApiFactory.ts`](./infra/httpApiFactory.ts) and [`tests/cdkIamAssertions.test.mjs`](./tests/cdkIamAssertions.test.mjs) when adding new authorized client origins (such as `https://openwebclient.github.io`).
+- **CORS Origin Allowlist:** Update both [`infra/httpApiFactory.ts`](./infra/httpApiFactory.ts) and [`tests/cdkIamAssertions.test.ts`](./tests/cdkIamAssertions.test.ts) when adding new authorized client origins (such as `https://openwebclient.github.io`).
 - **Safe Error & Log Hygiene:** Never log raw access tokens, refresh tokens, KMS ciphertexts, or PII; separate `warn` (optional enrichments), `info` (expected `BEX-*` business gates), and `error` (unexpected crashes).
 
 ---

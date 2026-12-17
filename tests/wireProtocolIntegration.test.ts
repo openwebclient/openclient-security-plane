@@ -5,10 +5,24 @@ import {
   createServices,
   mockSecurityPlaneConfig,
   startLocalWireServer,
+  type LocalWireServerHandle,
 } from '../dist/src/index.js';
 
+interface WireEnvelope<T = Record<string, unknown>> {
+  code?: number;
+  type?: string;
+  message?: string;
+  data: T;
+}
+
+interface WireResponse<T = Record<string, unknown>> {
+  status: number;
+  headers: Headers;
+  json: WireEnvelope<T>;
+}
+
 describe('Security Plane Wire-Protocol Integration (Dual-Mode Local / Live)', () => {
-  let serverHandle = null;
+  let serverHandle: LocalWireServerHandle | null = null;
   let baseUrl = process.env.SECURITY_PLANE_LIVE_URL || '';
 
   before(async () => {
@@ -23,22 +37,30 @@ describe('Security Plane Wire-Protocol Integration (Dual-Mode Local / Live)', ()
     if (serverHandle) await serverHandle.close();
   });
 
-  async function requestJson(method, path, body, headers = {}) {
+  async function requestJson<T = Record<string, unknown>>(
+    method: string,
+    path: string,
+    body?: unknown,
+    headers: Record<string, string> = {},
+  ): Promise<WireResponse<T>> {
     const res = await fetch(`${baseUrl}${path}`, {
       method,
       headers: { 'content-type': 'application/json', ...headers },
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
-    return { status: res.status, headers: res.headers, json: await res.json() };
+    return { status: res.status, headers: res.headers, json: (await res.json()) as WireEnvelope<T> };
   }
 
   it('runs end-to-end JWKS -> Device Auth -> Refresh Rotation -> Replay Block -> Concurrency Lease -> OAuth Vault over HTTP', async () => {
-    const jwks = await requestJson('GET', '/.well-known/jwks.json');
+    const jwks = await requestJson<{ keys: Array<{ alg: string }> }>('GET', '/.well-known/jwks.json');
     assert.equal(jwks.status, 200);
-    assert.equal(jwks.json.data.keys[0].alg, 'ES256');
+    assert.equal(jwks.json.data.keys[0]?.alg, 'ES256');
 
     // 1. Device activation on TV-1
-    const start1 = await requestJson('POST', '/v1/device-auth/start', { deviceId: 'tizen-tv-1', clientClass: 'smart-tv' });
+    const start1 = await requestJson<{ userCode: string; deviceCode: string }>('POST', '/v1/device-auth/start', {
+      deviceId: 'tizen-tv-1',
+      clientClass: 'smart-tv',
+    });
     assert.equal(start1.status, 201);
     assert.equal(start1.headers.get('cache-control'), 'no-store');
 
@@ -49,21 +71,25 @@ describe('Security Plane Wire-Protocol Integration (Dual-Mode Local / Live)', ()
     });
     assert.equal(approve1.status, 200);
 
-    const token1 = await requestJson('POST', '/v1/device-auth/token', { deviceCode: start1.json.data.deviceCode });
+    const token1 = await requestJson<{ accessToken: string; refreshToken: string; familyId: string }>(
+      'POST',
+      '/v1/device-auth/token',
+      { deviceCode: start1.json.data.deviceCode },
+    );
     assert.equal(token1.status, 200);
     const { accessToken, refreshToken, familyId } = token1.json.data;
 
     // 2. Rotate refresh token & verify replay attack kills family
-    const rotated = await requestJson('POST', '/v1/tokens/refresh', { familyId, refreshToken });
+    const rotated = await requestJson<{ generation: number }>('POST', '/v1/tokens/refresh', { familyId, refreshToken });
     assert.equal(rotated.status, 200);
     assert.equal(rotated.json.data.generation, 2);
 
-    const replay = await requestJson('POST', '/v1/tokens/refresh', { familyId, refreshToken });
+    const replay = await requestJson<{ errorCode: string }>('POST', '/v1/tokens/refresh', { familyId, refreshToken });
     assert.equal(replay.status, 401);
     assert.equal(replay.json.data.errorCode, 'TOKEN_REUSE_REVOKED');
 
     // 3. Playback authorization + CloudFront cookies + second device BEX-STREAM-LIMIT-REACHED
-    const auth1 = await requestJson(
+    const auth1 = await requestJson<{ cloudfrontCookies: Record<string, string>; leaseId: string }>(
       'POST',
       '/v1/playback/authorize',
       { mediaId: 'show-1-ep-1', requiresPremium: true },
@@ -72,15 +98,20 @@ describe('Security Plane Wire-Protocol Integration (Dual-Mode Local / Live)', ()
     assert.equal(auth1.status, 200);
     assert.ok(auth1.json.data.cloudfrontCookies['CloudFront-Signature']);
 
-    const start2 = await requestJson('POST', '/v1/device-auth/start', { deviceId: 'webos-tv-2', clientClass: 'smart-tv' });
+    const start2 = await requestJson<{ userCode: string; deviceCode: string }>('POST', '/v1/device-auth/start', {
+      deviceId: 'webos-tv-2',
+      clientClass: 'smart-tv',
+    });
     await requestJson('POST', '/v1/device-auth/approve', {
       userCode: start2.json.data.userCode,
       userId: 'user-wire-1',
       entitlements: { isPremium: true, maxConcurrentStreams: 1, maxMaturityRating: 'TV-MA', countryCode: 'US' },
     });
-    const token2 = await requestJson('POST', '/v1/device-auth/token', { deviceCode: start2.json.data.deviceCode });
+    const token2 = await requestJson<{ accessToken: string }>('POST', '/v1/device-auth/token', {
+      deviceCode: start2.json.data.deviceCode,
+    });
 
-    const blocked = await requestJson(
+    const blocked = await requestJson<{ errorCode: string }>(
       'POST',
       '/v1/playback/authorize',
       { mediaId: 'show-1-ep-1' },
@@ -111,7 +142,10 @@ describe('Security Plane Wire-Protocol Integration (Dual-Mode Local / Live)', ()
     });
     assert.equal(stored.status, 201);
 
-    const status = await requestJson('GET', '/v1/vault/tokens/trakt/status?userId=user-wire-1');
+    const status = await requestJson<{ connected: boolean; accessToken?: string }>(
+      'GET',
+      '/v1/vault/tokens/trakt/status?userId=user-wire-1',
+    );
     assert.equal(status.status, 200);
     assert.equal(status.json.data.connected, true);
     assert.equal(status.json.data.accessToken, undefined);
@@ -124,12 +158,12 @@ describe('Security Plane Wire-Protocol Integration (Dual-Mode Local / Live)', ()
         headers: { 'content-type': 'application/json' },
         body: '{invalid-json',
       });
-      const json = await res.json();
+      const json = (await res.json()) as WireEnvelope;
 
       assert.equal(res.status, 400);
       assert.equal(res.headers.get('cache-control'), 'no-store');
       assert.equal(json.type, 'Invalid Request');
-      assert.match(json.message, /Malformed JSON/i);
+      assert.match(json.message ?? '', /Malformed JSON/i);
     });
 
     it('should reject oversized payloads exceeding 64KB cleanly without destabilizing the server', async () => {
@@ -139,14 +173,14 @@ describe('Security Plane Wire-Protocol Integration (Dual-Mode Local / Live)', ()
         headers: { 'content-type': 'application/json' },
         body: oversizedPayload,
       });
-      const json = await res.json();
+      const json = (await res.json()) as WireEnvelope;
 
       assert.ok(res.status === 413 || res.status === 500, `Expected 413 or 500, received ${res.status}`);
       assert.equal(res.headers.get('cache-control'), 'no-store');
       assert.ok(json.type && json.type !== 'Success');
 
       // Server remains healthy for subsequent requests after rejecting the oversized payload
-      const health = await requestJson('GET', '/healthz');
+      const health = await requestJson<{ status: string }>('GET', '/healthz');
       assert.equal(health.status, 200);
       assert.equal(health.json.data.status, 'healthy');
     });
@@ -170,11 +204,11 @@ describe('Security Plane Wire-Protocol Integration (Dual-Mode Local / Live)', ()
         headers: { 'content-type': 'application/json' },
         body: '   \n\t  ',
       });
-      const json = await res.json();
+      const json = (await res.json()) as WireEnvelope;
 
       assert.equal(res.status, 400);
       assert.equal(json.type, 'Invalid Request');
-      assert.match(json.message, /deviceId/);
+      assert.match(json.message ?? '', /deviceId/);
     });
   });
 });

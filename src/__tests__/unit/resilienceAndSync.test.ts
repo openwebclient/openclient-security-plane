@@ -8,10 +8,21 @@ import {
   executePartnerFanout,
 } from '../../../dist/src/index.js';
 
+interface TaggedTestError extends Error {
+  kind?: string;
+}
+
+function getErrorKind(err: unknown): string | undefined {
+  if (typeof err === 'object' && err !== null && 'kind' in err) {
+    return (err as TaggedTestError).kind;
+  }
+  return undefined;
+}
+
 describe('RFC-003 v1.2 Partner Fan-Out & Checksum-Guarded Channel Sync', () => {
   describe('executePartnerFanout (3-bucket error classification & sibling fault isolation)', () => {
     it('should isolate healthy siblings, retry transient errors, preserve insufficient-scope creds, and delete corrupt creds', async () => {
-      const deleted = [];
+      const deleted: string[] = [];
       let transientAttempts = 0;
 
       const report = await executePartnerFanout({
@@ -33,8 +44,9 @@ describe('RFC-003 v1.2 Partner Fan-Out & Checksum-Guarded Channel Sync', () => {
           throw Object.assign(new Error('revoked token'), { kind: 'corrupt' });
         },
         classifyError(err) {
-          if (err?.kind === 'transient') return 'transient-retry';
-          if (err?.kind === 'scope') return 'insufficient-scope';
+          const kind = getErrorKind(err);
+          if (kind === 'transient') return 'transient-retry';
+          if (kind === 'scope') return 'insufficient-scope';
           return 'corrupt-delete';
         },
         async onDeleteCorruptCredential(accountId) {
@@ -51,6 +63,7 @@ describe('RFC-003 v1.2 Partner Fan-Out & Checksum-Guarded Channel Sync', () => {
       assert.deepEqual(deleted, ['acct-corrupt']);
       assert.deepEqual(report.deletedAccounts, ['acct-corrupt']);
       const scopeFailure = report.failed.find((f) => f.accountId === 'acct-scope');
+      assert.ok(scopeFailure);
       assert.equal(scopeFailure.attempts, 1);
       assert.equal(scopeFailure.deletedCredential, false);
     });
@@ -81,7 +94,7 @@ describe('RFC-003 v1.2 Partner Fan-Out & Checksum-Guarded Channel Sync', () => {
       await svc.subscribe('doc-1', 'conn-stale', 'wss://ws.example/prod');
       await svc.subscribe('doc-1', 'conn-err', 'wss://ws.example/prod');
 
-      const deliveredTo = [];
+      const deliveredTo: string[] = [];
       const bcast = await svc.broadcast('doc-1', { revision: 2 }, async (sub) => {
         if (sub.connectionId === 'conn-stale') {
           throw Object.assign(new Error('Gone'), { statusCode: 410 });

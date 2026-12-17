@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { describe, it } from 'node:test';
+import type {
+  AwsDynamoTransport,
+  AwsKmsTransport,
+  DynamoRecord,
+} from '../../../dist/src/index.js';
 import {
   createAwsSdkDynamoStore,
   createAwsSdkKmsProvider,
@@ -47,9 +52,9 @@ describe('AWS ECDSA DER <-> IEEE-P1363 and SPKI JWK encoding', () => {
 
 describe('createAwsSdkDynamoStore', () => {
   it('should filter expired TTL records and map ConditionalCheckFailedException to DynamoConditionalCheckError', async () => {
-    const backed = new Map();
-    const calls = [];
-    const transport = {
+    const backed = new Map<string, DynamoRecord>();
+    const calls: Array<readonly [string, unknown]> = [];
+    const transport: AwsDynamoTransport = {
       async getItem({ key }) {
         calls.push(['get', key]);
         return backed.get(`${key.pk}|${key.sk}`) ?? null;
@@ -87,7 +92,7 @@ describe('createAwsSdkDynamoStore', () => {
 
     const active = await sut.queryByPk('LEASE#u1', 'ACTIVE#');
     assert.equal(active.length, 1);
-    assert.equal(active[0].sk, 'ACTIVE#1');
+    assert.equal(active[0]?.sk, 'ACTIVE#1');
 
     await sut.deleteItem('LEASE#u1', 'ACTIVE#1');
     assert.equal(await sut.getItem('LEASE#u1', 'ACTIVE#1'), null);
@@ -98,10 +103,10 @@ describe('createAwsSdkDynamoStore', () => {
 describe('createAwsSdkKmsProvider', () => {
   it('should isolate signing vs vault key IDs, normalize ES256 signatures, and cache getPublicJwk', async () => {
     const { publicKey, privateKey } = crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
-    const usedKeys = [];
+    const usedKeys: Array<readonly [string, string]> = [];
     let getPublicKeyCalls = 0;
 
-    const transport = {
+    const transport: AwsKmsTransport = {
       async sign({ keyId, message }) {
         usedKeys.push(['sign', keyId]);
         return crypto.sign('sha256', message, { key: privateKey, dsaEncoding: 'der' });

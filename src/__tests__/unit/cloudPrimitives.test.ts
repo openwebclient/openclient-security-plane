@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import type { CloudRuntimeProvider } from '../../../dist/src/ports/index.js';
 import {
   CLOUD_CONTROL_PLANE_MAP,
   resolveCloudSecurityDefaults,
@@ -26,7 +27,8 @@ describe('Cloud-Agnostic Control-Plane Ports (RFC-003 §2.7)', () => {
   });
 
   it('should publish complete primitive bindings for every supported cloud provider', () => {
-    for (const provider of ['aws', 'gcp', 'heroku', 'cloudflare', 'self-hosted', 'local']) {
+    const providers: ReadonlyArray<CloudRuntimeProvider> = ['aws', 'gcp', 'heroku', 'cloudflare', 'self-hosted', 'local'];
+    for (const provider of providers) {
       const binding = CLOUD_CONTROL_PLANE_MAP[provider];
       assert.ok(binding.kvStore);
       assert.ok(binding.signer);
