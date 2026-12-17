@@ -1,0 +1,38 @@
+/** Maximum HTTP request body size accepted by API Gateway Lambda handlers (64 KB). */
+export const MAX_HTTP_BODY_BYTES = 64 * 1024;
+
+/** Sentinel error name used to classify 413 Payload Too Large framing violations. */
+export const PAYLOAD_TOO_LARGE_CODE = 'PAYLOAD_TOO_LARGE';
+
+/** Lowercases incoming HTTP header keys for deterministic header lookups. */
+export function normalizeApiGatewayHeaders(
+  raw: Readonly<Record<string, string | undefined>> | undefined,
+): Record<string, string | undefined> {
+  const out: Record<string, string | undefined> = {};
+  if (!raw) return out;
+
+  for (const [key, value] of Object.entries(raw)) {
+    out[key.toLowerCase()] = value;
+  }
+
+  return out;
+}
+
+/** Decodes, size-bounds (64 KB), and JSON-parses an API Gateway HTTP API v2 event body. */
+export function parseApiGatewayBody(
+  body: string | null | undefined,
+  isBase64?: boolean,
+): Record<string, unknown> | null {
+  if (!body || !body.trim()) return null;
+
+  const decoded = isBase64 ? Buffer.from(body, 'base64').toString('utf8') : body;
+  if (Buffer.byteLength(decoded, 'utf8') > MAX_HTTP_BODY_BYTES) {
+    const err = new RangeError('Request body exceeds 64KB limit.');
+    err.name = PAYLOAD_TOO_LARGE_CODE;
+    throw err;
+  }
+
+  const parsed: unknown = JSON.parse(decoded);
+
+  return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : null;
+}
