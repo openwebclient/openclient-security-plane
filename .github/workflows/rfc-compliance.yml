@@ -13,75 +13,8 @@ permissions:
 
 jobs:
   rfc-compliance:
-    name: Score PR Diff Against Pinned RFC Manifest
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22.18.0'
-          cache: npm
-
-      - run: npm ci
-
-      - name: Run build-once-spa rfc-score (pinned immutable RFC tag, FM-1..FM-4 enforced)
-        id: rfc
-        continue-on-error: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          BASE_REF="origin/${{ github.base_ref || 'main' }}"
-          npx build-once-spa rfc-score \
-            --root . \
-            --rfc-repo "${{ vars.RFC_REPO || 'bbcawodu/engineering-rfcs' }}" \
-            --ref "${{ vars.RFC_REF || 'v2.7' }}" \
-            --base "$BASE_REF" \
-            --fail-under 85 \
-            --warn-under 95 \
-            --ai-advisory \
-            --markdown-out rfc-scorecard.md \
-            --sarif-out rfc-scorecard.sarif
-
-      - name: Publish PR Scorecard Comment
-        if: github.event_name == 'pull_request' && always() && hashFiles('rfc-scorecard.md') != ''
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const fs = require('node:fs');
-            const body = fs.readFileSync('rfc-scorecard.md', 'utf8');
-            const marker = '<!-- rfc-compliance-scorecard -->';
-            const { data: comments } = await github.rest.issues.listComments({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: context.issue.number,
-            });
-            const existing = comments.find((c) => c.body && c.body.includes(marker));
-            if (existing) {
-              await github.rest.issues.updateComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                comment_id: existing.id,
-                body,
-              });
-            } else {
-              await github.rest.issues.createComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                issue_number: context.issue.number,
-                body,
-              });
-            }
-
-      - name: Upload SARIF Inline Annotations
-        if: always() && hashFiles('rfc-scorecard.sarif') != ''
-        uses: github/codeql-action/upload-sarif@v3
-        continue-on-error: true
-        with:
-          sarif_file: rfc-scorecard.sarif
-
-      - name: Enforce Deterministic RFC Gate Outcome
-        if: steps.rfc.outcome != 'success'
-        run: exit 1
+    uses: build-once-spa/Build-Once-SPA-Platform/.github/workflows/reusable-rfc-compliance.yml@main
+    with:
+      config-path: build-once-spa.config.ts
+      rfc-ref: v2.7
+      gov-cli: npx build-once-gov
