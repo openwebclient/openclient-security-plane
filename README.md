@@ -54,7 +54,7 @@ Browser, Smart TV, and game console media clients cannot safely enforce five ser
 | **P1 — Untrusted 10-Foot Devices & Replay Attacks** | Smart TVs/consoles cannot store OAuth secrets safely; stolen refresh tokens enable indefinite hijacking. | **RFC 8628 Device Activation + OAuth 2.1 Refresh Rotation** storing SHA-256 hashes and revoking the entire `familyId` on replay (`TOKEN_REUSE_REVOKED`). | [`deviceAuthService.ts`](./src/services/deviceAuthService.ts) |
 | **P2 — Bypassable Client Policy & Concurrency Gates** | Client-side paywall, geo, maturity, and simultaneous-stream checks are trivially bypassed in DevTools. | **Authoritative DynamoDB TTL Concurrency Leases + `BEX-*` Gates** (`BEX-STREAM-LIMIT-REACHED`, `BEX-PREMIUM-REQUIRED`, `BEX-MATURED-CONTENT`, `BEX-GEO-LOCATION`). | [`playbackLeaseService.ts`](./src/services/playbackLeaseService.ts) |
 | **P3 — Shareable Edge Assets & Exposed Signing Keys** | Static manifests/thumbnails can be hotlinked; keeping private JWT/CloudFront keys in Lambda env vars expands breach impact. | **KMS Asymmetric `kms:Sign` (`ECC_NIST_P256`)** minting short-lived playback/DRM JWTs + CloudFront Signed Cookies while exposing public `/.well-known/jwks.json`. | [`kmsSigner.ts`](./src/crypto/kmsSigner.ts), [`tokenUtils.ts`](./src/crypto/tokenUtils.ts) |
-| **P4 — Over-Privileged Serverless IAM & Static CI Keys** | Shared `dynamodb:*` / `Resource: "*"` Lambda roles and static `AWS_ACCESS_KEY_ID` CI secrets turn one bug into full account compromise. | **Per-Function Least-Privilege IAM + `dynamodb:LeadingKeys` ABAC + GitHub OIDC Permission Boundary** verified automatically by CDK IAM assertions. | [`securityPlaneStack.ts`](./infra/securityPlaneStack.ts), [`cdkIamAssertions.test.mjs`](./tests/cdkIamAssertions.test.mjs) |
+| **P4 — Over-Privileged Serverless IAM & Static CI Keys** | Shared `dynamodb:*` / `Resource: "*"` Lambda roles and static `AWS_ACCESS_KEY_ID` CI secrets turn one bug into full account compromise. | **Per-Function Least-Privilege IAM + `dynamodb:LeadingKeys` ABAC + GitHub OIDC Permission Boundary** verified automatically by CDK IAM assertions. | [`securityPlaneStack.ts`](./infra/securityPlaneStack.ts), [`cdkIamAssertions.test.ts`](./tests/cdkIamAssertions.test.ts) |
 | **P5 — Stale Partner OAuth Tokens & Full OTT App Parity** | External OAuth tokens expire offline or leak into error logs; frontend apps also need a real DynamoDB-backed discovery/profile/history API. | **KMS Envelope Encryption + Proactive TTL → Stream → SNS Refresh** plus a thin **`OttEdgeApiFn`** implementing all 30 OTT routes behind `OTT_CATALOG#*`/`OTT_USER#*`. | [`oauthVaultService.ts`](./src/services/oauthVaultService.ts), [`ottEdgeService.ts`](./src/ott/ottEdgeService.ts) |
 
 ```mermaid
@@ -114,7 +114,7 @@ All domain security and OTT services consume vendor-neutral TypeScript ports (`s
 
 ## 4. API Contracts (OpenAPI 3.1 / Swagger)
 
-This repository publishes **two authoritative OpenAPI 3.1 YAML contracts** covering all **41 deployed HTTP API v2 routes**, enforced in CI by [`tests/openApiParity.test.mjs`](./tests/openApiParity.test.mjs) so documentation and deployed infrastructure can never drift apart.
+This repository publishes **two authoritative OpenAPI 3.1 YAML contracts** covering all **41 deployed HTTP API v2 routes**, enforced in CI by [`tests/openApiParity.test.ts`](./tests/openApiParity.test.ts) so documentation and deployed infrastructure can never drift apart.
 
 | Contract | Scope | Route Count | Raw YAML | Interactive Viewers (Zero Install) |
 | :--- | :--- | :---: | :--- | :--- |

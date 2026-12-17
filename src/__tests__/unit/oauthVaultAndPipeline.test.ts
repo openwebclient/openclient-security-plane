@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
+import type { SecurityAuditRecord } from '../../../dist/src/index.js';
 import {
   SECURITY_AUDIT_EVENTS,
   UpstreamOAuthError,
@@ -10,8 +11,8 @@ import {
 } from '../../../dist/src/index.js';
 
 describe('OAuthVaultService, Middleware DI & Config Validation (RFC-001 §6.6 / §8.2)', () => {
-  let nowSec;
-  let audits;
+  let nowSec: number;
+  let audits: SecurityAuditRecord[];
 
   beforeEach(() => {
     nowSec = 1_750_200_000;
@@ -117,8 +118,10 @@ describe('OAuthVaultService, Middleware DI & Config Validation (RFC-001 §6.6 / 
 
     assert.equal(safe.userId, 'u-1');
     assert.equal(safe.accessToken, '[REDACTED]');
-    assert.equal(safe.nested.refreshToken, '[REDACTED]');
-    assert.equal(safe.nested.apiKey, '[REDACTED]');
-    assert.equal(safe.nested.safeField, 'ok');
+    assert.ok(safe.nested !== null && typeof safe.nested === 'object');
+    const nested = safe.nested as Record<string, unknown>;
+    assert.equal(nested.refreshToken, '[REDACTED]');
+    assert.equal(nested.apiKey, '[REDACTED]');
+    assert.equal(nested.safeField, 'ok');
   });
 });

@@ -3,6 +3,7 @@ import { beforeEach, describe, it } from 'node:test';
 import {
   DynamoConditionalCheckError,
   SECURITY_AUDIT_EVENTS,
+  SecurityDomainError,
   UpstreamOAuthError,
   createInMemoryDynamoStore,
   createLocalKmsCryptoProvider,
@@ -10,11 +11,14 @@ import {
   mockSecurityPlaneConfig,
   signJwt,
   verifyJwt,
+  type DynamoDocumentStore,
+  type KmsCryptoProvider,
+  type SecurityAuditRecord,
 } from '../../../dist/src/index.js';
 
 describe('DynamoDocumentStore (createInMemoryDynamoStore)', () => {
-  let sut;
-  let nowSec;
+  let sut: DynamoDocumentStore;
+  let nowSec: number;
 
   beforeEach(() => {
     nowSec = 1_750_400_000;
@@ -82,8 +86,10 @@ describe('DynamoDocumentStore (createInMemoryDynamoStore)', () => {
       const drained = await sut.drainExpiredByPrefix('VAULT#', nowSec);
 
       assert.equal(drained.length, 1);
-      assert.equal(drained[0].pk, 'VAULT#u1');
-      assert.equal(drained[0].sk, 'PROVIDER#trakt');
+      const firstDrained = drained[0];
+      assert.ok(firstDrained);
+      assert.equal(firstDrained.pk, 'VAULT#u1');
+      assert.equal(firstDrained.sk, 'PROVIDER#trakt');
 
       assert.equal(await sut.getItem('VAULT#u1', 'PROVIDER#trakt'), null);
       assert.ok(await sut.getItem('VAULT#u1', 'PROVIDER#discord'));
@@ -96,8 +102,8 @@ describe('DynamoDocumentStore (createInMemoryDynamoStore)', () => {
 });
 
 describe('KmsCryptoProvider & JWT Token Utils', () => {
-  let sut;
-  let nowSec;
+  let sut: KmsCryptoProvider;
+  let nowSec: number;
 
   beforeEach(() => {
     nowSec = 1_750_500_000;
@@ -124,7 +130,10 @@ describe('KmsCryptoProvider & JWT Token Utils', () => {
     it('should reject ciphertext whose GCM authentication tag or payload was tampered with', async () => {
       const ciphertext = await sut.encryptSecret('sensitive-payload');
       const raw = Buffer.from(ciphertext, 'base64url');
-      raw[raw.length - 1] ^= 0xff;
+      const lastIndex = raw.length - 1;
+      const lastByte = raw[lastIndex];
+      assert.ok(lastByte !== undefined);
+      raw[lastIndex] = lastByte ^ 0xff;
       const tampered = raw.toString('base64url');
 
       await assert.rejects(() => sut.decryptSecret(tampered));
@@ -168,8 +177,8 @@ describe('KmsCryptoProvider & JWT Token Utils', () => {
 });
 
 describe('OAuthVaultService failure and retry workflows', () => {
-  let nowSec;
-  let audits;
+  let nowSec: number;
+  let audits: SecurityAuditRecord[];
 
   beforeEach(() => {
     nowSec = 1_750_600_000;
@@ -185,7 +194,10 @@ describe('OAuthVaultService failure and retry workflows', () => {
 
       await assert.rejects(
         () => services.oauthVaultService.refreshPartnerToken('user-missing', 'trakt', 'corr-404'),
-        (err) => err.statusCode === 404 && err.errorCode === 'VAULT_CREDENTIAL_NOT_FOUND',
+        (err: unknown) =>
+          err instanceof SecurityDomainError &&
+          err.statusCode === 404 &&
+          err.errorCode === 'VAULT_CREDENTIAL_NOT_FOUND',
       );
     });
 
@@ -211,7 +223,10 @@ describe('OAuthVaultService failure and retry workflows', () => {
 
       await assert.rejects(
         () => sut.refreshPartnerToken('user-scope-err', 'discord', 'corr-490'),
-        (err) => err.statusCode === 490 && err.errorCode === 'UPSTREAM_INSUFFICIENT_SCOPE',
+        (err: unknown) =>
+          err instanceof SecurityDomainError &&
+          err.statusCode === 490 &&
+          err.errorCode === 'UPSTREAM_INSUFFICIENT_SCOPE',
       );
 
       assert.equal(calls, 1);
@@ -240,7 +255,10 @@ describe('OAuthVaultService failure and retry workflows', () => {
 
       await assert.rejects(
         () => sut.refreshPartnerToken('user-retry', 'trakt', 'corr-retry-exhaust'),
-        (err) => err.statusCode === 498 && err.errorCode === 'UPSTREAM_CORRUPT_TOKEN',
+        (err: unknown) =>
+          err instanceof SecurityDomainError &&
+          err.statusCode === 498 &&
+          err.errorCode === 'UPSTREAM_CORRUPT_TOKEN',
       );
 
       assert.equal(calls, 3);

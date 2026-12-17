@@ -8,9 +8,9 @@ import { SecurityPlaneStack } from '../dist/infra/securityPlaneStack.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 
-function extractOpenApiRouteKeys(yamlText) {
-  const keys = new Set();
-  let currentPath = null;
+function extractOpenApiRouteKeys(yamlText: string): Set<string> {
+  const keys = new Set<string>();
+  let currentPath: string | null = null;
   let inPaths = false;
 
   for (const line of yamlText.split('\n')) {
@@ -27,12 +27,12 @@ function extractOpenApiRouteKeys(yamlText) {
 
     const pathMatch = line.match(/^  (\/[^:\s]+):\s*$/);
     if (pathMatch) {
-      currentPath = pathMatch[1];
+      currentPath = pathMatch[1] ?? null;
       continue;
     }
 
     const methodMatch = line.match(/^    (get|post|put|patch|delete|head|options):\s*$/);
-    if (methodMatch && currentPath) {
+    if (methodMatch && methodMatch[1] && currentPath) {
       keys.add(`${methodMatch[1].toUpperCase()} ${currentPath}`);
     }
   }
@@ -51,8 +51,10 @@ describe('OpenAPI 3.1 Contract Parity (RFC-003 §2.6)', () => {
     });
 
     const template = Template.fromStack(stack);
-    const routeResources = Object.values(template.findResources('AWS::ApiGatewayV2::Route'));
-    const cdkRouteKeys = new Set(routeResources.map((r) => r.Properties.RouteKey));
+    const routeResources = Object.values(template.findResources('AWS::ApiGatewayV2::Route')) as Array<{
+      Properties: { RouteKey: string };
+    }>;
+    const cdkRouteKeys = new Set<string>(routeResources.map((r) => r.Properties.RouteKey));
 
     const securityYaml = fs.readFileSync(path.join(ROOT, 'open-api.yaml'), 'utf8');
     const ottYaml = fs.readFileSync(path.join(ROOT, 'ott-open-api.yaml'), 'utf8');

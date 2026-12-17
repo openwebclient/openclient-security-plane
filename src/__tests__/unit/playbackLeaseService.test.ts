@@ -2,18 +2,26 @@ import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 import {
   BEX_CODES,
+  SecurityDomainError,
   createServices,
   mockSecurityPlaneConfig,
   mockUserEntitlements,
   verifyJwt,
+  type PlaybackLeaseService,
+  type SecurityPlaneServices,
+  type UserEntitlements,
 } from '../../../dist/src/index.js';
 
 describe('PlaybackLeaseService (Entitlements, Concurrency Leases & Edge Signing)', () => {
-  let sut;
-  let services;
-  let nowSec;
+  let sut: PlaybackLeaseService;
+  let services: SecurityPlaneServices;
+  let nowSec: number;
 
-  async function mintAccessToken(deviceId, userId, entitlementOverrides = {}) {
+  async function mintAccessToken(
+    deviceId: string,
+    userId: string,
+    entitlementOverrides: Partial<UserEntitlements> = {},
+  ): Promise<string> {
     const start = await services.deviceAuthService.startDeviceAuthorization(deviceId, 'smart-tv', 'c1');
     await services.deviceAuthService.approveDeviceAuthorization(
       start.userCode,
@@ -54,7 +62,10 @@ describe('PlaybackLeaseService (Entitlements, Concurrency Leases & Edge Signing)
     // Second concurrent device hits authoritative BEX-STREAM-LIMIT-REACHED
     await assert.rejects(
       () => sut.authorizePlayback({ accessToken: tokenTv2, mediaId: 'ep-101' }, 'c-play-2'),
-      (err) => err.statusCode === 429 && err.errorCode === BEX_CODES.STREAM_LIMIT_REACHED,
+      (err: unknown) =>
+        err instanceof SecurityDomainError &&
+        err.statusCode === 429 &&
+        err.errorCode === BEX_CODES.STREAM_LIMIT_REACHED,
     );
 
     // Heartbeat extends TTL; release unblocks second device
@@ -75,17 +86,26 @@ describe('PlaybackLeaseService (Entitlements, Concurrency Leases & Edge Signing)
 
     await assert.rejects(
       () => sut.authorizePlayback({ accessToken: freeKidToken, mediaId: 'm1', requiresPremium: true }, 'c1'),
-      (err) => err.statusCode === 403 && err.errorCode === BEX_CODES.PREMIUM_REQUIRED,
+      (err: unknown) =>
+        err instanceof SecurityDomainError &&
+        err.statusCode === 403 &&
+        err.errorCode === BEX_CODES.PREMIUM_REQUIRED,
     );
 
     await assert.rejects(
       () => sut.authorizePlayback({ accessToken: freeKidToken, mediaId: 'm2', maturityRating: 'TV-MA' }, 'c2'),
-      (err) => err.statusCode === 403 && err.errorCode === BEX_CODES.MATURED_CONTENT,
+      (err: unknown) =>
+        err instanceof SecurityDomainError &&
+        err.statusCode === 403 &&
+        err.errorCode === BEX_CODES.MATURED_CONTENT,
     );
 
     await assert.rejects(
       () => sut.authorizePlayback({ accessToken: freeKidToken, mediaId: 'm3', allowedCountries: ['US', 'GB'] }, 'c3'),
-      (err) => err.statusCode === 403 && err.errorCode === BEX_CODES.GEO_LOCATION,
+      (err: unknown) =>
+        err instanceof SecurityDomainError &&
+        err.statusCode === 403 &&
+        err.errorCode === BEX_CODES.GEO_LOCATION,
     );
   });
 });

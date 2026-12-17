@@ -1,5 +1,13 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
+import type {
+  DeviceAuthorizationRecord,
+  HttpRequestEvent,
+  HttpResponse,
+  PlaybackAuthorizationGrant,
+  SecurityPlaneServices,
+  UserEntitlements,
+} from '../../../dist/src/index.js';
 import {
   BEX_CODES,
   composePipeline,
@@ -11,7 +19,7 @@ import {
   mockUserEntitlements,
 } from '../../../dist/src/index.js';
 
-function makeEvent(method, path, overrides = {}) {
+function makeEvent(method: string, path: string, overrides: Partial<HttpRequestEvent> = {}): HttpRequestEvent {
   return {
     method,
     path,
@@ -24,7 +32,17 @@ function makeEvent(method, path, overrides = {}) {
   };
 }
 
-async function mintAccessToken(services, deviceId, userId, entitlementOverrides = {}) {
+function expectData<T extends object = Record<string, unknown>>(res: HttpResponse): T {
+  assert.ok(res.body.data !== null && typeof res.body.data === 'object');
+  return res.body.data as T;
+}
+
+async function mintAccessToken(
+  services: SecurityPlaneServices,
+  deviceId: string,
+  userId: string,
+  entitlementOverrides: Partial<UserEntitlements> = {},
+): Promise<string> {
   const start = await services.deviceAuthService.startDeviceAuthorization(deviceId, 'smart-tv', 'corr-mint-1');
   await services.deviceAuthService.approveDeviceAuthorization(
     start.userCode,
@@ -39,9 +57,9 @@ async function mintAccessToken(services, deviceId, userId, entitlementOverrides 
 }
 
 describe('SecurityPlaneRouter & HTTP Controllers', () => {
-  let sut;
-  let services;
-  let nowSec;
+  let sut: (event: HttpRequestEvent) => Promise<HttpResponse>;
+  let services: SecurityPlaneServices;
+  let nowSec: number;
 
   beforeEach(() => {
     nowSec = 1_750_300_000;
@@ -84,8 +102,9 @@ describe('SecurityPlaneRouter & HTTP Controllers', () => {
       const res = await sut(makeEvent('POST', '/v1/device-auth/start', { body: { deviceId: 'tv-bedroom' } }));
 
       assert.equal(res.statusCode, 201);
-      assert.equal(res.body.data.deviceId, 'tv-bedroom');
-      assert.equal(res.body.data.clientClass, 'smart-tv');
+      const data = expectData<DeviceAuthorizationRecord>(res);
+      assert.equal(data.deviceId, 'tv-bedroom');
+      assert.equal(data.clientClass, 'smart-tv');
     });
   });
 
@@ -112,20 +131,22 @@ describe('SecurityPlaneRouter & HTTP Controllers', () => {
       );
 
       assert.equal(res.statusCode, 404);
-      assert.equal(res.body.data.errorCode, 'DEVICE_CODE_NOT_FOUND');
+      assert.equal(expectData(res).errorCode, 'DEVICE_CODE_NOT_FOUND');
     });
 
     it('should apply default entitlements when entitlements are omitted', async () => {
       const start = await sut(makeEvent('POST', '/v1/device-auth/start', { body: { deviceId: 'tv-default-ent' } }));
+      const startData = expectData<DeviceAuthorizationRecord>(start);
       const res = await sut(
         makeEvent('POST', '/v1/device-auth/approve', {
-          body: { userCode: start.body.data.userCode, userId: 'user-default' },
+          body: { userCode: startData.userCode, userId: 'user-default' },
         }),
       );
 
       assert.equal(res.statusCode, 200);
-      assert.equal(res.body.data.status, 'APPROVED');
-      assert.deepEqual(res.body.data.entitlements, {
+      const resData = expectData<DeviceAuthorizationRecord>(res);
+      assert.equal(resData.status, 'APPROVED');
+      assert.deepEqual(resData.entitlements, {
         isPremium: false,
         maxConcurrentStreams: 1,
         maxMaturityRating: 'TV-MA',
@@ -135,14 +156,15 @@ describe('SecurityPlaneRouter & HTTP Controllers', () => {
 
     it('should mark activation DENIED when approve is false', async () => {
       const start = await sut(makeEvent('POST', '/v1/device-auth/start', { body: { deviceId: 'tv-deny' } }));
+      const startData = expectData<DeviceAuthorizationRecord>(start);
       const res = await sut(
         makeEvent('POST', '/v1/device-auth/approve', {
-          body: { userCode: start.body.data.userCode, userId: 'user-deny', approve: false },
+          body: { userCode: startData.userCode, userId: 'user-deny', approve: false },
         }),
       );
 
       assert.equal(res.statusCode, 200);
-      assert.equal(res.body.data.status, 'DENIED');
+      assert.equal(expectData<DeviceAuthorizationRecord>(res).status, 'DENIED');
     });
   });
 
@@ -157,12 +179,13 @@ describe('SecurityPlaneRouter & HTTP Controllers', () => {
 
     it('should map pending authorization to 428 AUTHORIZATION_PENDING', async () => {
       const start = await sut(makeEvent('POST', '/v1/device-auth/start', { body: { deviceId: 'tv-pending' } }));
+      const startData = expectData<DeviceAuthorizationRecord>(start);
       const res = await sut(
-        makeEvent('POST', '/v1/device-auth/token', { body: { deviceCode: start.body.data.deviceCode } }),
+        makeEvent('POST', '/v1/device-auth/token', { body: { deviceCode: startData.deviceCode } }),
       );
 
       assert.equal(res.statusCode, 428);
-      assert.equal(res.body.data.errorCode, 'AUTHORIZATION_PENDING');
+      assert.equal(expectData(res).errorCode, 'AUTHORIZATION_PENDING');
     });
   });
 
@@ -193,7 +216,7 @@ describe('SecurityPlaneRouter & HTTP Controllers', () => {
       );
 
       assert.equal(res.statusCode, 401);
-      assert.equal(res.body.data.errorCode, 'INVALID_REFRESH_TOKEN');
+      assert.equal(expectData(res).errorCode, 'INVALID_REFRESH_TOKEN');
       assert.match(res.body.message, /signature mismatch/i);
     });
 
@@ -205,7 +228,7 @@ describe('SecurityPlaneRouter & HTTP Controllers', () => {
       );
 
       assert.equal(res.statusCode, 401);
-      assert.equal(res.body.data.errorCode, 'INVALID_REFRESH_TOKEN');
+      assert.equal(expectData(res).errorCode, 'INVALID_REFRESH_TOKEN');
     });
   });
 
@@ -252,7 +275,7 @@ describe('SecurityPlaneRouter & HTTP Controllers', () => {
       );
 
       assert.equal(res.statusCode, 401);
-      assert.equal(res.body.data.errorCode, 'INVALID_ACCESS_TOKEN');
+      assert.equal(expectData(res).errorCode, 'INVALID_ACCESS_TOKEN');
     });
 
     it('should reject expired JWT with 401 INVALID_ACCESS_TOKEN', async () => {
@@ -267,7 +290,7 @@ describe('SecurityPlaneRouter & HTTP Controllers', () => {
       );
 
       assert.equal(res.statusCode, 401);
-      assert.equal(res.body.data.errorCode, 'INVALID_ACCESS_TOKEN');
+      assert.equal(expectData(res).errorCode, 'INVALID_ACCESS_TOKEN');
     });
 
     it('should enforce allowedCountries and maturityRating forwarded from request body', async () => {
@@ -280,7 +303,7 @@ describe('SecurityPlaneRouter & HTTP Controllers', () => {
       );
 
       assert.equal(res.statusCode, 403);
-      assert.equal(res.body.data.errorCode, BEX_CODES.GEO_LOCATION);
+      assert.equal(expectData(res).errorCode, BEX_CODES.GEO_LOCATION);
     });
   });
 
@@ -301,7 +324,7 @@ describe('SecurityPlaneRouter & HTTP Controllers', () => {
       );
 
       assert.equal(res.statusCode, 404);
-      assert.equal(res.body.data.errorCode, 'LEASE_NOT_FOUND');
+      assert.equal(expectData(res).errorCode, 'LEASE_NOT_FOUND');
     });
 
     it('should extend active lease TTL and return updated expiry timestamp', async () => {
@@ -312,17 +335,19 @@ describe('SecurityPlaneRouter & HTTP Controllers', () => {
           body: { mediaId: 'ep-hb' },
         }),
       );
+      const authData = expectData<PlaybackAuthorizationGrant>(auth);
       nowSec += 60;
 
       const hb = await sut(
         makeEvent('POST', '/v1/playback/heartbeat', {
-          body: { userId: 'user-hb', leaseId: auth.body.data.leaseId },
+          body: { userId: 'user-hb', leaseId: authData.leaseId },
         }),
       );
 
       assert.equal(hb.statusCode, 200);
-      assert.equal(hb.body.data.leaseId, auth.body.data.leaseId);
-      assert.equal(hb.body.data.expiresAtEpochSec, nowSec + services.config.leaseTtlSec);
+      const hbData = expectData<{ leaseId: string; expiresAtEpochSec: number }>(hb);
+      assert.equal(hbData.leaseId, authData.leaseId);
+      assert.equal(hbData.expiresAtEpochSec, nowSec + services.config.leaseTtlSec);
     });
   });
 
@@ -376,8 +401,9 @@ describe('SecurityPlaneRouter & HTTP Controllers', () => {
       );
 
       assert.equal(res.statusCode, 201);
-      assert.equal(res.body.data.connected, true);
-      assert.equal(res.body.data.scope, 'presence:write');
+      const data = expectData<{ connected: boolean; scope: string }>(res);
+      assert.equal(data.connected, true);
+      assert.equal(data.scope, 'presence:write');
     });
 
     it('should reject missing userId on status lookup with 400 Invalid Request', async () => {

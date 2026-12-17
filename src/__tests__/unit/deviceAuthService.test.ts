@@ -1,18 +1,28 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
+import type {
+  DeviceAuthService,
+  SecurityAuditRecord,
+  SecurityPlaneServices,
+} from '../../../dist/src/index.js';
 import {
   SECURITY_AUDIT_EVENTS,
+  SecurityDomainError,
   createServices,
   mockSecurityPlaneConfig,
   mockUserEntitlements,
   verifyJwt,
 } from '../../../dist/src/index.js';
 
+function matchesDomainError(err: unknown, statusCode: number, errorCode: string): boolean {
+  return err instanceof SecurityDomainError && err.statusCode === statusCode && err.errorCode === errorCode;
+}
+
 describe('DeviceAuthService (RFC 8628 + OAuth 2.1 Replay Detection)', () => {
-  let sut;
-  let services;
-  let nowSec;
-  let audits;
+  let sut: DeviceAuthService;
+  let services: SecurityPlaneServices;
+  let nowSec: number;
+  let audits: SecurityAuditRecord[];
 
   beforeEach(() => {
     nowSec = 1_750_000_000;
@@ -31,7 +41,7 @@ describe('DeviceAuthService (RFC 8628 + OAuth 2.1 Replay Detection)', () => {
 
     await assert.rejects(
       () => sut.exchangeDeviceCode(start.deviceCode, 'corr-1'),
-      (err) => err.statusCode === 428 && err.errorCode === 'AUTHORIZATION_PENDING',
+      (err) => matchesDomainError(err, 428, 'AUTHORIZATION_PENDING'),
     );
 
     const approved = await sut.approveDeviceAuthorization(
@@ -56,7 +66,7 @@ describe('DeviceAuthService (RFC 8628 + OAuth 2.1 Replay Detection)', () => {
     // Device code is single-use
     await assert.rejects(
       () => sut.exchangeDeviceCode(start.deviceCode, 'corr-4'),
-      (err) => err.statusCode === 400 && err.errorCode === 'EXPIRED_TOKEN',
+      (err) => matchesDomainError(err, 400, 'EXPIRED_TOKEN'),
     );
   });
 
@@ -72,7 +82,7 @@ describe('DeviceAuthService (RFC 8628 + OAuth 2.1 Replay Detection)', () => {
     // Replay of already-rotated gen1 token triggers family-wide revocation
     await assert.rejects(
       () => sut.rotateRefreshToken(gen1.familyId, gen1.refreshToken, 'corr-replay'),
-      (err) => err.statusCode === 401 && err.errorCode === 'TOKEN_REUSE_REVOKED',
+      (err) => matchesDomainError(err, 401, 'TOKEN_REUSE_REVOKED'),
     );
 
     assert.ok(audits.some((a) => a.eventType === SECURITY_AUDIT_EVENTS.TOKEN_REUSE_DETECTED && a.severity === 'HIGH'));
@@ -80,7 +90,7 @@ describe('DeviceAuthService (RFC 8628 + OAuth 2.1 Replay Detection)', () => {
     // Even the legitimate gen2 token is now revoked
     await assert.rejects(
       () => sut.rotateRefreshToken(gen2.familyId, gen2.refreshToken, 'corr-post-revoke'),
-      (err) => err.statusCode === 401 && err.errorCode === 'TOKEN_REUSE_REVOKED',
+      (err) => matchesDomainError(err, 401, 'TOKEN_REUSE_REVOKED'),
     );
   });
 
@@ -89,14 +99,14 @@ describe('DeviceAuthService (RFC 8628 + OAuth 2.1 Replay Detection)', () => {
     await sut.approveDeviceAuthorization(deniedStart.userCode, 'user-1', mockUserEntitlements(), false, 'corr-d2');
     await assert.rejects(
       () => sut.exchangeDeviceCode(deniedStart.deviceCode, 'corr-d3'),
-      (err) => err.statusCode === 403 && err.errorCode === 'ACCESS_DENIED',
+      (err) => matchesDomainError(err, 403, 'ACCESS_DENIED'),
     );
 
     const expiredStart = await sut.startDeviceAuthorization('tv-3', 'smart-tv', 'corr-e1');
     nowSec += 700;
     await assert.rejects(
       () => sut.exchangeDeviceCode(expiredStart.deviceCode, 'corr-e2'),
-      (err) => err.statusCode === 400 && err.errorCode === 'EXPIRED_TOKEN',
+      (err) => matchesDomainError(err, 400, 'EXPIRED_TOKEN'),
     );
   });
 });

@@ -3,13 +3,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import type { PublicJwk } from '../../../dist/src/crypto/index.js';
 import { createLocalKmsCryptoProvider, signJwt, verifyJwt } from '../../../dist/src/crypto/index.js';
 import { createSecurityPlaneRouter, SECURITY_PLANE_ROUTE_SPECS } from '../../../dist/src/router/index.js';
 import { createServices } from '../../../dist/src/services/index.js';
+import type { SecurityPlaneConfig } from '../../../dist/src/types/index.js';
 
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 
-function buildConfig(overrides = {}) {
+function buildConfig(overrides: Partial<SecurityPlaneConfig> = {}): SecurityPlaneConfig {
   return {
     stage: 'test',
     issuer: 'https://auth.test.openclient.local',
@@ -31,19 +33,19 @@ function buildConfig(overrides = {}) {
   };
 }
 
-function parseOpenApiRoutes(yamlText) {
-  const routes = [];
-  let currentPath = null;
+function parseOpenApiRoutes(yamlText: string): string[] {
+  const routes: string[] = [];
+  let currentPath: string | null = null;
 
   for (const line of yamlText.split(/\r?\n/)) {
     const pathMatch = /^  (\/[^:]*):$/.exec(line);
-    if (pathMatch) {
+    if (pathMatch && pathMatch[1] !== undefined) {
       currentPath = pathMatch[1];
       continue;
     }
 
     const methodMatch = /^    (get|post|put|delete|patch):$/.exec(line);
-    if (currentPath && methodMatch) {
+    if (currentPath && methodMatch && methodMatch[1] !== undefined) {
       routes.push(`${methodMatch[1].toUpperCase()} ${currentPath}`);
     }
   }
@@ -76,10 +78,20 @@ describe('RFC-001 v2.4 & RFC-003 v1.1 Contract Invariants', () => {
 
       const services = createServices(buildConfig(), { crypto: active });
       const router = createSecurityPlaneRouter(services);
-      const jwksResp = await router({ method: 'GET', path: '/.well-known/jwks.json', headers: {} });
+      const jwksResp = await router({
+        method: 'GET',
+        path: '/.well-known/jwks.json',
+        headers: {},
+        query: {},
+        pathParams: {},
+        body: null,
+        correlationId: 'corr-jwks',
+      });
 
       assert.equal(jwksResp.statusCode, 200);
-      const kids = jwksResp.body.data.keys.map((k) => k.kid);
+      assert.ok(jwksResp.body.data !== null && typeof jwksResp.body.data === 'object' && 'keys' in jwksResp.body.data);
+      const jwksData = jwksResp.body.data as { keys: ReadonlyArray<PublicJwk> };
+      const kids = jwksData.keys.map((k) => k.kid);
       assert.deepEqual(kids, ['alias/openclient-jwt-v2', 'alias/openclient-jwt-v1']);
     });
   });
