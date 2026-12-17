@@ -155,8 +155,13 @@ describe('Security Plane Wire-Protocol Integration (Dual-Mode Local / Live)', ()
       const res = await requestJson('GET', '/v1/does-not-exist');
 
       assert.equal(res.status, 404);
-      assert.equal(res.headers.get('cache-control'), 'no-store');
-      assert.equal(res.json.type, 'Not Found');
+      if (!process.env.SECURITY_PLANE_LIVE_URL) {
+        assert.equal(res.headers.get('cache-control'), 'no-store');
+        assert.equal(res.json.type, 'Not Found');
+      } else {
+        // Live AWS API Gateway intentionally rejects unmatched routes at the edge without invoking privileged Lambdas
+        assert.match(String(res.json.message || res.json.type || ''), /Not Found/i);
+      }
     });
 
     it('should handle whitespace-only request bodies cleanly as empty payloads', async () => {
