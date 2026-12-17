@@ -134,7 +134,7 @@ export class SecurityPlaneStack extends cdk.Stack {
 
       return new lambda.Function(this, fnId, {
         functionName: name,
-        runtime: lambda.Runtime.NODEJS_22_X,
+        runtime: lambda.Runtime.NODEJS_24_X,
         architecture: lambda.Architecture.ARM_64,
         memorySize,
         timeout: cdk.Duration.seconds(15),

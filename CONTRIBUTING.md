@@ -91,34 +91,68 @@ NPM_REGISTRY_URL=http://127.0.0.1:4873 npm install --save-dev @build-once-spa/de
 
 ---
 
-## 4. AWS Onboarding & Live Serverless Deployment
+## 4. Org-Scale AWS Credential Onboarding & Live Serverless Deployment
 
-### A. Authenticate & Verify Your AWS Account
+> **Zero Root · Zero Static Keys (`RFC-003 §2.3`):** Never use the AWS Root user (`arn:aws:iam::<acct>:root`) for CLI/CDK work, and never create long-term `AKIA*` IAM User access keys. Humans authenticate via **AWS IAM Identity Center (SSO)**; CI/CD authenticates via **GitHub Actions OIDC + IAM Permission Boundary**.
 
-```bash
-aws login
-# or: aws configure
-aws sts get-caller-identity
+### A. Human Engineers — AWS IAM Identity Center (SSO)
+
+1. **One-Time Org Admin Setup (AWS Console, `$0/mo`):**
+   - Enable **AWS IAM Identity Center** in your home region (e.g., `us-east-1`), then lock the AWS Root user behind MFA.
+   - Create Groups (`PlatformAdmins`, `Developers`, `ReadOnlyAuditors`) and Permission Sets (`AdministratorAccess` for bootstrap/break-glass, `PowerUserAccess` or scoped deploy policy for daily work, `ViewOnlyAccess` for audits).
+   - Assign engineers to the appropriate Group + AWS Account.
+2. **Every Engineer's 30-Second Local Setup (`~/.aws/config`):**
+
+```ini
+[sso-session org-sso]
+sso_start_url = https://<YOUR-SSO-SUBDOMAIN>.awsapps.com/start
+sso_region = us-east-1
+sso_registration_scopes = sso:account:access
+
+[profile org-dev]
+sso_session = org-sso
+sso_account_id = <DEV_ACCOUNT_ID>
+sso_role_name = PowerUserAccess
+region = us-east-1
+output = json
+
+[profile org-admin]
+sso_session = org-sso
+sso_account_id = <DEV_ACCOUNT_ID>
+sso_role_name = AdministratorAccess
+region = us-east-1
+output = json
 ```
 
-### B. One-Time CDK Account Bootstrap
-
-Bootstrap each AWS account and region once before your first deployment:
+3. **Sign In & Verify Short-Lived STS Session:**
 
 ```bash
-npx aws-cdk bootstrap aws://<ACCOUNT_ID>/<REGION>
+aws sso login --sso-session org-sso
+aws sts get-caller-identity --profile org-admin
 ```
 
-### C. Synthesize, Diff & Deploy (`OpenClientSecurityPlane-dev`)
+### B. One-Time CDK Account Bootstrap & GitHub OIDC Provider
 
-Compile TypeScript first (`npm run build`), then synthesize and deploy the `dev` stack (DynamoDB PITR defaults off in `dev` for free-tier `$0` operation; `prod` enables PITR):
+Bootstrap each AWS account and region once using your SSO admin profile (never root):
+
+```bash
+npx aws-cdk bootstrap aws://<ACCOUNT_ID>/<REGION> --profile org-admin
+```
+
+### C. Synthesize, Diff & Deploy (`OpenClientSecurityPlane-dev` — Node.js 24 ARM64)
+
+Compile TypeScript first (`npm run build`), then synthesize and deploy the `dev` stack (DynamoDB PITR defaults off in `dev` for free-tier `$0` operation; `prod` enables PITR). All Lambdas run on **Node.js 24 (`NODEJS_24_X`) ARM64**:
 
 ```bash
 npm run build
-npx aws-cdk synth -c stage=dev -c githubOrg=openwebclient -c githubRepo=openclient-security-plane
-npx aws-cdk diff OpenClientSecurityPlane-dev -c stage=dev -c githubOrg=openwebclient -c githubRepo=openclient-security-plane
-npx aws-cdk deploy OpenClientSecurityPlane-dev -c stage=dev -c githubOrg=openwebclient -c githubRepo=openclient-security-plane
+npx aws-cdk synth -c stage=dev -c githubOrg=openwebclient -c githubRepo=openclient-security-plane --profile org-admin
+npx aws-cdk diff OpenClientSecurityPlane-dev -c stage=dev -c githubOrg=openwebclient -c githubRepo=openclient-security-plane --profile org-admin
+npx aws-cdk deploy OpenClientSecurityPlane-dev -c stage=dev -c githubOrg=openwebclient -c githubRepo=openclient-security-plane --profile org-admin
 ```
+
+### D. Automated CI/CD Deploys (Passwordless GitHub OIDC)
+
+After deploying the OIDC role once via SSO, GitHub Actions assumes short-lived STS tokens automatically on every merge to `main` via `aws-actions/configure-aws-credentials@v4` with `role-to-assume` — **zero static AWS secrets in GitHub Settings**.
 
 ### D. Post-Deploy Live Smoke Test
 

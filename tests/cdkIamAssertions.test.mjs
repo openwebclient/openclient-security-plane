@@ -74,7 +74,9 @@ describe('SecurityPlaneStack AWS CDK Least-Privilege IAM Assertions', () => {
 
     const hasLeadingKeys = (policy, expected) =>
       policy.Properties.PolicyDocument.Statement.some(
-        (s) => JSON.stringify(s.Condition?.['ForAllValues:StringLike']?.['dynamodb:LeadingKeys']) === JSON.stringify(expected),
+        (s) =>
+          JSON.stringify(s.Condition?.['ForAllValues:StringLike']?.['dynamodb:LeadingKeys']) === JSON.stringify(expected) &&
+          s.Condition?.Null?.['dynamodb:LeadingKeys'] === 'false',
       );
 
     assert.ok(hasLeadingKeys(deviceAuthPolicy, ['DEVICE#*', 'USERCODE#*', 'TOKEN#*']));
@@ -117,7 +119,7 @@ describe('SecurityPlaneStack AWS CDK Least-Privilege IAM Assertions', () => {
     template.resourceCountIs('AWS::SNS::Subscription', 1);
 
     template.hasResourceProperties('AWS::Lambda::Function', {
-      Runtime: 'nodejs22.x',
+      Runtime: 'nodejs24.x',
       Architectures: ['arm64'],
       Handler: 'src/aws/lambdaEntrypoints.deviceAuthHandler',
     });
@@ -131,12 +133,12 @@ describe('SecurityPlaneStack AWS CDK Least-Privilege IAM Assertions', () => {
       Handler: 'src/aws/lambdaEntrypoints.oauthRefreshWorkerHandler',
     });
     template.hasResourceProperties('AWS::Lambda::Function', {
-      Runtime: 'nodejs22.x',
+      Runtime: 'nodejs24.x',
       Architectures: ['arm64'],
       Handler: 'src/aws/lambdaEntrypoints.ottEdgeHandler',
     });
     template.hasResourceProperties('AWS::Lambda::Function', {
-      Runtime: 'nodejs22.x',
+      Runtime: 'nodejs24.x',
       Architectures: ['arm64'],
       MemorySize: 128,
       Handler: 'src/aws/lambdaEntrypoints.opsSignalsHandler',

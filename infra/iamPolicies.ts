@@ -28,6 +28,9 @@ export function buildDynamoPartitionPolicy(
       'ForAllValues:StringLike': {
         'dynamodb:LeadingKeys': [...leadingKeyPrefixes],
       },
+      Null: {
+        'dynamodb:LeadingKeys': 'false',
+      },
     },
   });
 }
