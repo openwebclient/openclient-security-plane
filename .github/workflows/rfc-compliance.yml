@@ -37,7 +37,7 @@ jobs:
           npx build-once-spa rfc-score \
             --root . \
             --rfc-repo "${{ vars.RFC_REPO || 'bbcawodu/engineering-rfcs' }}" \
-            --ref "${{ vars.RFC_REF || 'v2.6' }}" \
+            --ref "${{ vars.RFC_REF || 'v2.7' }}" \
             --base "$BASE_REF" \
             --fail-under 85 \
             --warn-under 95 \
