@@ -14,7 +14,7 @@ export default defineGovernanceConfig({
   },
   rfcScore: {
     rfcRepo: 'bbcawodu/engineering-rfcs',
-    rfcRef: 'v2.8',
+    rfcRef: 'v2.11',
     baseRef: 'origin/main',
     failUnder: 85,
     warnUnder: 95,
