@@ -167,7 +167,19 @@ describe('SecurityPlaneStack AWS CDK Least-Privilege IAM Assertions', () => {
     template.resourceCountIs('AWS::ApiGatewayV2::Api', 1);
     template.hasResourceProperties('AWS::ApiGatewayV2::Api', {
       CorsConfiguration: {
-        AllowOrigins: ['https://openwebclient.github.io', 'https://bbcawodu.github.io', 'http://127.0.0.1:4173', 'http://localhost:4173', 'http://localhost:5173'],
+        AllowOrigins: [
+          'https://bradleyawodu.com',
+          'https://www.bradleyawodu.com',
+          'https://bbcawodu-portfolio.web.app',
+          'https://build-once-spa-platform.web.app',
+          'https://openwebclient-workbench.web.app',
+          'https://openwebclient-media.web.app',
+          'https://openwebclient.github.io',
+          'https://bbcawodu.github.io',
+          'http://127.0.0.1:4173',
+          'http://localhost:4173',
+          'http://localhost:5173',
+        ],
       },
     });
     template.resourceCountIs('AWS::ApiGatewayV2::Route', 43);

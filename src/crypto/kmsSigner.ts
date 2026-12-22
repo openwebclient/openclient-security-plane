@@ -1,33 +1,13 @@
 import crypto from 'node:crypto';
+import type { CryptographicKmsPort, PublicJwk } from '../ports/kmsPort.ts';
 
-/**
- * Public JSON Web Key exposed on `/.well-known/jwks.json` for stateless JWT verification.
- */
-export interface PublicJwk {
-  kty: string;
-  crv?: string;
-  x?: string;
-  y?: string;
-  alg: string;
-  use: 'sig';
-  kid: string;
-}
+export type { PublicJwk } from '../ports/kmsPort.ts';
 
 /**
  * Asymmetric signing and symmetric vault-encryption boundary backed by AWS KMS in production
  * and ephemeral in-process `node:crypto` keys for zero-cost offline verification.
  */
-export interface KmsCryptoProvider {
-  readonly signingKeyId: string;
-  readonly vaultKeyId: string;
-  signBytes(payload: Buffer): Promise<Buffer>;
-  verifyBytes(payload: Buffer, signature: Buffer, kid?: string): Promise<boolean>;
-  getPublicJwk(): Promise<PublicJwk>;
-  /** Optional multi-key JWKS endpoint supporting overlapping active + retiring keys (RFC-003 v1.1). */
-  getPublicJwks?(): Promise<PublicJwk[]>;
-  encryptSecret(plaintext: string): Promise<string>;
-  decryptSecret(ciphertext: string): Promise<string>;
-}
+export interface KmsCryptoProvider extends CryptographicKmsPort {}
 
 /**
  * Optional key-rotation configuration attaching retiring public keys during KMS rotation windows.
