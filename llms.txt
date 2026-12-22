@@ -1,0 +1,16 @@
+# OpenClient Security Plane
+
+> Zero-trust AWS Node.js 24 ARM64 serverless auth plane with KMS ES256 JWKS signing, RFC 8628 device activation, OAuth 2.1 replay revocation, and DynamoDB LeadingKeys ABAC. Live Showcase: https://bradleyawodu.com/systems
+
+## Start Here
+- [Documentation Hub (Diataxis)](docs/README.md): Tutorials, how-to playbooks, OpenAPI/IAM contracts, and zero-trust architecture guides.
+- [Agent Setup](docs/agent-setup.md): 1-block `build-once-gov` MCP wiring and security-plane invariants.
+- [Codebase Tour](CODEBASE_TOUR.md): 5 load-bearing source files and editing recipes.
+- [Root README](README.md): Threat model, architecture overview, and local commands.
+- [AGENTS.md](AGENTS.md): Always-loaded repo invariants.
+
+## Diataxis Guides
+- [Tutorial 01 — Local Wire Server & Device Auth Lab](docs/tutorials/01-local-wire-server-and-device-auth-lab.md): Zero-AWS local JWKS, wire protocol, and CDK IAM assertions lab.
+- [AI-Assisted Development Playbook](docs/how-to/ai-assisted-development.md): Single-entrypoint (`agy`), teardown, KMS/IAM guardrails, and 5 anti-atrophy habits.
+- [OpenAPI & IAM Capability Contracts](docs/reference/openapi-and-iam-capability-contracts.md): HTTP specs and 4 isolated Lambda IAM roles.
+- [Architecture & Zero-Trust Domain Model](docs/explanation/architecture-and-domain-model.md): Middleware-DI pipeline and blast-radius bounds.
