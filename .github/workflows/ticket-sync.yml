@@ -3,6 +3,8 @@ name: Ticket Sync & Parent Epic Rollup
 on:
   issues:
     types: [closed, reopened]
+  pull_request:
+    types: [opened, reopened, closed]
   workflow_dispatch:
     inputs:
       issue_number:
@@ -17,10 +19,24 @@ permissions:
 
 jobs:
   rollup:
+    if: github.event_name == 'issues' || github.event_name == 'workflow_dispatch'
     uses: build-once-spa/Build-Once-SPA-Platform/.github/workflows/reusable-ticket-sync.yml@main
     with:
       mode: parent-rollup
       issue-number: ${{ inputs.issue_number || github.event.issue.number }}
+    secrets:
+      GOV_APP_ID: ${{ secrets.GOV_APP_ID }}
+      GOV_APP_PRIVATE_KEY: ${{ secrets.GOV_APP_PRIVATE_KEY }}
+      SYNC_TOKEN: ${{ secrets.SYNC_TOKEN }}
+
+  pr-delivery:
+    if: github.event_name == 'pull_request' && (github.event.action != 'closed' || github.event.pull_request.merged == true)
+    uses: build-once-spa/Build-Once-SPA-Platform/.github/workflows/reusable-ticket-sync.yml@main
+    with:
+      mode: ticket-delivery
+      delivery-event: ${{ github.event.action == 'closed' && 'pr-merged' || 'pr-opened' }}
+      source-text: ${{ format('{0} {1}', github.event.pull_request.title, github.event.pull_request.body) }}
+      commit-sha: ${{ github.event.pull_request.merge_commit_sha || github.event.pull_request.head.sha }}
     secrets:
       GOV_APP_ID: ${{ secrets.GOV_APP_ID }}
       GOV_APP_PRIVATE_KEY: ${{ secrets.GOV_APP_PRIVATE_KEY }}
