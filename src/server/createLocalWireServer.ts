@@ -2,6 +2,10 @@ import crypto from 'node:crypto';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { createFailedResponse } from '../constants/envelopes.ts';
+import {
+  MAX_INGRESS_BODY_BYTES,
+  PAYLOAD_TOO_LARGE_ERROR_NAME,
+} from '../ports/httpIngressPort.ts';
 import { createSecurityPlaneRouter } from '../router/index.ts';
 import type { SecurityPlaneServices } from '../types/dependencies.ts';
 import type { HttpRequestEvent } from '../types/event.ts';
@@ -15,7 +19,7 @@ export interface LocalWireServerHandle {
   close(): Promise<void>;
 }
 
-const MAX_BODY_BYTES = 64 * 1024;
+const MAX_BODY_BYTES = MAX_INGRESS_BODY_BYTES;
 
 async function readJsonBody(req: http.IncomingMessage): Promise<Record<string, unknown> | null> {
   const chunks: Buffer[] = [];
@@ -24,7 +28,12 @@ async function readJsonBody(req: http.IncomingMessage): Promise<Record<string, u
   for await (const chunk of req) {
     const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
     totalBytes += buf.length;
-    if (totalBytes > MAX_BODY_BYTES) throw new Error('Request payload exceeds 64KB limit.');
+    if (totalBytes > MAX_BODY_BYTES) {
+      const err = new RangeError('Request body exceeds 64KB limit.');
+      err.name = PAYLOAD_TOO_LARGE_ERROR_NAME;
+      throw err;
+    }
+
     chunks.push(buf);
   }
 
@@ -75,11 +84,16 @@ export async function startLocalWireServer(
       res.writeHead(response.statusCode, response.headers);
       res.end(JSON.stringify(response.body));
     } catch (err: unknown) {
+      const isTooLarge = err instanceof Error && err.name === PAYLOAD_TOO_LARGE_ERROR_NAME;
       const isSyntax = err instanceof SyntaxError;
       const fallback = createFailedResponse(
-        isSyntax ? 'Invalid Request' : 'Internal Server Error',
-        isSyntax ? 'Malformed JSON body.' : 'Unexpected control-plane failure.',
-        isSyntax ? 400 : 500,
+        isTooLarge ? 'Payload Too Large' : isSyntax ? 'Invalid Request' : 'Internal Server Error',
+        isTooLarge
+          ? 'Request body exceeds 64KB limit.'
+          : isSyntax
+            ? 'Malformed JSON body.'
+            : 'Unexpected control-plane failure.',
+        isTooLarge ? 413 : isSyntax ? 400 : 500,
       );
 
       res.writeHead(fallback.statusCode, fallback.headers);

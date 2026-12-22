@@ -3,6 +3,7 @@ import * as apigwv2 from 'aws-cdk-lib/aws-apigatewayv2';
 import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations';
 import type * as lambda from 'aws-cdk-lib/aws-lambda';
 import type { Construct } from 'constructs';
+import { DEFAULT_ALLOWED_CORS_ORIGINS } from '../src/ports/httpIngressPort.ts';
 
 /**
  * Least-privilege HTTP Lambda targets wired behind the Security Plane API Gateway HTTP API.
@@ -19,13 +20,7 @@ export interface SecurityPlaneHttpApiTargets {
   throttlingBurstLimit?: number;
 }
 
-const DEFAULT_CORS_ALLOW_ORIGINS: ReadonlyArray<string> = [
-  'https://openwebclient.github.io',
-  'https://bbcawodu.github.io',
-  'http://127.0.0.1:4173',
-  'http://localhost:4173',
-  'http://localhost:5173',
-];
+const DEFAULT_CORS_ALLOW_ORIGINS: ReadonlyArray<string> = DEFAULT_ALLOWED_CORS_ORIGINS;
 
 interface RouteBinding {
   path: string;

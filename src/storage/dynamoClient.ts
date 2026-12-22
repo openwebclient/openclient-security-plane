@@ -1,7 +1,13 @@
+import {
+  ConditionalWriteConflictError,
+  type DocumentAndTtlKvStorePort,
+  type KeyValueRecord,
+} from '../ports/storagePort.ts';
+
 /**
  * Single-table DynamoDB record keyed by partition (`pk`) and composite sort key (`sk`).
  */
-export interface DynamoRecord {
+export interface DynamoRecord extends KeyValueRecord {
   pk: string;
   sk: string;
   /** Optional DynamoDB TTL epoch timestamp in seconds for automatic expiry & stream fan-out. */
@@ -12,7 +18,7 @@ export interface DynamoRecord {
 /**
  * Error thrown when a DynamoDB `attribute_not_exists` or optimistic lock condition fails.
  */
-export class DynamoConditionalCheckError extends Error {
+export class DynamoConditionalCheckError extends ConditionalWriteConflictError {
   constructor(message = 'DynamoDB conditional check failed.') {
     super(message);
     this.name = 'DynamoConditionalCheckError';
@@ -23,7 +29,7 @@ export class DynamoConditionalCheckError extends Error {
  * Narrow DynamoDB single-table persistence boundary supporting `LeadingKeys` partitions,
  * conditional writes, and TTL-aware queries.
  */
-export interface DynamoDocumentStore {
+export interface DynamoDocumentStore extends DocumentAndTtlKvStorePort {
   getItem<T extends DynamoRecord>(pk: string, sk: string, consistentRead?: boolean): Promise<T | null>;
   putItem(record: DynamoRecord, options?: { ifNotExists?: boolean }): Promise<void>;
   queryByPk<T extends DynamoRecord>(pk: string, skPrefix?: string): Promise<T[]>;

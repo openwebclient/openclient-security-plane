@@ -1,8 +1,13 @@
+import {
+  MAX_INGRESS_BODY_BYTES,
+  PAYLOAD_TOO_LARGE_ERROR_NAME,
+} from '../ports/httpIngressPort.ts';
+
 /** Maximum HTTP request body size accepted by API Gateway Lambda handlers (64 KB). */
-export const MAX_HTTP_BODY_BYTES = 64 * 1024;
+export const MAX_HTTP_BODY_BYTES = MAX_INGRESS_BODY_BYTES;
 
 /** Sentinel error name used to classify 413 Payload Too Large framing violations. */
-export const PAYLOAD_TOO_LARGE_CODE = 'PAYLOAD_TOO_LARGE';
+export const PAYLOAD_TOO_LARGE_CODE = PAYLOAD_TOO_LARGE_ERROR_NAME;
 
 /** Lowercases incoming HTTP header keys for deterministic header lookups. */
 export function normalizeApiGatewayHeaders(

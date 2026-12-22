@@ -1,7 +1,9 @@
 import { createFailedResponse } from '../constants/envelopes.ts';
+import { DEFAULT_ALLOWED_CORS_ORIGINS } from '../ports/httpIngressPort.ts';
 import type { SecurityPlaneServices } from '../types/dependencies.ts';
 import { SecurityDomainError } from '../types/errors/index.ts';
 import type { HttpRequestEvent, HttpResponse } from '../types/event.ts';
+import { corsAllowlistMiddleware } from './corsMiddleware.ts';
 
 /**
  * Request event enriched immutably with constructor-injected domain services.
@@ -57,7 +59,10 @@ export function errorEnvelopeMiddleware(): Middleware {
 export function composePipeline(
   services: SecurityPlaneServices,
   controller: ControllerHandler,
-  middlewares: ReadonlyArray<Middleware> = [errorEnvelopeMiddleware()],
+  middlewares: ReadonlyArray<Middleware> = [
+    corsAllowlistMiddleware({ allowedOrigins: DEFAULT_ALLOWED_CORS_ORIGINS }),
+    errorEnvelopeMiddleware(),
+  ],
 ): (event: HttpRequestEvent) => Promise<HttpResponse> {
   const injector = injectDependencies(services);
 
