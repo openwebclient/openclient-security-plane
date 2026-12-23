@@ -45,5 +45,5 @@ jobs:
         run: |
           API_URL="$(node -e 'const o = JSON.parse(require("node:fs").readFileSync("cdk-outputs.json", "utf8")); console.log(o["OpenClientSecurityPlane-dev"].SecurityPlaneApiUrl);')"
           curl -fsS "${API_URL}/healthz" >/dev/null
-          curl -fsSI -H "Origin: https://bradleyawodu.com" "${API_URL}/.well-known/jwks.json" | grep -iq "access-control-allow-origin: https://bradleyawodu.com"
-          curl -fsSI -H "Origin: https://bbcawodu-portfolio.web.app" "${API_URL}/.well-known/jwks.json" | grep -iq "access-control-allow-origin: https://bbcawodu-portfolio.web.app"
+          curl -fsS -D - -o /dev/null -H "Origin: https://bradleyawodu.com" "${API_URL}/.well-known/jwks.json" | grep -iq "access-control-allow-origin: https://bradleyawodu.com"
+          curl -fsS -D - -o /dev/null -H "Origin: https://bbcawodu-portfolio.web.app" "${API_URL}/.well-known/jwks.json" | grep -iq "access-control-allow-origin: https://bbcawodu-portfolio.web.app"
