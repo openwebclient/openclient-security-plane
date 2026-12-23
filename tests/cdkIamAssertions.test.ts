@@ -214,6 +214,7 @@ describe('SecurityPlaneStack AWS CDK Least-Privilege IAM Assertions', () => {
     const outputs = template.findOutputs('*');
     assert.ok(outputs.SecurityPlaneApiUrl, 'Expected SecurityPlaneApiUrl CloudFormation output');
     assert.ok(outputs.SecurityPlaneApiDomain, 'Expected SecurityPlaneApiDomain CloudFormation output');
+    assert.ok(outputs.GitHubOidcDeployRoleArn, 'Expected GitHubOidcDeployRoleArn CloudFormation output');
   });
 
   it('defaults DynamoDB PITR off in dev stage for zero-cost free-tier operation', () => {

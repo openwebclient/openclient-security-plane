@@ -172,7 +172,7 @@ export class SecurityPlaneStack extends cdk.Stack {
       opsSignalsFn,
     });
 
-    createGitHubOidcDeployRole(this, 'GitHubOidcDeployRole', {
+    const oidc = createGitHubOidcDeployRole(this, 'GitHubOidcDeployRole', {
       githubOrg: props.githubOrg,
       githubRepo: props.githubRepo,
       allowedBranch: props.allowedBranch,
@@ -186,6 +186,10 @@ export class SecurityPlaneStack extends cdk.Stack {
     new cdk.CfnOutput(this, 'SecurityPlaneApiDomain', {
       value: cdk.Fn.select(2, cdk.Fn.split('/', this.httpApi.apiEndpoint)),
       description: 'Hostname of the Security Plane HTTP API for CloudFront HttpOrigin wiring.',
+    });
+    new cdk.CfnOutput(this, 'GitHubOidcDeployRoleArn', {
+      value: oidc.deployRole.roleArn,
+      description: 'Least-privilege GitHub Actions OIDC deploy role ARN for passwordless main deploys.',
     });
   }
 }

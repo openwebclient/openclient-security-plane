@@ -46,6 +46,32 @@ export function createGitHubOidcDeployRole(
     resourceName: `${prefix}*/*`,
   });
 
+  const exactStackArn = stack.formatArn({
+    service: 'cloudformation',
+    resource: 'stack',
+    resourceName: `${stack.stackName}/*`,
+  });
+
+  const cdkBootstrapSsmArn = stack.formatArn({
+    service: 'ssm',
+    resource: 'parameter',
+    resourceName: 'cdk-bootstrap/hnb659fds/version',
+  });
+
+  const cdkBootstrapRoleArns = [
+    `cdk-hnb659fds-deploy-role-${stack.account}-${stack.region}`,
+    `cdk-hnb659fds-file-publishing-role-${stack.account}-${stack.region}`,
+    `cdk-hnb659fds-image-publishing-role-${stack.account}-${stack.region}`,
+    `cdk-hnb659fds-lookup-role-${stack.account}-${stack.region}`,
+  ].map((roleName) =>
+    stack.formatArn({
+      service: 'iam',
+      region: '',
+      resource: 'role',
+      resourceName: roleName,
+    }),
+  );
+
   const scopedLambdaArn = stack.formatArn({
     service: 'lambda',
     resource: 'function',
@@ -60,7 +86,13 @@ export function createGitHubOidcDeployRole(
         sid: 'AllowScopedStackAndLambdaDeploy',
         effect: iam.Effect.ALLOW,
         actions: ['cloudformation:DescribeStacks', 'cloudformation:CreateChangeSet', 'cloudformation:ExecuteChangeSet', 'lambda:UpdateFunctionCode'],
-        resources: [scopedStackArn, scopedLambdaArn],
+        resources: [scopedStackArn, exactStackArn, scopedLambdaArn],
+      }),
+      new iam.PolicyStatement({
+        sid: 'AllowScopedCdkBootstrapAssumeAndVersionRead',
+        effect: iam.Effect.ALLOW,
+        actions: ['sts:AssumeRole', 'ssm:GetParameter'],
+        resources: [...cdkBootstrapRoleArns, cdkBootstrapSsmArn],
       }),
       new iam.PolicyStatement({
         sid: 'DenyBoundaryTampering',
@@ -72,6 +104,7 @@ export function createGitHubOidcDeployRole(
   });
 
   const deployRole = new iam.Role(scope, id, {
+    roleName: `${prefix}-github-oidc-deploy`,
     description: `GitHub Actions OIDC deploy role locked to ${props.githubOrg}/${props.githubRepo}@${branch}.`,
     permissionsBoundary: permissionBoundary,
     maxSessionDuration: cdk.Duration.hours(1),
@@ -85,7 +118,23 @@ export function createGitHubOidcDeployRole(
     new iam.PolicyStatement({
       effect: iam.Effect.ALLOW,
       actions: ['cloudformation:DescribeStacks', 'cloudformation:CreateChangeSet', 'cloudformation:ExecuteChangeSet'],
-      resources: [scopedStackArn],
+      resources: [scopedStackArn, exactStackArn],
+    }),
+  );
+
+  deployRole.addToPolicy(
+    new iam.PolicyStatement({
+      effect: iam.Effect.ALLOW,
+      actions: ['sts:AssumeRole'],
+      resources: cdkBootstrapRoleArns,
+    }),
+  );
+
+  deployRole.addToPolicy(
+    new iam.PolicyStatement({
+      effect: iam.Effect.ALLOW,
+      actions: ['ssm:GetParameter'],
+      resources: [cdkBootstrapSsmArn],
     }),
   );
 

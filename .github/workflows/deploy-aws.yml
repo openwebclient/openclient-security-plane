@@ -1,0 +1,49 @@
+name: Deploy Security Plane to AWS (Keyless OIDC)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-aws-security-plane-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy-aws:
+    name: Deploy OpenClientSecurityPlane-dev & Verify Live CORS
+    runs-on: ubuntu-latest
+    if: ${{ vars.AWS_OIDC_DEPLOY_ROLE_ARN != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+
+      - name: Install dependencies and build
+        run: npm ci && npm run build
+
+      - name: Configure passwordless AWS OIDC credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_OIDC_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+
+      - name: Deploy OpenClientSecurityPlane-dev via CDK
+        run: |
+          npx aws-cdk deploy OpenClientSecurityPlane-dev --require-approval never \
+            -c stage=dev -c githubOrg=openwebclient -c githubRepo=openclient-security-plane \
+            --outputs-file cdk-outputs.json
+
+      - name: Post-deploy live /healthz and bradleyawodu.com JWKS CORS verification
+        run: |
+          API_URL="$(node -e 'const o = JSON.parse(require("node:fs").readFileSync("cdk-outputs.json", "utf8")); console.log(o["OpenClientSecurityPlane-dev"].SecurityPlaneApiUrl);')"
+          curl -fsS "${API_URL}/healthz" >/dev/null
+          curl -fsSI -H "Origin: https://bradleyawodu.com" "${API_URL}/.well-known/jwks.json" | grep -iq "access-control-allow-origin: https://bradleyawodu.com"
+          curl -fsSI -H "Origin: https://bbcawodu-portfolio.web.app" "${API_URL}/.well-known/jwks.json" | grep -iq "access-control-allow-origin: https://bbcawodu-portfolio.web.app"
