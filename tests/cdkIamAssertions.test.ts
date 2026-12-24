@@ -56,6 +56,8 @@ describe('SecurityPlaneStack AWS CDK Least-Privilege IAM Assertions', () => {
     stage: 'prod',
     githubOrg: 'openclient-org',
     githubRepo: 'openclient-security-plane',
+    githubOwnerId: '123456789',
+    githubRepoId: '987654321',
     allowedBranch: 'main',
     env: { account: '111122223333', region: 'us-east-1' },
   });
@@ -160,7 +162,30 @@ describe('SecurityPlaneStack AWS CDK Least-Privilege IAM Assertions', () => {
 
     const trustJson = JSON.stringify(roleProps.AssumeRolePolicyDocument);
     assert.ok(trustJson.includes('sts.amazonaws.com'));
-    assert.ok(trustJson.includes('repo:openclient-org/openclient-security-plane:ref:refs/heads/main'));
+    assert.ok(
+      trustJson.includes('repo:openclient-org@123456789/openclient-security-plane@987654321:ref:refs/heads/main'),
+      'Expected immutable GitHub OIDC subject claim with owner and repository IDs',
+    );
+    assert.ok(
+      !trustJson.includes('repo:openclient-org/openclient-security-plane:ref:refs/heads/main'),
+      'Must not trust the legacy non-immutable GitHub OIDC subject claim',
+    );
+  });
+
+  it('rejects non-numeric GitHub owner or repository IDs when building immutable OIDC subject claims', () => {
+    const invalidApp = new cdk.App();
+    assert.throws(
+      () =>
+        new SecurityPlaneStack(invalidApp, 'InvalidOidcSubjectStack', {
+          stage: 'dev',
+          githubOrg: 'openclient-org',
+          githubRepo: 'openclient-security-plane',
+          githubOwnerId: 'not-numeric',
+          githubRepoId: '987654321',
+          env: { account: '111122223333', region: 'us-east-1' },
+        }),
+      /numeric/i,
+    );
   });
 
   it('wires API Gateway HTTP API routes, SNS refresh subscription, real ARM64 Lambda entrypoints, and API domain outputs', () => {
@@ -223,6 +248,8 @@ describe('SecurityPlaneStack AWS CDK Least-Privilege IAM Assertions', () => {
       stage: 'dev',
       githubOrg: 'openclient-org',
       githubRepo: 'openclient-security-plane',
+      githubOwnerId: '123456789',
+      githubRepoId: '987654321',
       env: { account: '111122223333', region: 'us-east-1' },
     });
     const devTemplate = Template.fromStack(devStack);

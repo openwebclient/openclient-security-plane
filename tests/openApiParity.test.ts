@@ -47,6 +47,8 @@ describe('OpenAPI 3.1 Contract Parity (RFC-003 §2.6)', () => {
       stage: 'dev',
       githubOrg: 'openclient',
       githubRepo: 'openclient-security-plane',
+      githubOwnerId: '123456789',
+      githubRepoId: '987654321',
       allowedBranch: 'main',
     });
 

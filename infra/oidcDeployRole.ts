@@ -8,6 +8,8 @@ import type { Construct } from 'constructs';
 export interface GitHubOidcDeployRoleProps {
   githubOrg: string;
   githubRepo: string;
+  githubOwnerId: string;
+  githubRepoId: string;
   allowedBranch?: string;
   stackPrefix?: string;
 }
@@ -32,6 +34,12 @@ export function createGitHubOidcDeployRole(
   const stack = cdk.Stack.of(scope);
   const branch = props.allowedBranch ?? 'main';
   const prefix = props.stackPrefix ?? 'openclient-security-plane';
+
+  if (!/^\d+$/.test(props.githubOwnerId) || !/^\d+$/.test(props.githubRepoId)) {
+    throw new Error('GitHub owner and repository IDs must be numeric to build immutable OIDC subject claims.');
+  }
+
+  const subjectClaim = `repo:${props.githubOrg}@${props.githubOwnerId}/${props.githubRepo}@${props.githubRepoId}:ref:refs/heads/${branch}`;
 
   const oidcProviderArn = stack.formatArn({
     service: 'iam',
@@ -105,12 +113,12 @@ export function createGitHubOidcDeployRole(
 
   const deployRole = new iam.Role(scope, id, {
     roleName: `${prefix}-github-oidc-deploy`,
-    description: `GitHub Actions OIDC deploy role locked to ${props.githubOrg}/${props.githubRepo}@${branch}.`,
+    description: `GitHub Actions OIDC deploy role locked to ${props.githubOrg}/${props.githubRepo}@${branch} via immutable subject claims.`,
     permissionsBoundary: permissionBoundary,
     maxSessionDuration: cdk.Duration.hours(1),
     assumedBy: new iam.WebIdentityPrincipal(oidcProviderArn, {
       StringEquals: { 'token.actions.githubusercontent.com:aud': 'sts.amazonaws.com' },
-      StringLike: { 'token.actions.githubusercontent.com:sub': `repo:${props.githubOrg}/${props.githubRepo}:ref:refs/heads/${branch}` },
+      StringLike: { 'token.actions.githubusercontent.com:sub': subjectClaim },
     }),
   });
 
