@@ -19,7 +19,7 @@
   "scripts": {
     "typecheck": "npm run build && tsc -p tsconfig.test.json --noEmit",
     "lint": "npx build-once-gov lint --no-frameworks --root .",
-    "rfc:score": "npx build-once-gov rfc-score --root . --ref v2.32 --base origin/main --format markdown",
+    "rfc:score": "npx build-once-gov rfc-score --root . --ref v2.34 --base origin/main --format markdown",
     "docs:pdf": "node ../build-once-spa-platform/tools/render-docs-pdf.ts",
     "build": "tsc && node -e \"require('node:fs').writeFileSync('dist/package.json', JSON.stringify({type:'module'}) + '\\n')\"",
     "quality:check": "npx build-once-gov check-quality --root .",
