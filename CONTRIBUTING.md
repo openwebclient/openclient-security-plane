@@ -144,17 +144,13 @@ npx aws-cdk bootstrap aws://<ACCOUNT_ID>/<REGION> --profile org-admin
 Compile TypeScript first (`npm run build`), then synthesize and deploy the `dev` stack (DynamoDB PITR defaults off in `dev` for free-tier `$0` operation; `prod` enables PITR). All Lambdas run on **Node.js 24 (`NODEJS_24_X`) ARM64**:
 
 ```bash
-# Resolve GitHub's immutable owner/repo IDs for the OIDC trust policy
-export GITHUB_OWNER_ID="$(gh api repos/openwebclient/openclient-security-plane --jq '.owner.id')"
-export GITHUB_REPO_ID="$(gh api repos/openwebclient/openclient-security-plane --jq '.id')"
-
 npm run build
-npx aws-cdk synth -c stage=dev -c githubOrg=openwebclient -c githubRepo=openclient-security-plane -c githubOwnerId="$GITHUB_OWNER_ID" -c githubRepoId="$GITHUB_REPO_ID" --profile org-admin
-npx aws-cdk diff OpenClientSecurityPlane-dev -c stage=dev -c githubOrg=openwebclient -c githubRepo=openclient-security-plane -c githubOwnerId="$GITHUB_OWNER_ID" -c githubRepoId="$GITHUB_REPO_ID" --profile org-admin
-npx aws-cdk deploy OpenClientSecurityPlane-dev -c stage=dev -c githubOrg=openwebclient -c githubRepo=openclient-security-plane -c githubOwnerId="$GITHUB_OWNER_ID" -c githubRepoId="$GITHUB_REPO_ID" --profile org-admin
+npx aws-cdk synth -c stage=dev -c githubOrg=openwebclient -c githubRepo=openclient-security-plane --profile org-admin
+npx aws-cdk diff OpenClientSecurityPlane-dev -c stage=dev -c githubOrg=openwebclient -c githubRepo=openclient-security-plane --profile org-admin
+npx aws-cdk deploy OpenClientSecurityPlane-dev -c stage=dev -c githubOrg=openwebclient -c githubRepo=openclient-security-plane --profile org-admin
 ```
 
-> `githubOwnerId` / `githubRepoId` are required context values for GitHub's immutable OIDC subject claim (`repo:<owner>@<owner-id>/<repo>@<repo-id>:ref:refs/heads/<branch>`). Resolve them dynamically as above; the GitHub Actions deploy workflow passes `github.repository_owner_id` and `github.repository_id`.
+> The CDK app defines named composition-root defaults in `infra/bin/app.ts` for `stage`, `githubOrg`, `githubRepo`, `githubOwnerId`, `githubRepoId`, and `region`; override any with `-c <key>=<value>` for forks or other repositories. The GitHub Actions deploy workflow injects `${{ github.repository_owner_id }}` / `${{ github.repository_id }}` explicitly. The trust policy uses GitHub's immutable OIDC subject format (`repo:<owner>@<owner-id>/<repo>@<repo-id>:ref:refs/heads/<branch>`).
 
 ### D. Automated CI/CD Deploys (Passwordless GitHub OIDC)
 
@@ -176,7 +172,7 @@ curl -fsS "<API_URL>/.well-known/jwks.json"
 - Tear down non-production stacks when no longer needed:
 
 ```bash
-npx aws-cdk destroy OpenClientSecurityPlane-dev -c stage=dev -c githubOrg=openwebclient -c githubRepo=openclient-security-plane -c githubOwnerId="$GITHUB_OWNER_ID" -c githubRepoId="$GITHUB_REPO_ID"
+npx aws-cdk destroy OpenClientSecurityPlane-dev -c stage=dev -c githubOrg=openwebclient -c githubRepo=openclient-security-plane
 ```
 
 ---
