@@ -150,7 +150,7 @@ npx aws-cdk diff OpenClientSecurityPlane-dev -c stage=dev -c githubOrg=openwebcl
 npx aws-cdk deploy OpenClientSecurityPlane-dev -c stage=dev -c githubOrg=openwebclient -c githubRepo=openclient-security-plane --profile org-admin
 ```
 
-> The CDK app defines named composition-root defaults in `infra/bin/app.ts` for `stage`, `githubOrg`, `githubRepo`, `githubOwnerId`, `githubRepoId`, and `region`; override any with `-c <key>=<value>` for forks or other repositories. The GitHub Actions deploy workflow injects `${{ github.repository_owner_id }}` / `${{ github.repository_id }}` explicitly. The trust policy uses GitHub's immutable OIDC subject format (`repo:<owner>@<owner-id>/<repo>@<repo-id>:ref:refs/heads/<branch>`).
+> The CDK app defines named composition-root defaults in `infra/deploymentDefaults.ts` for `stage`, `githubOrg`, `githubRepo`, `githubOwnerId`, `githubRepoId`, and `awsRegion`; override any with `-c <key>=<value>` for forks or other repositories. The GitHub Actions deploy workflow injects `${{ github.repository_owner_id }}` / `${{ github.repository_id }}` explicitly. The trust policy uses GitHub's immutable OIDC subject format (`repo:<owner>@<owner-id>/<repo>@<repo-id>:ref:refs/heads/<branch>`).
 
 ### D. Automated CI/CD Deploys (Passwordless GitHub OIDC)
 
