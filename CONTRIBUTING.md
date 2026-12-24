@@ -103,21 +103,23 @@ NPM_REGISTRY_URL=http://127.0.0.1:4873 npm install --save-dev @build-once-spa/de
    - Assign engineers to the appropriate Group + AWS Account.
 2. **Every Engineer's 30-Second Local Setup (`~/.aws/config`):**
 
+Replace `my-sso-session` with the SSO session name you configured (or plan to use); existing profiles can be listed with `aws configure list-profiles`. The `sso_session` values below must match the `[sso-session ...]` header exactly.
+
 ```ini
-[sso-session org-sso]
+[sso-session my-sso-session]
 sso_start_url = https://<YOUR-SSO-SUBDOMAIN>.awsapps.com/start
 sso_region = us-east-1
 sso_registration_scopes = sso:account:access
 
 [profile org-dev]
-sso_session = org-sso
+sso_session = my-sso-session
 sso_account_id = <DEV_ACCOUNT_ID>
 sso_role_name = PowerUserAccess
 region = us-east-1
 output = json
 
 [profile org-admin]
-sso_session = org-sso
+sso_session = my-sso-session
 sso_account_id = <DEV_ACCOUNT_ID>
 sso_role_name = AdministratorAccess
 region = us-east-1
@@ -126,8 +128,12 @@ output = json
 
 3. **Sign In & Verify Short-Lived STS Session:**
 
+Signing in via `--profile` resolves the profile's configured `sso_session` automatically:
+
 ```bash
-aws sso login --sso-session org-sso
+aws sso login --profile org-admin
+# Alternative when targeting the session directly (use the name from ~/.aws/config):
+# aws sso login --sso-session <sso-session-name>
 aws sts get-caller-identity --profile org-admin
 ```
 
