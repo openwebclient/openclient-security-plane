@@ -24,7 +24,7 @@
 - **`dynamodb:LeadingKeys` ABAC:** Attribute-Based Access Control restricting each Lambda IAM role to exact DynamoDB partition-key prefixes (e.g., `DEVICE#*`, `LEASE#*`, `VAULT#*`, `OTT_USER#*`) so a compromised function cannot read or mutate another domain's rows.
 - **Split KMS Blast Radius:** Using an asymmetric hardware signing key (`kms:Sign`) for short-lived JWTs/edge cookies and a separate rotated symmetric key for encrypting stored third-party OAuth tokens—private keys never exist in Lambda memory.
 - **Denial-of-Wallet Bounds:** Hard infrastructure limits (DynamoDB TTL auto-expiry, bounded Lambda concurrency, API Gateway throttling, SQS DLQs, zero NAT Gateways) preventing runaway AWS bills during abuse or retry storms.
-- **GitHub OIDC Permission Boundary:** IAM role federated directly to the immutable subject `repo:openwebclient@370014493/openclient-security-plane@1498507500:ref:refs/heads/main` with an attached Permission Boundary capping maximum privileges—zero static AWS access keys in CI.
+- **GitHub OIDC Permission Boundary:** IAM role federated directly to GitHub's immutable subject claim (`repo:<owner>@<owner-id>/<repo>@<repo-id>:ref:refs/heads/<branch>`) with an attached Permission Boundary capping maximum privileges—zero static AWS access keys in CI.
 - **Dual-Mode Verification:** Running the exact same wire-protocol test suite against a zero-dependency local HTTP server by default (`$0` cost) or against a live AWS API Gateway endpoint via environment variable override.
 
 ---
@@ -144,13 +144,17 @@ npx aws-cdk bootstrap aws://<ACCOUNT_ID>/<REGION> --profile org-admin
 Compile TypeScript first (`npm run build`), then synthesize and deploy the `dev` stack (DynamoDB PITR defaults off in `dev` for free-tier `$0` operation; `prod` enables PITR). All Lambdas run on **Node.js 24 (`NODEJS_24_X`) ARM64**:
 
 ```bash
+# Resolve GitHub's immutable owner/repo IDs for the OIDC trust policy
+export GITHUB_OWNER_ID="$(gh api repos/openwebclient/openclient-security-plane --jq '.owner.id')"
+export GITHUB_REPO_ID="$(gh api repos/openwebclient/openclient-security-plane --jq '.id')"
+
 npm run build
-npx aws-cdk synth -c stage=dev -c githubOrg=openwebclient -c githubRepo=openclient-security-plane --profile org-admin
-npx aws-cdk diff OpenClientSecurityPlane-dev -c stage=dev -c githubOrg=openwebclient -c githubRepo=openclient-security-plane --profile org-admin
-npx aws-cdk deploy OpenClientSecurityPlane-dev -c stage=dev -c githubOrg=openwebclient -c githubRepo=openclient-security-plane --profile org-admin
+npx aws-cdk synth -c stage=dev -c githubOrg=openwebclient -c githubRepo=openclient-security-plane -c githubOwnerId="$GITHUB_OWNER_ID" -c githubRepoId="$GITHUB_REPO_ID" --profile org-admin
+npx aws-cdk diff OpenClientSecurityPlane-dev -c stage=dev -c githubOrg=openwebclient -c githubRepo=openclient-security-plane -c githubOwnerId="$GITHUB_OWNER_ID" -c githubRepoId="$GITHUB_REPO_ID" --profile org-admin
+npx aws-cdk deploy OpenClientSecurityPlane-dev -c stage=dev -c githubOrg=openwebclient -c githubRepo=openclient-security-plane -c githubOwnerId="$GITHUB_OWNER_ID" -c githubRepoId="$GITHUB_REPO_ID" --profile org-admin
 ```
 
-> The CDK app defaults `githubOwnerId=370014493` / `githubRepoId=1498507500` for this repository so the deploy role trust uses GitHub's immutable OIDC subject claim (`repo:openwebclient@370014493/openclient-security-plane@1498507500:ref:refs/heads/main`). Override with `-c githubOwnerId=<owner-id> -c githubRepoId=<repo-id>` for a fork or another repository.
+> `githubOwnerId` / `githubRepoId` are required context values for GitHub's immutable OIDC subject claim (`repo:<owner>@<owner-id>/<repo>@<repo-id>:ref:refs/heads/<branch>`). Resolve them dynamically as above; the GitHub Actions deploy workflow passes `github.repository_owner_id` and `github.repository_id`.
 
 ### D. Automated CI/CD Deploys (Passwordless GitHub OIDC)
 
@@ -167,12 +171,12 @@ curl -fsS "<API_URL>/.well-known/jwks.json"
 
 ### E. GitHub Actions OIDC & Teardown
 
-- The stack provisions an IAM OIDC deploy role locked to the immutable subject `repo:openwebclient@370014493/openclient-security-plane@1498507500:ref:refs/heads/main` with an attached Permission Boundary — never create static IAM user access keys for CI.
+- The stack provisions an IAM OIDC deploy role locked to GitHub's immutable subject claim (`repo:<owner>@<owner-id>/<repo>@<repo-id>:ref:refs/heads/main`) with an attached Permission Boundary — never create static IAM user access keys for CI.
 - Never commit `cdk.out/` or `.env` files.
 - Tear down non-production stacks when no longer needed:
 
 ```bash
-npx aws-cdk destroy OpenClientSecurityPlane-dev -c stage=dev -c githubOrg=openwebclient -c githubRepo=openclient-security-plane
+npx aws-cdk destroy OpenClientSecurityPlane-dev -c stage=dev -c githubOrg=openwebclient -c githubRepo=openclient-security-plane -c githubOwnerId="$GITHUB_OWNER_ID" -c githubRepoId="$GITHUB_REPO_ID"
 ```
 
 ---

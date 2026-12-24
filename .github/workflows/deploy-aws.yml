@@ -39,6 +39,7 @@ jobs:
         run: |
           npx aws-cdk deploy OpenClientSecurityPlane-dev --require-approval never \
             -c stage=dev -c githubOrg=openwebclient -c githubRepo=openclient-security-plane \
+            -c githubOwnerId="${{ github.repository_owner_id }}" -c githubRepoId="${{ github.repository_id }}" \
             --outputs-file cdk-outputs.json
 
       - name: Post-deploy live /healthz and bradleyawodu.com JWKS CORS verification

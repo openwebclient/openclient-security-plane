@@ -205,7 +205,8 @@ npm run dev:server
 SECURITY_PLANE_LIVE_URL=https://api.example.com npm run test:wire
 
 # Deploy to AWS (Free-Tier-friendly dev defaults: 7d logs, 7d KMS teardown, 4d DLQ, 0 NAT Gateways)
-npx aws-cdk deploy -c stage=dev
+# Supply immutable GitHub owner/repo IDs; see CONTRIBUTING.md §4.C for dynamic resolution.
+npx aws-cdk deploy -c stage=dev -c githubOwnerId="<GITHUB_OWNER_ID>" -c githubRepoId="<GITHUB_REPO_ID>"
 ```
 
 ---

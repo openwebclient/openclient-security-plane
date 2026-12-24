@@ -6,8 +6,14 @@ const app = new cdk.App();
 const stage = String(app.node.tryGetContext('stage') ?? process.env['STAGE'] ?? 'dev');
 const githubOrg = String(app.node.tryGetContext('githubOrg') ?? 'openwebclient');
 const githubRepo = String(app.node.tryGetContext('githubRepo') ?? 'openclient-security-plane');
-const githubOwnerId = String(app.node.tryGetContext('githubOwnerId') ?? '370014493');
-const githubRepoId = String(app.node.tryGetContext('githubRepoId') ?? '1498507500');
+const githubOwnerId = String(app.node.tryGetContext('githubOwnerId') ?? '');
+const githubRepoId = String(app.node.tryGetContext('githubRepoId') ?? '');
+
+if (!githubOwnerId || !githubRepoId) {
+  throw new Error(
+    'Missing required CDK context: pass -c githubOwnerId=<id> -c githubRepoId=<id> for immutable GitHub OIDC subject claims.',
+  );
+}
 
 new SecurityPlaneStack(app, `OpenClientSecurityPlane-${stage}`, {
   stage,
