@@ -24,6 +24,8 @@ export interface SecurityPlaneStackProps extends cdk.StackProps {
   stage: string;
   githubOrg: string;
   githubRepo: string;
+  githubOwnerId: string;
+  githubRepoId: string;
   allowedBranch?: string;
   issuer?: string;
   audience?: string;
@@ -175,6 +177,8 @@ export class SecurityPlaneStack extends cdk.Stack {
     const oidc = createGitHubOidcDeployRole(this, 'GitHubOidcDeployRole', {
       githubOrg: props.githubOrg,
       githubRepo: props.githubRepo,
+      githubOwnerId: props.githubOwnerId,
+      githubRepoId: props.githubRepoId,
       allowedBranch: props.allowedBranch,
       stackPrefix: prefix,
     });

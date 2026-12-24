@@ -205,6 +205,7 @@ npm run dev:server
 SECURITY_PLANE_LIVE_URL=https://api.example.com npm run test:wire
 
 # Deploy to AWS (Free-Tier-friendly dev defaults: 7d logs, 7d KMS teardown, 4d DLQ, 0 NAT Gateways)
+# Composition-root defaults in infra/deploymentDefaults.ts target this repository; override via -c for forks.
 npx aws-cdk deploy -c stage=dev
 ```
 
