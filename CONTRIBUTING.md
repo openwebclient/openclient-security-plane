@@ -2,10 +2,10 @@
 
 # Contributing to OpenClient Security Plane
 
-**End-to-end onboarding for RFC-001..007 v2.32 (`77` rules) zero-trust serverless development, OpenAPI 3.1 parity, `npmjs.org` tooling, and live AWS CDK deployment.**
+**End-to-end onboarding for RFC-001..007 v2.34 (`82` rules) zero-trust serverless development, OpenAPI 3.1 parity, `npmjs.org` tooling, and live AWS CDK deployment.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
-[![RFC v2.32: 77 Rules](https://img.shields.io/badge/Standard-RFCs%20v2.32%20(77%20Rules)-0ea5e9.svg)](https://github.com/bbcawodu/engineering-rfcs)
+[![RFC v2.34: 82 Rules](https://img.shields.io/badge/Standard-RFCs%20v2.34%20(82%20Rules)-0ea5e9.svg)](https://github.com/bbcawodu/engineering-rfcs)
 [![Zero-Wildcard IAM](https://img.shields.io/badge/AWS%20IAM-Zero%20Wildcards-FF9900.svg)](#4-aws-onboarding--live-serverless-deployment)
 [![OpenAPI 3.1](https://img.shields.io/badge/OpenAPI%203.1-41%20Verified%20Routes-10b981.svg)](./open-api.yaml)
 
@@ -61,7 +61,7 @@ npm run dev:server
 
 ---
 
-## 2. Engineering & IAM Standards (`RFC-001..007 v2.32` & `RFC-003 v1.7`)
+## 2. Engineering & IAM Standards (`RFC-001..007 v2.34` & `RFC-003 v1.7`)
 
 - **Strict TypeScript (`0 any`):** Never use `: any`, `as any`, `@ts-ignore`, `@ts-expect-error`, or `@ts-nocheck`.
 - **Modularity & §6.6 Middleware-DI:** Keep non-test source files `<= 150 LOC` soft (`<= 250 LOC` hard ceiling), export at most one class per file, include barrel `index.ts` files in every source subdirectory, and never read `process.env.*` directly inside `controllers/` (inject config via middleware/bootstrap).
@@ -183,7 +183,7 @@ npx aws-cdk destroy OpenClientSecurityPlane-dev -c stage=dev -c githubOrg=openwe
 
 ---
 
-- **Executable RFC Compliance Gate (`RFC-001 §10.5`):** `.github/workflows/rfc-compliance.yml` scores PR diffs against pinned `v2.32` (`77` rules; overrideable via `vars.RFC_REPO` / `--rfc-source`), enforcing `FM-1`..`FM-5` guardrails (pinned immutable tags, deterministic Tier 1 `MUST` blocking, diff scoping, offline fallback).
+- **Executable RFC Compliance Gate (`RFC-001 §10.5`):** `.github/workflows/rfc-compliance.yml` scores PR diffs against pinned `v2.34` (`82` rules; overrideable via `vars.RFC_REPO` / `--rfc-source`), enforcing `FM-1`..`FM-5` guardrails (pinned immutable tags, deterministic Tier 1 `MUST` blocking, diff scoping, offline fallback).
 
 ## 5. Pull Request & Merge Gate Checklist
 
