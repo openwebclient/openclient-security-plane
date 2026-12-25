@@ -22,4 +22,4 @@ jobs:
       typecheck-command: ''
       build-command: npm run build && npm run typecheck
       test-command: npm run test:coverage:gate
-      gov-cli: npx build-once-gov
+      gov-cli: npx --yes @build-once-spa/governance@0.4.0
