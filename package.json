@@ -17,18 +17,18 @@
     "node": ">=22.18.0"
   },
   "scripts": {
-    "typecheck": "npm run build && tsc -p tsconfig.test.json --noEmit",
+    "typecheck": "tsc -p tsconfig.test.json --noEmit",
     "lint": "npx build-once-gov lint --no-frameworks --root .",
     "rfc:score": "npx build-once-gov rfc-score --root . --ref v2.34 --base origin/main --format markdown",
     "docs:pdf": "node ../build-once-spa-platform/tools/render-docs-pdf.ts",
     "build": "tsc && node -e \"require('node:fs').writeFileSync('dist/package.json', JSON.stringify({type:'module'}) + '\\n')\"",
     "quality:check": "npx build-once-gov check-quality --root .",
     "dev:server": "npm run build && node scripts/run-local-server.ts",
-    "test:unit": "npm run build && node --test --test-reporter=spec src/__tests__/unit/*.test.ts",
-    "test:cdk": "npm run build && node --test --test-reporter=spec tests/cdkIamAssertions.test.ts",
-    "test:wire": "npm run build && node --test --test-reporter=spec tests/wireProtocolIntegration.test.ts",
-    "test:coverage": "npm run build && node --test --experimental-test-coverage '--test-coverage-include=dist/src/**' '--test-coverage-include=dist/infra/**' src/__tests__/unit/*.test.ts tests/*.test.ts",
-    "test:coverage:gate": "npm run build && npx build-once-spa coverage-gate --root . --min-lines 80 --min-branches 75 --min-funcs 80 --include 'dist/src/**,dist/infra/**' --tests 'src/__tests__/unit/*.test.ts,tests/*.test.ts'",
+    "test:unit": "node --test --test-reporter=spec src/__tests__/unit/*.test.ts",
+    "test:cdk": "node --test --test-reporter=spec tests/cdkIamAssertions.test.ts",
+    "test:wire": "node --test --test-reporter=spec tests/wireProtocolIntegration.test.ts",
+    "test:coverage": "node --test --experimental-test-coverage '--test-coverage-include=dist/src/**' '--test-coverage-include=dist/infra/**' src/__tests__/unit/*.test.ts tests/*.test.ts",
+    "test:coverage:gate": "npx build-once-spa coverage-gate --root . --min-lines 80 --min-branches 75 --min-funcs 80 --include 'dist/src/**,dist/infra/**' --tests 'src/__tests__/unit/*.test.ts,tests/*.test.ts'",
     "test": "npm run test:unit && npm run test:cdk && npm run test:wire"
   },
   "devDependencies": {
