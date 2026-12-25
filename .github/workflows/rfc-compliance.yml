@@ -11,6 +11,10 @@ permissions:
   security-events: write
   models: read
 
+concurrency:
+  group: rfc-compliance-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   rfc-compliance:
     uses: build-once-spa/Build-Once-SPA-Platform/.github/workflows/reusable-rfc-compliance.yml@main
