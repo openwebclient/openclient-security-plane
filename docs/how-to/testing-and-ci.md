@@ -20,10 +20,10 @@
 
 ## Build-once CI contract
 
-- **Merge gate:** `.github/workflows/pr-merge-gate.yml` now runs `typecheck-command: npm run typecheck` before lint/build instead of bundling `npm run build && npm run typecheck` into `build-command`. The two `tsc` invocations are intentionally distinct: `typecheck` checks `src/ + infra/ + tests/` with `--noEmit`, while `build` emits runtime/Lambda assets to `dist/`. Tests (`test:coverage:gate`) consume compiled `dist/` and do not rebuild. Required check context `merge-gate / typecheck-lint-test-and-pr-gate` is unchanged.
+- **Merge gate:** `.github/workflows/pr-merge-gate.yml` keeps `build-command: npm run build && npm run typecheck` (with `typecheck-command: ''`) because test-project `tsconfig.test.json` imports emitted `dist/` modules — typecheck must run after `npm run build` in the same job. The two `tsc` passes are intentionally distinct: `npm run build` emits runtime/Lambda `dist/`, while `npm run typecheck` checks `src/ + infra/ + tests/` with `--noEmit`. Tests (`test:coverage:gate`) consume `dist/` and do not rebuild. Required check context `merge-gate / typecheck-lint-test-and-pr-gate` is unchanged. An attempted typecheck-before-build split failed PR CI with missing `dist/` module errors, so the fail-closed build→typecheck order is preserved.
 - **AWS deploy (`deploy-aws.yml`):** `npm ci && npm run build` emits the Lambda asset set consumed by `aws-cdk deploy` (`cdk.json` runs `node infra/bin/app.ts`); CDK synth/type-stripping is not a duplicate TypeScript build. Post-deploy `/healthz` and JWKS CORS checks are unchanged.
 - **Deferred candidates:** collapsing the two `tsc` invocations would require emitting test-project inputs or weakening test typechecking; measured cost is small and not worth losing the strict test-project check. Recorded with rationale instead of changing gates.
-- **Rollback path:** revert the one-line merge-gate `with:` block and remove the additive `verify:ci` script plus this doc. No caches or artifacts are persisted.
+- **Rollback path:** revert the merge-gate comment/docs and remove the additive `verify:ci` script plus this doc. No caches or artifacts are persisted.
 
 ## Evidence
 

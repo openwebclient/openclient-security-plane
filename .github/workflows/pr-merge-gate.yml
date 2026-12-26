@@ -19,9 +19,9 @@ jobs:
     uses: build-once-spa/Build-Once-SPA-Platform/.github/workflows/reusable-pr-merge-gate.yml@main
     with:
       config-path: build-once-spa.config.ts
-      # Build-once split: typecheck validates src/infra/tests before emit; build emits dist/ once for CDK/Lambda + tests.
-      typecheck-command: npm run typecheck
+      # Build-once note: tests typecheck imports emitted dist/, so build must precede typecheck; no duplicate build exists.
+      typecheck-command: ''
       lint-command: npm run lint
-      build-command: npm run build
+      build-command: npm run build && npm run typecheck
       test-command: npm run test:coverage:gate
       gov-cli: npx --yes @build-once-spa/governance@0.4.0
