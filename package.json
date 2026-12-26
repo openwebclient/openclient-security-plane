@@ -29,7 +29,8 @@
     "test:wire": "node --test --test-reporter=spec tests/wireProtocolIntegration.test.ts",
     "test:coverage": "node --test --experimental-test-coverage '--test-coverage-include=dist/src/**' '--test-coverage-include=dist/infra/**' src/__tests__/unit/*.test.ts tests/*.test.ts",
     "test:coverage:gate": "npx build-once-spa coverage-gate --root . --min-lines 80 --min-branches 75 --min-funcs 80 --include 'dist/src/**,dist/infra/**' --tests 'src/__tests__/unit/*.test.ts,tests/*.test.ts'",
-    "test": "npm run test:unit && npm run test:cdk && npm run test:wire"
+    "test": "npm run test:unit && npm run test:cdk && npm run test:wire",
+    "verify:ci": "npm run typecheck && npm run lint && npm run build && npm run test:coverage:gate"
   },
   "devDependencies": {
     "@build-once-spa/deploy-cli": "^0.4.2",
