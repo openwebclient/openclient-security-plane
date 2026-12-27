@@ -1,14 +1,13 @@
 import crypto from 'node:crypto';
 import http from 'node:http';
-import type { AddressInfo } from 'node:net';
-import { createFailedResponse } from '../constants/envelopes.ts';
+import { createFailedResponse } from '#src/constants/envelopes';
 import {
   MAX_INGRESS_BODY_BYTES,
   PAYLOAD_TOO_LARGE_ERROR_NAME,
-} from '../ports/httpIngressPort.ts';
-import { createSecurityPlaneRouter } from '../router/index.ts';
-import type { SecurityPlaneServices } from '../types/dependencies.ts';
-import type { HttpRequestEvent } from '../types/event.ts';
+} from '#src/ports/httpIngressPort';
+import { createSecurityPlaneRouter } from '#src/router/index';
+import type { SecurityPlaneServices } from '#src/types/dependencies';
+import type { HttpRequestEvent } from '#src/types/event';
 
 /**
  * Running local wire-protocol server handle for zero-cost offline & CI integration testing.
@@ -42,7 +41,12 @@ async function readJsonBody(req: http.IncomingMessage): Promise<Record<string, u
   const text = Buffer.concat(chunks).toString('utf8').trim();
   if (!text) return null;
 
-  return JSON.parse(text) as Record<string, unknown>;
+  const parsed: unknown = JSON.parse(text);
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    throw new SyntaxError('Request body must be a JSON object.');
+  }
+
+  return { ...parsed };
 }
 
 /**
@@ -105,7 +109,10 @@ export async function startLocalWireServer(
     server.listen(port, host, () => resolve());
   });
 
-  const address = server.address() as AddressInfo;
+  const address = server.address();
+  if (!address || typeof address === 'string') {
+    throw new Error('Expected TCP address info from wire server.');
+  }
 
   return {
     baseUrl: `http://${host}:${address.port}`,

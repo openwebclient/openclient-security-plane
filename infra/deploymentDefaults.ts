@@ -4,9 +4,24 @@
  */
 export const DEPLOYMENT_DEFAULTS = Object.freeze({
   stage: 'dev',
+  stackPrefix: 'openclient-security-plane',
+  allowedBranch: 'main',
   githubOrg: 'openwebclient',
   githubRepo: 'openclient-security-plane',
   githubOwnerId: '370014493',
   githubRepoId: '1498507500',
   awsRegion: 'us-east-1',
+  corsAllowOrigins: Object.freeze([
+    'https://bradleyawodu.com',
+    'https://www.bradleyawodu.com',
+    'https://bbcawodu-portfolio.web.app',
+    'https://build-once-spa-platform.web.app',
+    'https://openwebclient-workbench.web.app',
+    'https://openwebclient-media.web.app',
+    'https://openwebclient.github.io',
+    'https://bbcawodu.github.io',
+    'http://127.0.0.1:4173',
+    'http://localhost:4173',
+    'http://localhost:5173',
+  ]),
 });

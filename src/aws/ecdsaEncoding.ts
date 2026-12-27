@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import type { PublicJwk } from '../crypto/kmsSigner.ts';
+import type { PublicJwk } from '#src/crypto/kmsSigner';
 
 const P256_COORDINATE_BYTES = 32;
 
@@ -86,18 +86,13 @@ export function ieeeP1363ToDer(rawSignature: Buffer): Buffer {
  */
 export function spkiDerToPublicJwk(spkiDer: Buffer, kid: string): PublicJwk {
   const keyObj = crypto.createPublicKey({ key: spkiDer, format: 'der', type: 'spki' });
-  const exported = keyObj.export({ format: 'jwk' }) as {
-    kty?: string;
-    crv?: string;
-    x?: string;
-    y?: string;
-  };
+  const exported = keyObj.export({ format: 'jwk' });
 
   return {
-    kty: exported.kty ?? 'EC',
-    crv: exported.crv ?? 'P-256',
-    x: exported.x,
-    y: exported.y,
+    kty: typeof exported.kty === 'string' ? exported.kty : 'EC',
+    ...(typeof exported.crv === 'string' ? { crv: exported.crv } : { crv: 'P-256' }),
+    ...(typeof exported.x === 'string' ? { x: exported.x } : {}),
+    ...(typeof exported.y === 'string' ? { y: exported.y } : {}),
     alg: 'ES256',
     use: 'sig',
     kid,

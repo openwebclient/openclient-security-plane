@@ -3,10 +3,10 @@ import {
   CORRUPT_TOKEN_PROVIDER_CODES,
   INSUFFICIENT_SCOPE_PROVIDER_CODES,
   MATURITY_RANK,
-} from '../constants/security.ts';
-import type { DynamoRecord } from '../storage/dynamoClient.ts';
-import type { DeviceAuthorizationRecord, UserEntitlements } from '../types/domain.ts';
-import { BusinessRestrictionError, UpstreamOAuthError } from '../types/errors/index.ts';
+} from '#src/constants/security';
+import { BusinessRestrictionError, UpstreamOAuthError } from '#src/errors/index';
+import type { DynamoRecord } from '#src/storage/dynamoClient';
+import type { DeviceAuthorizationRecord, UserEntitlements } from '#src/types/domain';
 
 /**
  * Authorization request asserting entitlement, content rating, geo-fencing,
@@ -80,18 +80,22 @@ export interface StoredVaultRecord extends DynamoRecord {
   encryptedPayload: string;
 }
 
+/** Predicate checking whether an upstream OAuth fault represents an invalid/corrupt token. */
 export function isCorruptTokenError(err: unknown): boolean {
   return err instanceof UpstreamOAuthError && CORRUPT_TOKEN_PROVIDER_CODES.includes(err.providerCode);
 }
 
+/** Predicate checking whether an upstream OAuth fault represents insufficient OAuth scopes. */
 export function isInsufficientScopeError(err: unknown): boolean {
   return err instanceof UpstreamOAuthError && INSUFFICIENT_SCOPE_PROVIDER_CODES.includes(err.providerCode);
 }
 
+/** Predicate checking whether an upstream OAuth fault represents HTTP 429 rate limiting. */
 export function isRateLimitedError(err: unknown): boolean {
   return err instanceof UpstreamOAuthError && err.statusCode === 429;
 }
 
+/** Evaluates subscription, maturity, and geo-fencing policy rules against user entitlements. */
 export function evaluatePlaybackPolicyGates(
   input: PlaybackAuthorizeInput,
   entitlements: UserEntitlements,
@@ -113,6 +117,7 @@ export function evaluatePlaybackPolicyGates(
   return null;
 }
 
+/** Throws `BusinessRestrictionError` (`403`) if playback violates entitlement, maturity, or geo policy. */
 export function assertPlaybackPolicy(
   input: PlaybackAuthorizeInput,
   entitlements: UserEntitlements,

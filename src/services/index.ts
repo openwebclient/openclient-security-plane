@@ -1,10 +1,10 @@
-import { createLocalKmsCryptoProvider } from '../crypto/kmsSigner.ts';
-import { redactSensitiveFields } from '../crypto/tokenUtils.ts';
-import { createInMemoryDynamoStore } from '../storage/dynamoClient.ts';
-import type { SecurityPlaneConfig } from '../types/config.ts';
-import type { CreateServicesOverrides, SecurityPlaneServices } from '../types/dependencies.ts';
-import type { UpstreamOAuthClient } from '../types/domain.ts';
-import type { SecurityAuditRecord } from '../types/event.ts';
+import { createLocalKmsCryptoProvider } from '#src/crypto/kmsSigner';
+import { redactSensitiveFields } from '#src/crypto/tokenUtils';
+import { createInMemoryDynamoStore } from '#src/storage/dynamoClient';
+import type { SecurityPlaneConfig } from '#src/types/config';
+import type { CreateServicesOverrides, SecurityPlaneServices } from '#src/types/dependencies';
+import type { UpstreamOAuthClient } from '#src/types/domain';
+import type { SecurityAuditRecord } from '#src/types/event';
 import { DeviceAuthService } from './deviceAuthService.ts';
 import { OAuthVaultService } from './oauthVaultService.ts';
 import { OpsSignalsService } from './opsSignalsService.ts';

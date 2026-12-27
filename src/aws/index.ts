@@ -1,4 +1,11 @@
 export {
+  isPlainJsonObject,
+  MAX_HTTP_BODY_BYTES,
+  normalizeApiGatewayHeaders,
+  parseApiGatewayBody,
+  PAYLOAD_TOO_LARGE_CODE,
+} from './apiGatewayParsing.ts';
+export {
   adaptApiGatewayV2Event,
   createHttpApiLambdaHandler,
   createSnsRefreshLambdaHandler,
@@ -16,9 +23,10 @@ export {
   type AwsKmsTransport,
   type AwsSdkKmsProviderOptions,
 } from './awsSdkKmsProvider.ts';
+export { createLiveAwsKmsTransport } from './awsSdkKmsTransport.ts';
 export {
   createLiveAwsDynamoTransport,
-  createLiveAwsKmsTransport,
+  importValidatedSdkModule,
 } from './awsSdkRuntimeTransports.ts';
 export {
   derToIeeeP1363,
@@ -31,6 +39,8 @@ export {
   loadConfigFromEnv,
   oauthRefreshWorkerHandler,
   oauthVaultHandler,
+  opsSignalsHandler,
+  ottEdgeHandler,
   playbackLeaseHandler,
   resetLambdaServicesCache,
 } from './lambdaEntrypoints.ts';

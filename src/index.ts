@@ -3,6 +3,7 @@ export * from './aws/index.ts';
 export * from './constants/index.ts';
 export * from './controllers/index.ts';
 export * from './crypto/index.ts';
+export * from './errors/index.ts';
 export * from './middleware/index.ts';
 export * from './ott/index.ts';
 export * from './ports/index.ts';

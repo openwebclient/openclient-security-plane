@@ -3,6 +3,6 @@
   "compilerOptions": {
     "noEmit": true
   },
-  "include": ["src/**/*.ts", "infra/**/*.ts", "tests/**/*.ts"],
+  "include": ["src/**/*.ts", "infra/**/*.ts", "scripts/**/*.ts", "tests/**/*.ts", "build-once-spa.config.ts"],
   "exclude": ["node_modules", "dist", "cdk.out"]
 }

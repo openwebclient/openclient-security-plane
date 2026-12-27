@@ -1,10 +1,22 @@
 import crypto from 'node:crypto';
-import type { DynamoDocumentStore, DynamoRecord } from '../storage/dynamoClient.ts';
+import type { DynamoDocumentStore, DynamoRecord } from '#src/storage/dynamoClient';
 import {
-  DEFAULT_OTT_LIVE_CHANNELS,
-  type OttCatalogItem,
-  type OttLiveChannel,
-} from './ottCatalogFixtures.ts';
+  buildSeasonsForSeries,
+  filterAndPaginateCatalog,
+  findSimilarCatalogItems,
+  listLiveSchedule,
+  searchCatalogItems,
+  type OttBrowseQuery,
+} from './ottCatalogSearch.ts';
+
+export {
+  buildSeasonsForSeries,
+  filterAndPaginateCatalog,
+  findSimilarCatalogItems,
+  listLiveSchedule,
+  searchCatalogItems,
+  type OttBrowseQuery,
+};
 
 /** User custom list persisted under DynamoDB `OTT_USER#<accountId>` / `LIST#<profileId>#<id>`. */
 export interface OttCustomList {
@@ -13,72 +25,20 @@ export interface OttCustomList {
   readonly itemIds: readonly string[];
 }
 
-/** Browse/filter query parameters passed from `GET /content/v2/discover/browse`. */
-export interface OttBrowseQuery {
-  readonly genre?: string;
-  readonly sortBy?: string;
-  readonly start?: number;
-  readonly limit?: number;
+function extractCustomList(record: DynamoRecord): OttCustomList | null {
+  const raw = record['list'];
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
+
+  const rec: Record<string, unknown> = { ...raw };
+  const id = rec['id'];
+  const title = rec['title'];
+  const itemIds = rec['itemIds'];
+  if (typeof id !== 'string' || typeof title !== 'string' || !Array.isArray(itemIds)) return null;
+
+  return { id, title, itemIds: itemIds.filter((x): x is string => typeof x === 'string') };
 }
 
-interface CustomListRecord extends DynamoRecord {
-  list: OttCustomList;
-}
-
-export function filterAndPaginateCatalog(
-  items: readonly OttCatalogItem[],
-  query: OttBrowseQuery,
-): { items: OttCatalogItem[]; total: number } {
-  const genreFilter = query.genre?.trim().toLowerCase();
-  const filtered = genreFilter
-    ? items.filter((item) => item.genres.some((g) => g.toLowerCase() === genreFilter))
-    : [...items];
-
-  if (query.sortBy === 'title') {
-    filtered.sort((a, b) => a.title.localeCompare(b.title));
-  }
-
-  const start = Math.max(0, query.start ?? 0);
-  const limit = Math.max(1, Math.min(100, query.limit ?? 24));
-
-  return { items: filtered.slice(start, start + limit), total: filtered.length };
-}
-
-export function searchCatalogItems(items: readonly OttCatalogItem[], rawQuery: string): OttCatalogItem[] {
-  const needle = rawQuery.trim().toLowerCase();
-  if (!needle) return [...items];
-
-  return items.filter(
-    (item) =>
-      item.title.toLowerCase().includes(needle)
-      || item.description.toLowerCase().includes(needle)
-      || item.genres.some((g) => g.toLowerCase().includes(needle)),
-  );
-}
-
-export function findSimilarCatalogItems(items: readonly OttCatalogItem[], itemId: string): OttCatalogItem[] {
-  const target = items.find((i) => i.id === itemId);
-  if (!target) return items.slice(0, 4);
-
-  const genres = new Set(target.genres);
-
-  return items.filter((i) => i.id !== itemId && i.genres.some((g) => genres.has(g)));
-}
-
-export function buildSeasonsForSeries(seriesId: string): Array<Record<string, unknown>> {
-  return [{ id: `season-${seriesId}-1`, seriesId, number: 1, title: 'Season 1' }];
-}
-
-export function listLiveSchedule(channels: readonly OttLiveChannel[] = DEFAULT_OTT_LIVE_CHANNELS): Array<Record<string, unknown>> {
-  const nowIso = new Date().toISOString();
-
-  return channels.map((ch) => ({
-    channelId: ch.id,
-    title: `${ch.title} — Featured Block`,
-    startIso: nowIso,
-  }));
-}
-
+/** Deletes all watch-history playhead rows for one account profile. */
 export async function clearProfileWatchHistory(
   store: DynamoDocumentStore,
   accountId: string,
@@ -92,6 +52,7 @@ export async function clearProfileWatchHistory(
   return rows.length;
 }
 
+/** Clamps and persists a 1–5 user rating for a catalog item. */
 export async function setItemRating(
   store: DynamoDocumentStore,
   accountId: string,
@@ -110,16 +71,18 @@ export async function setItemRating(
   return { itemId, rating: clamped };
 }
 
+/** Lists custom watchlists created by a household profile. */
 export async function listProfileCustomLists(
   store: DynamoDocumentStore,
   accountId: string,
   profileId: string,
 ): Promise<OttCustomList[]> {
-  const rows = await store.queryByPk<CustomListRecord>(`OTT_USER#${accountId}`, `LIST#${profileId}#`);
+  const rows = await store.queryByPk(`OTT_USER#${accountId}`, `LIST#${profileId}#`);
 
-  return rows.map((r) => r.list);
+  return rows.map(extractCustomList).filter((item): item is OttCustomList => item !== null);
 }
 
+/** Persists a new custom watchlist for a household profile. */
 export async function createProfileCustomList(
   store: DynamoDocumentStore,
   accountId: string,
@@ -135,6 +98,7 @@ export async function createProfileCustomList(
   return list;
 }
 
+/** Deletes a household profile record from an account partition. */
 export async function deleteAccountProfile(
   store: DynamoDocumentStore,
   accountId: string,

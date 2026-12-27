@@ -6,30 +6,41 @@ export {
 } from './ottCatalogFixtures.ts';
 export {
   buildSeasonsForSeries,
-  clearProfileWatchHistory,
-  createProfileCustomList,
-  deleteAccountProfile,
   filterAndPaginateCatalog,
   findSimilarCatalogItems,
   listLiveSchedule,
-  listProfileCustomLists,
   searchCatalogItems,
-  setItemRating,
   type OttBrowseQuery,
+} from './ottCatalogSearch.ts';
+export {
+  buildOttJsonResponse,
+  routeOttAuthRequest,
+  routeOttProfileAndCatalog,
+  type OttEdgeRequest,
+  type OttEdgeResponse,
+} from './ottCoreRoutes.ts';
+export {
+  clearProfileWatchHistory,
+  createProfileCustomList,
+  deleteAccountProfile,
+  listProfileCustomLists,
+  setItemRating,
   type OttCustomList,
 } from './ottDiscoveryAndLists.ts';
 export {
-  createOttEdgeRouter,
-  type OttEdgeRequest,
-  type OttEdgeResponse,
-} from './ottEdgeRouter.ts';
-export { routeExtendedOttRequest } from './ottExtendedRouter.ts';
-export {
-  OttEdgeService,
+  extractCatalogItem,
+  extractItemId,
+  extractOttProfile,
+  extractRefreshAccountId,
+  normalizeOttProfileInput,
   type OttProfileRecord,
-} from './ottEdgeService.ts';
+} from './ottEdgeHelpers.ts';
+export { createOttEdgeRouter } from './ottEdgeRouter.ts';
+export { OttEdgeService } from './ottEdgeService.ts';
+export { routeExtendedOttRequest } from './ottExtendedRouter.ts';
 export {
   createOttEdgeLambdaHandler,
   startLocalOttWireServer,
   type LocalOttWireServerHandle,
 } from './ottLocalServer.ts';
+export { issueOttAccessTokens, verifyOttBearerToken } from './ottTokenAuth.ts';

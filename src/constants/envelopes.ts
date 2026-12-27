@@ -1,4 +1,4 @@
-import type { ApiResponseEnvelope, HttpResponse } from '../types/event.ts';
+import type { ApiResponseEnvelope, HttpResponse } from '#src/types/event';
 
 /**
  * Default zero-trust security response headers attached to every control-plane response.
@@ -11,6 +11,7 @@ export const DEFAULT_SECURITY_HEADERS: Readonly<Record<string, string>> = Object
   'strict-transport-security': 'max-age=63072000; includeSubDomains; preload',
 });
 
+/** Builds a standardized JSON success response with zero-trust security headers. */
 export function createSuccessfulResponse<T>(
   message: string,
   data?: T,
@@ -28,6 +29,7 @@ export function createSuccessfulResponse<T>(
   };
 }
 
+/** Builds a standardized JSON failure response with zero-trust security headers. */
 export function createFailedResponse(
   type: string,
   message: string,

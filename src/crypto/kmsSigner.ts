@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
-import type { CryptographicKmsPort, PublicJwk } from '../ports/kmsPort.ts';
+import type { CryptographicKmsPort, PublicJwk } from '#src/ports/kmsPort';
 
-export type { PublicJwk } from '../ports/kmsPort.ts';
+export type { PublicJwk } from '#src/ports/kmsPort';
 
 /**
  * Asymmetric signing and symmetric vault-encryption boundary backed by AWS KMS in production
@@ -49,13 +49,13 @@ export function createLocalKmsCryptoProvider(
   }
 
   async function getPublicJwk(): Promise<PublicJwk> {
-    const exported = publicKey.export({ format: 'jwk' }) as { kty?: string; crv?: string; x?: string; y?: string };
+    const exported = publicKey.export({ format: 'jwk' });
 
     return {
-      kty: exported.kty ?? 'EC',
-      crv: exported.crv ?? 'P-256',
-      x: exported.x,
-      y: exported.y,
+      kty: typeof exported.kty === 'string' ? exported.kty : 'EC',
+      ...(typeof exported.crv === 'string' ? { crv: exported.crv } : { crv: 'P-256' }),
+      ...(typeof exported.x === 'string' ? { x: exported.x } : {}),
+      ...(typeof exported.y === 'string' ? { y: exported.y } : {}),
       alg: 'ES256',
       use: 'sig',
       kid: signingKeyId,

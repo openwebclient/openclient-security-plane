@@ -1,4 +1,4 @@
-import type { HttpRequestEvent, HttpResponse } from '../types/event.ts';
+import type { HttpRequestEvent, HttpResponse } from '#src/types/event';
 
 /** Canonical 64 KB HTTP ingress body cap enforced across cloud and local wire adapters. */
 export const MAX_INGRESS_BODY_BYTES = 64 * 1024;
@@ -9,16 +9,8 @@ export const NO_STORE_CACHE_CONTROL = 'no-store';
 /** Sentinel error name used across ingress adapters for HTTP 413 Payload Too Large framing violations. */
 export const PAYLOAD_TOO_LARGE_ERROR_NAME = 'PAYLOAD_TOO_LARGE';
 
-/** Canonical explicit CORS allowlist covering all live first-party origins (zero `*` wildcards). */
+/** Local development CORS allowlist defaults; production origins are injected at the composition root. */
 export const DEFAULT_ALLOWED_CORS_ORIGINS: ReadonlyArray<string> = Object.freeze([
-  'https://bradleyawodu.com',
-  'https://www.bradleyawodu.com',
-  'https://bbcawodu-portfolio.web.app',
-  'https://build-once-spa-platform.web.app',
-  'https://openwebclient-workbench.web.app',
-  'https://openwebclient-media.web.app',
-  'https://openwebclient.github.io',
-  'https://bbcawodu.github.io',
   'http://127.0.0.1:4173',
   'http://localhost:4173',
   'http://localhost:5173',

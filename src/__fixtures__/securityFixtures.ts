@@ -1,4 +1,4 @@
-import type { SecurityPlaneConfig, UserEntitlements } from '../types/index.ts';
+import type { SecurityPlaneConfig, UserEntitlements } from '#src/types/index';
 
 /**
  * Reusable generic fixture factory implementing RFC-001 §10.2 (`mockFactory<T>`).
@@ -7,6 +7,7 @@ export function mockFactory<T extends object>(defaults: T): (overrides?: Partial
   return (overrides: Partial<T> = {}): T => ({ ...defaults, ...overrides });
 }
 
+/** Deterministic test fixture builder for `SecurityPlaneConfig`. */
 export const mockSecurityPlaneConfig = mockFactory<SecurityPlaneConfig>({
   stage: 'test',
   issuer: 'https://security.openclient.test',
@@ -14,7 +15,7 @@ export const mockSecurityPlaneConfig = mockFactory<SecurityPlaneConfig>({
   verificationUri: 'https://app.openclient.test/activate',
   cloudfrontDomain: 'https://cdn.openclient.test',
   cloudfrontKeyPairId: 'K2TESTKEYPAIR',
-  tableName: 'openclient-security-plane-test',
+  tableName: 'security-plane-test',
   signingKeyId: 'alias/openclient-test-signing',
   vaultKeyId: 'alias/openclient-test-vault',
   deviceCodeTtlSec: 600,
@@ -26,6 +27,7 @@ export const mockSecurityPlaneConfig = mockFactory<SecurityPlaneConfig>({
   maxRefreshRetries: 3,
 });
 
+/** Deterministic test fixture builder for `UserEntitlements`. */
 export const mockUserEntitlements = mockFactory<UserEntitlements>({
   isPremium: true,
   maxConcurrentStreams: 2,

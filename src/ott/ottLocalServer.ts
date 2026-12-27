@@ -1,7 +1,6 @@
 import http from 'node:http';
-import type { AddressInfo } from 'node:net';
-import type { ApiGatewayHttpV2Event, ApiGatewayHttpV2Result } from '../aws/awsLambdaAdapter.ts';
-import type { SecurityPlaneServices } from '../types/dependencies.ts';
+import { isPlainJsonObject, type ApiGatewayHttpV2Event, type ApiGatewayHttpV2Result } from '#src/aws/index';
+import type { SecurityPlaneServices } from '#src/types/dependencies';
 import { createOttEdgeRouter } from './ottEdgeRouter.ts';
 import { OttEdgeService } from './ottEdgeService.ts';
 
@@ -9,6 +8,13 @@ import { OttEdgeService } from './ottEdgeService.ts';
 export interface LocalOttWireServerHandle {
   readonly baseUrl: string;
   close(): Promise<void>;
+}
+
+function parseOptionalObjectBody(raw: string): Record<string, unknown> | null {
+  if (!raw.trim()) return null;
+
+  const parsed: unknown = JSON.parse(raw);
+  return isPlainJsonObject(parsed) ? parsed : null;
 }
 
 /** Creates an AWS API Gateway HTTP API v2 Lambda handler backed by DynamoDB `OttEdgeService`. */
@@ -27,8 +33,7 @@ export function createOttEdgeLambdaHandler(
     let body: Record<string, unknown> | null = null;
     if (event.body && event.body.trim()) {
       const raw = event.isBase64Encoded ? Buffer.from(event.body, 'base64').toString('utf8') : event.body;
-      const parsed: unknown = JSON.parse(raw);
-      body = parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : null;
+      body = parseOptionalObjectBody(raw);
     }
 
     const res = await route({
@@ -60,8 +65,7 @@ export async function startLocalOttWireServer(
     const chunks: Buffer[] = [];
     for await (const chunk of req) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
 
-    const rawBody = Buffer.concat(chunks).toString('utf8').trim();
-    const parsedBody = rawBody ? (JSON.parse(rawBody) as Record<string, unknown>) : null;
+    const parsedBody = parseOptionalObjectBody(Buffer.concat(chunks).toString('utf8'));
     const headers: Record<string, string | undefined> = {};
     for (const [k, v] of Object.entries(req.headers)) {
       headers[k.toLowerCase()] = Array.isArray(v) ? v.join(', ') : v;
@@ -76,7 +80,10 @@ export async function startLocalOttWireServer(
   });
 
   await new Promise<void>((resolve) => server.listen(port, '127.0.0.1', resolve));
-  const address = server.address() as AddressInfo;
+  const address = server.address();
+  if (!address || typeof address === 'string') {
+    throw new Error('Expected TCP address info from OTT wire server.');
+  }
 
   return {
     baseUrl: `http://127.0.0.1:${address.port}`,

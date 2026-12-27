@@ -29,3 +29,11 @@
 
 - Baseline `main` (`b32db60`): merge gate `51864309257`, deploy `51864308910`; merge-gate build step bundled `npm run build && npm run typecheck` and ran tests against the emitted `dist/`.
 - After change: same checks in fail-closed order (`typecheck → lint → build → coverage gate`), one emit (`npm run build`), no duplicate test build; local `npm run verify:ci` evidence is recorded on the PR.
+- `v2.49` compliance (`98` total rules: `43` static / `55` semantic): 1:1 behavioral `__tests__/<module>.test.ts` mirroring (`#358`), Node `"imports"` `#...` + max relative depth 1 (`#359`), composition-root defaults (`#152`), and living docs sync (`#150`).
+
+---
+
+## Where to Go Next
+
+- **Status:** You have the build-once merge gate, AWS OIDC deploy, and `v2.49` verification workflow for `openclient-security-plane`.
+- **Next Logical Steps:** [**← How-To Guides**](./README.md) &nbsp;·&nbsp; [**🤝 Contributing Guide →**](../../CONTRIBUTING.md) &nbsp;·&nbsp; [**📚 Docs Hub →**](../README.md)

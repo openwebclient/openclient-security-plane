@@ -1,8 +1,31 @@
-import { createFailedResponse, createSuccessfulResponse } from '../../constants/envelopes.ts';
-import type { RequestWithDependencies } from '../../middleware/pipeline.ts';
-import type { UserEntitlements } from '../../types/domain.ts';
-import type { HttpResponse } from '../../types/event.ts';
+import { createFailedResponse, createSuccessfulResponse } from '#src/constants/envelopes';
+import type { RequestWithDependencies } from '#src/middleware/pipeline';
+import type { UserEntitlements } from '#src/types/domain';
+import type { HttpResponse } from '#src/types/event';
 
+function parseMaturity(val: unknown): UserEntitlements['maxMaturityRating'] {
+  if (val === 'G' || val === 'PG' || val === 'PG-13' || val === 'TV-MA') {
+    return val;
+  }
+
+  return 'TV-MA';
+}
+
+function parseEntitlements(raw: unknown): UserEntitlements {
+  const obj = typeof raw === 'object' && raw !== null && !Array.isArray(raw) ? raw : {};
+  const rec: Record<string, unknown> = { ...obj };
+  const maxConcurrent = rec['maxConcurrentStreams'];
+  const country = rec['countryCode'];
+
+  return {
+    isPremium: Boolean(rec['isPremium']),
+    maxConcurrentStreams: typeof maxConcurrent === 'number' && maxConcurrent > 0 ? maxConcurrent : 1,
+    maxMaturityRating: parseMaturity(rec['maxMaturityRating']),
+    countryCode: typeof country === 'string' && country.trim() ? country.trim().toUpperCase() : 'US',
+  };
+}
+
+/** Serves the public ES256 JSON Web Key Set for stateless edge verification (`GET /.well-known/jwks.json`). */
 export async function getJwksController(event: RequestWithDependencies): Promise<HttpResponse> {
   const keys = event.dependencies.crypto.getPublicJwks
     ? await event.dependencies.crypto.getPublicJwks()
@@ -13,9 +36,12 @@ export async function getJwksController(event: RequestWithDependencies): Promise
   });
 }
 
+/** Initiates an RFC 8628 device authorization challenge (`POST /v1/device-auth/start`). */
 export async function startDeviceAuthController(event: RequestWithDependencies): Promise<HttpResponse> {
-  const deviceId = typeof event.body?.deviceId === 'string' ? event.body.deviceId.trim() : '';
-  const clientClass = typeof event.body?.clientClass === 'string' ? event.body.clientClass.trim() : 'smart-tv';
+  const rawDeviceId = event.body?.['deviceId'];
+  const rawClientClass = event.body?.['clientClass'];
+  const deviceId = typeof rawDeviceId === 'string' ? rawDeviceId.trim() : '';
+  const clientClass = typeof rawClientClass === 'string' ? rawClientClass.trim() : 'smart-tv';
 
   if (!deviceId) {
     return createFailedResponse('Invalid Request', 'Field "deviceId" is required.', 400);
@@ -30,22 +56,19 @@ export async function startDeviceAuthController(event: RequestWithDependencies):
   return createSuccessfulResponse('Device activation code created', result, 201);
 }
 
+/** Approves or denies a pending device activation challenge (`POST /v1/device-auth/approve`). */
 export async function approveDeviceAuthController(event: RequestWithDependencies): Promise<HttpResponse> {
-  const userCode = typeof event.body?.userCode === 'string' ? event.body.userCode.trim() : '';
-  const userId = typeof event.body?.userId === 'string' ? event.body.userId.trim() : '';
-  const approve = event.body?.approve !== false;
+  const rawUserCode = event.body?.['userCode'];
+  const rawUserId = event.body?.['userId'];
+  const userCode = typeof rawUserCode === 'string' ? rawUserCode.trim() : '';
+  const userId = typeof rawUserId === 'string' ? rawUserId.trim() : '';
+  const approve = event.body?.['approve'] !== false;
 
   if (!userCode || !userId) {
     return createFailedResponse('Invalid Request', 'Fields "userCode" and "userId" are required.', 400);
   }
 
-  const rawEnt = (event.body?.entitlements ?? {}) as Partial<UserEntitlements>;
-  const entitlements: UserEntitlements = {
-    isPremium: Boolean(rawEnt.isPremium),
-    maxConcurrentStreams: typeof rawEnt.maxConcurrentStreams === 'number' && rawEnt.maxConcurrentStreams > 0 ? rawEnt.maxConcurrentStreams : 1,
-    maxMaturityRating: rawEnt.maxMaturityRating ?? 'TV-MA',
-    countryCode: typeof rawEnt.countryCode === 'string' && rawEnt.countryCode.trim() ? rawEnt.countryCode.trim().toUpperCase() : 'US',
-  };
+  const entitlements = parseEntitlements(event.body?.['entitlements']);
 
   const result = await event.dependencies.deviceAuthService.approveDeviceAuthorization(
     userCode,
@@ -58,8 +81,10 @@ export async function approveDeviceAuthController(event: RequestWithDependencies
   return createSuccessfulResponse('Device activation updated', result, 200);
 }
 
+/** Exchanges an approved device code for an OAuth 2.1 token pair (`POST /v1/device-auth/token`). */
 export async function exchangeDeviceTokenController(event: RequestWithDependencies): Promise<HttpResponse> {
-  const deviceCode = typeof event.body?.deviceCode === 'string' ? event.body.deviceCode.trim() : '';
+  const rawDeviceCode = event.body?.['deviceCode'];
+  const deviceCode = typeof rawDeviceCode === 'string' ? rawDeviceCode.trim() : '';
   if (!deviceCode) {
     return createFailedResponse('Invalid Request', 'Field "deviceCode" is required.', 400);
   }
@@ -69,9 +94,12 @@ export async function exchangeDeviceTokenController(event: RequestWithDependenci
   return createSuccessfulResponse('Device tokens issued', tokens, 200);
 }
 
+/** Rotates a refresh token within its family with replay detection (`POST /v1/tokens/refresh`). */
 export async function rotateRefreshTokenController(event: RequestWithDependencies): Promise<HttpResponse> {
-  const familyId = typeof event.body?.familyId === 'string' ? event.body.familyId.trim() : '';
-  const refreshToken = typeof event.body?.refreshToken === 'string' ? event.body.refreshToken.trim() : '';
+  const rawFamilyId = event.body?.['familyId'];
+  const rawRefreshToken = event.body?.['refreshToken'];
+  const familyId = typeof rawFamilyId === 'string' ? rawFamilyId.trim() : '';
+  const refreshToken = typeof rawRefreshToken === 'string' ? rawRefreshToken.trim() : '';
 
   if (!familyId || !refreshToken) {
     return createFailedResponse('Invalid Request', 'Fields "familyId" and "refreshToken" are required.', 400);

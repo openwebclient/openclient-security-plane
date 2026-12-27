@@ -1,8 +1,8 @@
-import crypto from 'node:crypto';
-import type { DynamoDocumentStore, DynamoRecord } from '../storage/dynamoClient.ts';
+import type { DynamoDocumentStore, DynamoRecord } from '#src/storage/dynamoClient';
+import { computeCanonicalChecksum, isGoneError } from './channelChecksum.ts';
 import { ChecksumConflictError } from './checksumConflictError.ts';
 
-export { ChecksumConflictError };
+export { ChecksumConflictError, computeCanonicalChecksum };
 
 /** Subscriber connection row stored inside the DynamoDB `CHANNEL#<channelId>` partition. */
 export interface ChannelSubscriber {
@@ -27,43 +27,16 @@ export interface ChecksummedChannelState {
   readonly state: Record<string, unknown>;
 }
 
-interface SubscriberRecord extends DynamoRecord {
-  connectionId: string;
-  endpoint: string;
+function toSubscriber(channelId: string, row: DynamoRecord): ChannelSubscriber | null {
+  const connectionId = row['connectionId'];
+  const endpoint = row['endpoint'];
+  if (typeof connectionId !== 'string' || typeof endpoint !== 'string') return null;
+
+  return { channelId, connectionId, endpoint };
 }
 
-interface StateRecord extends DynamoRecord {
-  checksum: string;
-  revision: number;
-  state: Record<string, unknown>;
-}
-
-function canonicalizeValue(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(canonicalizeValue);
-  if (!value || typeof value !== 'object') return value;
-
-  const sorted: Record<string, unknown> = {};
-  for (const key of Object.keys(value as Record<string, unknown>).sort()) {
-    sorted[key] = canonicalizeValue((value as Record<string, unknown>)[key]);
-  }
-
-  return sorted;
-}
-
-/** Computes a deterministic SHA-256 hex digest over a canonicalized JSON payload. */
-export function computeCanonicalChecksum(value: unknown): string {
-  return crypto
-    .createHash('sha256')
-    .update(JSON.stringify(canonicalizeValue(value)), 'utf8')
-    .digest('hex');
-}
-
-function isGoneError(err: unknown): boolean {
-  if (!err || typeof err !== 'object') return false;
-  const code = (err as { statusCode?: number; code?: string | number }).statusCode
-    ?? (err as { code?: string | number }).code;
-
-  return code === 410 || code === 'GoneException';
+function isPlainState(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 /**
@@ -97,9 +70,11 @@ export class ChannelBroadcastService {
   }
 
   async listSubscribers(channelId: string): Promise<ChannelSubscriber[]> {
-    const rows = await this.store.queryByPk<SubscriberRecord>(`CHANNEL#${channelId}`, 'SUB#');
+    const rows = await this.store.queryByPk(`CHANNEL#${channelId}`, 'SUB#');
 
-    return rows.map((r) => ({ channelId, connectionId: r.connectionId, endpoint: r.endpoint }));
+    return rows
+      .map((row) => toSubscriber(channelId, row))
+      .filter((sub): sub is ChannelSubscriber => sub !== null);
   }
 
   async applyChecksumGuardedState(
@@ -107,13 +82,15 @@ export class ChannelBroadcastService {
     nextState: Record<string, unknown>,
     expectedChecksum?: string | null,
   ): Promise<ChecksummedChannelState> {
-    const existing = await this.store.getItem<StateRecord>(`CHANNEL#${channelId}`, 'STATE#CURRENT');
-    if (existing && expectedChecksum && existing.checksum !== expectedChecksum) {
-      throw new ChecksumConflictError(channelId, expectedChecksum, existing.checksum);
+    const existing = await this.store.getItem(`CHANNEL#${channelId}`, 'STATE#CURRENT');
+    const existingChecksum = existing && typeof existing['checksum'] === 'string' ? existing['checksum'] : null;
+    if (existingChecksum && expectedChecksum && existingChecksum !== expectedChecksum) {
+      throw new ChecksumConflictError(channelId, expectedChecksum, existingChecksum);
     }
 
     const checksum = computeCanonicalChecksum(nextState);
-    const revision = (existing?.revision ?? 0) + 1;
+    const prevRevision = existing && typeof existing['revision'] === 'number' ? existing['revision'] : 0;
+    const revision = prevRevision + 1;
     await this.store.putItem({
       pk: `CHANNEL#${channelId}`,
       sk: 'STATE#CURRENT',
@@ -138,7 +115,7 @@ export class ChannelBroadcastService {
     await Promise.all(
       subscribers.map(async (sub) => {
         try {
-          await postToClient(sub, payload);
+          await postToClient(sub, isPlainState(payload) ? payload : payload);
           delivered += 1;
         } catch (err: unknown) {
           if (isGoneError(err)) {

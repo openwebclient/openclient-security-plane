@@ -17,16 +17,16 @@
 
 - **Core Zero-Trust Auth Spec:** [`open-api.yaml`](../../open-api.yaml) — `/healthz`, `/.well-known/jwks.json`, RFC 8628 device activation, OAuth 2.1 token rotation with SHA-256 family replay revocation, `BEX-*` playback leases, and OAuth vault endpoints.
 - **OTT Edge Spec:** [`ott-open-api.yaml`](../../ott-open-api.yaml) — Edge cookie and media entitlement contracts.
-- **Dual-Mode Test Endpoint Override:** Local wire server runs by default (`npm run test:wire`); live AWS `us-east-1` smoke verification is showcased interactively at `https://bradleyawodu.com/systems`.
+- **Dual-Mode Test Endpoint Override:** Local wire server runs by default (`npm run test:wire`); live AWS `us-east-1` smoke verification is showcased interactively at [bradleyawodu.com/systems ↗](https://bradleyawodu.com/systems).
 
 ## Isolated Lambda IAM Roles
 
-| Role (`infra/roleFactory.ts`) | Allowed Actions | Partition / Key Boundary |
+| Role ([`infra/roleFactory.ts`](../../infra/roleFactory.ts)) | Allowed Actions | Partition / Key Boundary |
 | :--- | :--- | :--- |
 | **JWKS / Auth Signer** | `kms:Sign`, `kms:GetPublicKey`, scoped DynamoDB | Asymmetric `ECC_NIST_P256` KMS key + `dynamodb:LeadingKeys` |
 | **Playback Lease Service** | Scoped DynamoDB TTL read/write | `dynamodb:LeadingKeys` tenant/user partition lock |
 | **OAuth Vault & TTL Refresh** | `kms:Encrypt`/`Decrypt`, DynamoDB Stream/SNS | Dedicated symmetric vault KMS key (isolated from JWT signing key) |
-| **GitHub OIDC Deploy Role** | Scoped CDK deploy | Enforced IAM Permission Boundary (`infra/oidcDeployRole.ts`) |
+| **GitHub OIDC Deploy Role** | Scoped CDK deploy | Enforced IAM Permission Boundary ([`infra/oidcDeployRole.ts`](../../infra/oidcDeployRole.ts)) |
 
 ---
 

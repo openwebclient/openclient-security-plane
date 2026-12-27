@@ -9,3 +9,4 @@ coverage/
 *.pem
 *.key
 .npmrc
+.ai/handoff.md

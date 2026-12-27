@@ -1,9 +1,9 @@
-import type { KmsCryptoProvider } from '../crypto/kmsSigner.ts';
-import type { DynamoDocumentStore } from '../storage/dynamoClient.ts';
-import type { DeviceAuthService } from '../services/deviceAuthService.ts';
-import type { OAuthVaultService } from '../services/oauthVaultService.ts';
-import type { OpsSignalsService } from '../services/opsSignalsService.ts';
-import type { PlaybackLeaseService } from '../services/playbackLeaseService.ts';
+import type { KmsCryptoProvider } from '#src/crypto/kmsSigner';
+import type { DeviceAuthService } from '#src/services/deviceAuthService';
+import type { OAuthVaultService } from '#src/services/oauthVaultService';
+import type { OpsSignalsService } from '#src/services/opsSignalsService';
+import type { PlaybackLeaseService } from '#src/services/playbackLeaseService';
+import type { DynamoDocumentStore } from '#src/storage/dynamoClient';
 import type { SecurityPlaneConfig } from './config.ts';
 import type { UpstreamOAuthClient } from './domain.ts';
 import type { SecurityAuditRecord } from './event.ts';
@@ -26,10 +26,10 @@ export interface SecurityPlaneServices {
  * Optional collaborator overrides injected when constructing `SecurityPlaneServices`.
  */
 export interface CreateServicesOverrides {
-  store?: DynamoDocumentStore;
-  crypto?: KmsCryptoProvider;
-  upstreamOAuth?: UpstreamOAuthClient;
-  nowEpochSec?: () => number;
-  onAudit?: (record: SecurityAuditRecord) => void;
-  onOpsMetricLog?: (line: string) => void;
+  store?: DynamoDocumentStore | undefined;
+  crypto?: KmsCryptoProvider | undefined;
+  upstreamOAuth?: UpstreamOAuthClient | undefined;
+  nowEpochSec?: (() => number) | undefined;
+  onAudit?: ((record: SecurityAuditRecord) => void) | undefined;
+  onOpsMetricLog?: ((line: string) => void) | undefined;
 }

@@ -24,18 +24,18 @@
 
 ### Track B — Rapid Contributor & AI Onboarding (15 Min)
 1. [**Agent Setup (`agent-setup.md`) →**](./agent-setup.md) · [**AI Operator Playbook →**](./how-to/ai-assisted-development.md)
-2. [**Hands-On Wire Lab →**](./tutorials/01-local-wire-server-and-device-auth-lab.md) · [**Contributing Guide →**](../CONTRIBUTING.md)
+2. [**Testing & CI Guide →**](./how-to/testing-and-ci.md) · [**Hands-On Wire Lab →**](./tutorials/01-local-wire-server-and-device-auth-lab.md) · [**Contributing Guide →**](../CONTRIBUTING.md)
 
 ---
 
 ## The 4 Diataxis Quadrants
 
-| Quadrant | Guides |
-| :--- | :--- |
-| **Tutorials** | [**01 — Local Wire Server & Device Auth Lab**](./tutorials/01-local-wire-server-and-device-auth-lab.md) · [**Visual Demo (`DEMO.md`)**](../DEMO.md) |
-| **How-To Guides** | [**AI Operator Playbook (Single-Entrypoint & Teardown)**](./how-to/ai-assisted-development.md) · [**Agent Setup (`agent-setup.md`)**](./agent-setup.md) |
-| **Reference** | [**OpenAPI & IAM Capability Contracts**](./reference/openapi-and-iam-capability-contracts.md) · [**Security OpenAPI 3.1**](../open-api.yaml) · [**OTT Edge OpenAPI**](../ott-open-api.yaml) · [**Machine Index (`llms.txt`)**](../llms.txt) |
-| **Explanation** | [**Architecture & Zero-Trust Domain Model**](./explanation/architecture-and-domain-model.md) |
+| Quadrant | Landing Page | Guides |
+| :--- | :--- | :--- |
+| **Tutorials** | [**Tutorials Home →**](./tutorials/README.md) | [**01 — Local Wire Server & Device Auth Lab**](./tutorials/01-local-wire-server-and-device-auth-lab.md) · [**Visual Demo (`DEMO.md`)**](../DEMO.md) |
+| **How-To Guides** | [**How-To Home →**](./how-to/README.md) | [**Testing & CI Guide**](./how-to/testing-and-ci.md) · [**AI Operator Playbook**](./how-to/ai-assisted-development.md) · [**Agent Setup (`agent-setup.md`)**](./agent-setup.md) |
+| **Reference** | [**Reference Home →**](./reference/README.md) | [**OpenAPI & IAM Capability Contracts**](./reference/openapi-and-iam-capability-contracts.md) · [**41-Route Endpoints & Error Semantics**](./reference/api-endpoints-and-error-semantics.md) · [**Security OpenAPI 3.1**](../open-api.yaml) · [**OTT Edge OpenAPI**](../ott-open-api.yaml) · [**Machine Index (`llms.txt`)**](../llms.txt) |
+| **Explanation** | [**Explanation Home →**](./explanation/README.md) | [**Architecture & Zero-Trust Domain Model**](./explanation/architecture-and-domain-model.md) |
 
 ---
 

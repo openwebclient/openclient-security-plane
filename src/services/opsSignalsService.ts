@@ -1,107 +1,24 @@
-import { redactSensitiveFields } from '../crypto/tokenUtils.ts';
+import {
+  buildOpsEmfPayload,
+  clampOpsText,
+  computeOpsP95,
+  OPS_SIGNALS_LIMITS,
+  sanitizeOpsSignalEvent,
+  type OpsSignalEvent,
+  type OpsSignalKind,
+  type OpsSignalsBatchInput,
+  type OpsSignalsIngestResult,
+  type OpsSignalsSummary,
+} from './opsSignalsHelpers.ts';
 
-/** Permitted client operational signal categories accepted by `POST /v1/ops/signals`. */
-export type OpsSignalKind =
-  | 'web_vital'
-  | 'playback_qoe'
-  | 'route_view'
-  | 'runtime_error'
-  | 'memory_snapshot'
-  | 'custom';
-
-const ALLOWED_KINDS = new Set<string>([
-  'web_vital',
-  'playback_qoe',
-  'route_view',
-  'runtime_error',
-  'memory_snapshot',
-  'custom',
-]);
-
-/** Single sanitized operational signal event emitted by a browser or Smart TV client. */
-export interface OpsSignalEvent {
-  readonly kind: OpsSignalKind;
-  readonly name: string;
-  readonly timestamp: number;
-  readonly value?: number;
-  readonly route?: string;
-  readonly targetId?: string;
-  readonly sessionId?: string;
-  readonly attrs?: Readonly<Record<string, unknown>>;
-}
-
-/** Batched ingest payload accepted at `POST /v1/ops/signals`. */
-export interface OpsSignalsBatchInput {
-  readonly app?: string;
-  readonly targetId?: string;
-  readonly sessionId?: string;
-  readonly events: ReadonlyArray<Record<string, unknown>>;
-}
-
-/** Result returned to the client after sanitizing and recording a batch. */
-export interface OpsSignalsIngestResult {
-  readonly accepted: number;
-  readonly dropped: number;
-  readonly emfEmitted: boolean;
-}
-
-/** Aggregated live operational metrics snapshot served by `GET /v1/ops/signals/summary`. */
-export interface OpsSignalsSummary {
-  readonly totalIngested: number;
-  readonly totalDropped: number;
-  readonly retainedCount: number;
-  readonly countsByKind: Readonly<Record<OpsSignalKind, number>>;
-  readonly routeViews: Readonly<Record<string, number>>;
-  readonly errorCount: number;
-  readonly lcpP95Ms: number | null;
-  readonly playbackStartupP95Ms: number | null;
-  readonly latestMemory: {
-    readonly mountedComponents: number;
-    readonly reclaimedRegions: number;
-    readonly jsHeapUsedMb: number | null;
-  } | null;
-}
-
-/** Hard limits preventing abuse or denial-of-wallet log inflation. */
-export const OPS_SIGNALS_LIMITS = Object.freeze({
-  maxBatchEvents: 50,
-  maxPayloadBytes: 32_768,
-  maxRetainedEvents: 500,
-  maxStringLen: 160,
-});
-
-function clampText(val: unknown): string {
-  return String(val ?? '').trim().slice(0, OPS_SIGNALS_LIMITS.maxStringLen);
-}
-
-function computeP95(values: ReadonlyArray<number>): number | null {
-  if (values.length === 0) return null;
-  const sorted = [...values].sort((a, b) => a - b);
-  const idx = Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95));
-  return Math.round((sorted[idx] ?? 0) * 100) / 100;
-}
-
-function buildEmfPayload(stage: string, app: string, accepted: number, errors: number, lcpMs: number | null): Record<string, unknown> {
-  const metrics: Array<{ Name: string; Unit: string }> = [
-    { Name: 'SignalsIngested', Unit: 'Count' },
-    { Name: 'ClientErrors', Unit: 'Count' },
-  ];
-  const record: Record<string, unknown> = {
-    _aws: {
-      Timestamp: Date.now(),
-      CloudWatchMetrics: [{ Namespace: `OpenClient/OpsSignals/${stage}`, Dimensions: [['App']], Metrics: metrics }],
-    },
-    App: app,
-    SignalsIngested: accepted,
-    ClientErrors: errors,
-  };
-
-  if (lcpMs !== null) {
-    metrics.push({ Name: 'LargestContentfulPaintMs', Unit: 'Milliseconds' });
-    record.LargestContentfulPaintMs = lcpMs;
-  }
-  return record;
-}
+export {
+  OPS_SIGNALS_LIMITS,
+  type OpsSignalEvent,
+  type OpsSignalKind,
+  type OpsSignalsBatchInput,
+  type OpsSignalsIngestResult,
+  type OpsSignalsSummary,
+};
 
 /**
  * Zero-cost (`$0/mo` AWS CloudWatch Free Tier EMF) operational signal ingestion service
@@ -127,43 +44,29 @@ export class OpsSignalsService {
     let batchErrors = 0;
     let maxLcpMs: number | null = null;
 
-    const appName = clampText(input.app || 'openclient-spa');
-    const defaultTarget = clampText(input.targetId || 'unknown');
-    const defaultSession = clampText(input.sessionId || '');
+    const appName = clampOpsText(input.app || 'openclient-spa');
+    const defaultTarget = clampOpsText(input.targetId || 'unknown');
+    const defaultSession = clampOpsText(input.sessionId || '');
 
     for (const raw of slice) {
-      if (!raw || typeof raw !== 'object' || !ALLOWED_KINDS.has(String(raw.kind))) {
+      const sanitized = raw && typeof raw === 'object'
+        ? sanitizeOpsSignalEvent(raw, defaultTarget, defaultSession)
+        : null;
+      if (!sanitized) {
         dropped += 1;
         continue;
       }
 
-      const kind = String(raw.kind) as OpsSignalKind;
-      const name = clampText(raw.name || kind);
-      const value = typeof raw.value === 'number' && Number.isFinite(raw.value) ? raw.value : undefined;
-      const attrs = raw.attrs && typeof raw.attrs === 'object'
-        ? redactSensitiveFields(raw.attrs as Record<string, unknown>)
-        : undefined;
-
-      const sanitized: OpsSignalEvent = Object.freeze({
-        kind,
-        name,
-        timestamp: typeof raw.timestamp === 'number' && raw.timestamp > 0 ? raw.timestamp : Date.now(),
-        value,
-        route: typeof raw.route === 'string' ? clampText(raw.route) : undefined,
-        targetId: typeof raw.targetId === 'string' ? clampText(raw.targetId) : defaultTarget,
-        sessionId: typeof raw.sessionId === 'string' ? clampText(raw.sessionId) : defaultSession || undefined,
-        attrs,
-      });
-
       if (this.retained.length >= OPS_SIGNALS_LIMITS.maxRetainedEvents) {
         this.retained.shift();
       }
+
       this.retained.push(sanitized);
       accepted += 1;
 
-      if (kind === 'runtime_error') batchErrors += 1;
-      if (kind === 'web_vital' && name.toUpperCase() === 'LCP' && typeof value === 'number') {
-        maxLcpMs = maxLcpMs === null ? value : Math.max(maxLcpMs, value);
+      if (sanitized.kind === 'runtime_error') batchErrors += 1;
+      if (sanitized.kind === 'web_vital' && sanitized.name.toUpperCase() === 'LCP' && typeof sanitized.value === 'number') {
+        maxLcpMs = maxLcpMs === null ? sanitized.value : Math.max(maxLcpMs, sanitized.value);
       }
     }
 
@@ -172,7 +75,7 @@ export class OpsSignalsService {
 
     const emfEmitted = accepted > 0;
     if (emfEmitted) {
-      this.emitMetricLog(JSON.stringify(buildEmfPayload(this.stage, appName, accepted, batchErrors, maxLcpMs)));
+      this.emitMetricLog(JSON.stringify(buildOpsEmfPayload(this.stage, appName, accepted, batchErrors, maxLcpMs)));
     }
 
     return Object.freeze({ accepted, dropped, emfEmitted });
@@ -203,10 +106,11 @@ export class OpsSignalsService {
       } else if (ev.kind === 'playback_qoe' && ev.name === 'startup_ms' && typeof ev.value === 'number') {
         startupValues.push(ev.value);
       } else if (ev.kind === 'memory_snapshot' && ev.attrs) {
+        const heapVal = ev.attrs['jsHeapUsedMb'];
         latestMemory = {
-          mountedComponents: Number(ev.attrs.mountedComponents ?? 0),
-          reclaimedRegions: Number(ev.attrs.reclaimedRegions ?? 0),
-          jsHeapUsedMb: typeof ev.attrs.jsHeapUsedMb === 'number' ? ev.attrs.jsHeapUsedMb : null,
+          mountedComponents: Number(ev.attrs['mountedComponents'] ?? 0),
+          reclaimedRegions: Number(ev.attrs['reclaimedRegions'] ?? 0),
+          jsHeapUsedMb: typeof heapVal === 'number' ? heapVal : null,
         };
       }
     }
@@ -218,8 +122,8 @@ export class OpsSignalsService {
       countsByKind: Object.freeze(countsByKind),
       routeViews: Object.freeze(routeViews),
       errorCount: countsByKind.runtime_error,
-      lcpP95Ms: computeP95(lcpValues),
-      playbackStartupP95Ms: computeP95(startupValues),
+      lcpP95Ms: computeOpsP95(lcpValues),
+      playbackStartupP95Ms: computeOpsP95(startupValues),
       latestMemory,
     });
   }

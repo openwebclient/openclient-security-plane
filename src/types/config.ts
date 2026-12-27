@@ -25,4 +25,6 @@ export interface SecurityPlaneConfig {
   oauthRefreshBufferSec: number;
   /** Hard attempt ceiling for background OAuth token refresh retries. */
   maxRefreshRetries: number;
+  /** Optional explicit CORS origin allowlist injected from the deployment composition root. */
+  corsAllowOrigins?: ReadonlyArray<string>;
 }
