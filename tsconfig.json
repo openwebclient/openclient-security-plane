@@ -8,17 +8,20 @@
     "declaration": true,
     "strict": true,
     "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
     "noImplicitReturns": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "useUnknownInCatchVariables": true,
     "isolatedModules": true,
     "noImplicitOverride": true,
+    "noPropertyAccessFromIndexSignature": true,
     "noFallthroughCasesInSwitch": true,
+    "verbatimModuleSyntax": true,
     "rewriteRelativeImportExtensions": true,
     "skipLibCheck": true,
     "types": ["node"]
   },
   "include": ["src/**/*.ts", "infra/**/*.ts"],
-  "exclude": ["node_modules", "dist", "cdk.out", "src/__tests__"]
+  "exclude": ["node_modules", "dist", "cdk.out", "**/__tests__"]
 }

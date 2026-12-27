@@ -8,7 +8,6 @@ export type {
   UpstreamOAuthClient,
   UserEntitlements,
 } from './domain.ts';
-export { BusinessRestrictionError, SecurityDomainError, UpstreamOAuthError } from './errors/index.ts';
 export type {
   ApiResponseEnvelope,
   HttpRequestEvent,

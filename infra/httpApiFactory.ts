@@ -3,7 +3,7 @@ import * as apigwv2 from 'aws-cdk-lib/aws-apigatewayv2';
 import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations';
 import type * as lambda from 'aws-cdk-lib/aws-lambda';
 import type { Construct } from 'constructs';
-import { DEFAULT_ALLOWED_CORS_ORIGINS } from '../src/ports/httpIngressPort.ts';
+import { DEFAULT_ALLOWED_CORS_ORIGINS } from '#src/ports/httpIngressPort';
 
 /**
  * Least-privilege HTTP Lambda targets wired behind the Security Plane API Gateway HTTP API.
@@ -121,8 +121,8 @@ export function createSecurityPlaneHttpApi(
     httpApi.addRoutes({ path: route.path, methods: route.methods, integration: route.integration });
   }
 
-  const cfnStage = httpApi.defaultStage?.node.defaultChild as apigwv2.CfnStage | undefined;
-  if (cfnStage) {
+  const cfnStage = httpApi.defaultStage?.node.defaultChild;
+  if (cfnStage instanceof apigwv2.CfnStage) {
     cfnStage.defaultRouteSettings = {
       throttlingRateLimit: targets.throttlingRateLimit ?? 100,
       throttlingBurstLimit: targets.throttlingBurstLimit ?? 200,

@@ -1,19 +1,34 @@
-import { PARTITION_PREFIXES, SECURITY_AUDIT_EVENTS } from '../constants/security.ts';
-import type { KmsCryptoProvider } from '../crypto/kmsSigner.ts';
-import type { DynamoDocumentStore } from '../storage/dynamoClient.ts';
-import type { SecurityPlaneConfig } from '../types/config.ts';
-import type { OAuthPartnerCredential, UpstreamOAuthClient } from '../types/domain.ts';
-import { SecurityDomainError } from '../types/errors/index.ts';
-import type { SecurityAuditRecord } from '../types/event.ts';
+import { PARTITION_PREFIXES, SECURITY_AUDIT_EVENTS } from '#src/constants/security';
+import type { KmsCryptoProvider } from '#src/crypto/kmsSigner';
+import { SecurityDomainError } from '#src/errors/index';
+import type { DynamoDocumentStore } from '#src/storage/dynamoClient';
+import type { SecurityPlaneConfig } from '#src/types/config';
+import type { OAuthPartnerCredential, UpstreamOAuthClient } from '#src/types/domain';
+import type { SecurityAuditRecord } from '#src/types/event';
+import { parseStoredVaultRecord } from './recordParsers.ts';
 import {
   isCorruptTokenError,
   isInsufficientScopeError,
   isRateLimitedError,
   type OAuthVaultStatus,
-  type StoredVaultRecord,
 } from './serviceHelpers.ts';
 
 export type { OAuthVaultStatus };
+
+function extractDecryptedRefreshToken(jsonText: string): string {
+  const parsed: unknown = JSON.parse(jsonText);
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    throw new Error('Malformed decrypted OAuth vault payload.');
+  }
+
+  const rec: Record<string, unknown> = { ...parsed };
+  const refreshToken = rec['refreshToken'];
+  if (typeof refreshToken !== 'string' || !refreshToken) {
+    throw new Error('Missing refreshToken in decrypted OAuth vault payload.');
+  }
+
+  return refreshToken;
+}
 
 /**
  * Stores KMS-encrypted third-party OAuth tokens and proactively refreshes them via
@@ -72,7 +87,9 @@ export class OAuthVaultService {
   }
 
   async getPartnerStatus(userId: string, provider: string): Promise<OAuthVaultStatus> {
-    const record = await this.store.getItem<StoredVaultRecord>(`${PARTITION_PREFIXES.VAULT}${userId}`, `PROVIDER#${provider}`, true);
+    const record = parseStoredVaultRecord(
+      await this.store.getItem(`${PARTITION_PREFIXES.VAULT}${userId}`, `PROVIDER#${provider}`, true),
+    );
     if (!record) return { connected: false, provider };
 
     return {
@@ -80,22 +97,22 @@ export class OAuthVaultService {
       provider: record.provider,
       scope: record.scope,
       expiresAtEpochSec: record.expiresAtEpochSec,
-      refreshScheduledAtEpochSec: record.ttl,
+      ...(record.ttl !== undefined ? { refreshScheduledAtEpochSec: record.ttl } : {}),
     };
   }
 
   async refreshPartnerToken(userId: string, provider: string, correlationId: string): Promise<OAuthVaultStatus> {
     const pk = `${PARTITION_PREFIXES.VAULT}${userId}`;
     const sk = `PROVIDER#${provider}`;
-    const record = await this.store.getItem<StoredVaultRecord>(pk, sk, true);
+    const record = parseStoredVaultRecord(await this.store.getItem(pk, sk, true));
     if (!record) throw new SecurityDomainError('Not Found', 'VAULT_CREDENTIAL_NOT_FOUND', `No stored credential for ${provider}.`, 404);
 
-    const decrypted = JSON.parse(await this.crypto.decryptSecret(record.encryptedPayload)) as { refreshToken: string };
+    const storedRefreshToken = extractDecryptedRefreshToken(await this.crypto.decryptSecret(record.encryptedPayload));
     let lastError: unknown;
 
     for (let attempt = 1; attempt <= this.config.maxRefreshRetries; attempt += 1) {
       try {
-        const refreshed = await this.upstreamClient.refreshToken(provider, decrypted.refreshToken);
+        const refreshed = await this.upstreamClient.refreshToken(provider, storedRefreshToken);
         const status = await this.storePartnerToken(
           userId,
           { provider, accessToken: refreshed.accessToken, refreshToken: refreshed.refreshToken, scope: refreshed.scope, expiresAtEpochSec: this.nowEpochSec() + refreshed.expiresInSec },

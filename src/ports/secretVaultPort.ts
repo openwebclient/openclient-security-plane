@@ -2,7 +2,8 @@
 export interface SecretAndConfigVaultPort {
   getSecret(key: string): Promise<string | null>;
   invalidateSecret(key?: string): void;
-  redactForAudit<T>(payload: T): T;
+  redactForAudit(payload: Record<string, unknown>): Record<string, unknown>;
+  redactForAudit(payload: unknown): unknown;
 }
 
 /** Injectable options for constructing a TTL-cached, audit-redacting secret vault adapter. */
@@ -14,6 +15,19 @@ export interface ManagedSecretVaultOptions {
 
 const SENSITIVE_KEY_PATTERN = /(secret|token|password|authorization|cookie|ciphertext|private[_-]?key|api[_-]?key)/i;
 const REDACTED_MARKER = '[REDACTED]';
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function redactObject(record: Record<string, unknown>, knownSecrets: ReadonlySet<string>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(record)) {
+    out[k] = SENSITIVE_KEY_PATTERN.test(k) ? REDACTED_MARKER : redactValue(v, knownSecrets);
+  }
+
+  return out;
+}
 
 function redactValue(value: unknown, knownSecrets: ReadonlySet<string>): unknown {
   if (typeof value === 'string') {
@@ -31,13 +45,8 @@ function redactValue(value: unknown, knownSecrets: ReadonlySet<string>): unknown
     return value.map((entry) => redactValue(entry, knownSecrets));
   }
 
-  if (value && typeof value === 'object') {
-    const out: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-      out[k] = SENSITIVE_KEY_PATTERN.test(k) ? REDACTED_MARKER : redactValue(v, knownSecrets);
-    }
-
-    return out;
+  if (isPlainObject(value)) {
+    return redactObject(value, knownSecrets);
   }
 
   return value;
@@ -75,8 +84,14 @@ export function createManagedSecretVault(options: ManagedSecretVaultOptions): Se
     cache.delete(key.trim());
   }
 
-  function redactForAudit<T>(payload: T): T {
-    return redactValue(payload, knownSecrets) as T;
+  function redactForAudit(payload: Record<string, unknown>): Record<string, unknown>;
+  function redactForAudit(payload: unknown): unknown;
+  function redactForAudit(payload: unknown): unknown {
+    if (isPlainObject(payload)) {
+      return redactObject(payload, knownSecrets);
+    }
+
+    return redactValue(payload, knownSecrets);
   }
 
   return Object.freeze({ getSecret, invalidateSecret, redactForAudit });

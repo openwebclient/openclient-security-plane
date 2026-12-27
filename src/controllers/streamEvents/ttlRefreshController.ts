@@ -1,5 +1,5 @@
-import type { SecurityPlaneServices } from '../../types/dependencies.ts';
-import type { TtlRefreshStreamEvent } from '../../types/event.ts';
+import type { SecurityPlaneServices } from '#src/types/dependencies';
+import type { TtlRefreshStreamEvent } from '#src/types/event';
 
 /**
  * Per-batch settlement report returned by the DynamoDB Stream -> SNS refresh worker.

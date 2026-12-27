@@ -1,7 +1,9 @@
 name: Deploy Security Plane to AWS (Keyless OIDC)
 
 on:
-  push:
+  workflow_run:
+    workflows: ['PR & Main Merge Gate (@build-once-spa/governance)']
+    types: [completed]
     branches: [main]
   workflow_dispatch:
 
@@ -14,37 +16,105 @@ permissions:
   contents: read
 
 jobs:
-  deploy-aws:
-    name: Deploy OpenClientSecurityPlane-dev & Verify Live CORS
+  typecheck:
+    name: Typecheck
     runs-on: ubuntu-latest
-    if: ${{ vars.AWS_OIDC_DEPLOY_ROLE_ARN != '' }}
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version-file: '.nvmrc'
           cache: 'npm'
+      - run: npm ci && npm run typecheck
 
-      - name: Install dependencies and build
-        run: npm ci && npm run build
+  lint:
+    name: RFC Lint & Quality Check
+    runs-on: ubuntu-latest
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+      - run: npm ci && npm run lint && npm run quality:check
 
+  build:
+    name: Build Compiled Artifacts
+    needs: [typecheck, lint]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+      - run: npm ci && npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: security-plane-dist
+          path: dist/
+
+  test:
+    name: Unit, CDK IAM & Wire Tests
+    needs: [build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: security-plane-dist
+          path: dist/
+      - run: npm test
+
+  deploy-aws:
+    name: Deploy OpenClientSecurityPlane-dev via Keyless OIDC
+    needs: [test]
+    runs-on: ubuntu-latest
+    if: ${{ vars.AWS_OIDC_DEPLOY_ROLE_ARN != '' }}
+    outputs:
+      api-url: ${{ steps.cdk-deploy.outputs.api-url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: security-plane-dist
+          path: dist/
       - name: Configure passwordless AWS OIDC credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ vars.AWS_OIDC_DEPLOY_ROLE_ARN }}
           aws-region: us-east-1
-
       - name: Deploy OpenClientSecurityPlane-dev via CDK
+        id: cdk-deploy
         run: |
           npx aws-cdk deploy OpenClientSecurityPlane-dev --require-approval never \
             -c stage=dev -c githubOrg=openwebclient -c githubRepo=openclient-security-plane \
             -c githubOwnerId="${{ github.repository_owner_id }}" -c githubRepoId="${{ github.repository_id }}" \
             --outputs-file cdk-outputs.json
-
-      - name: Post-deploy live /healthz and bradleyawodu.com JWKS CORS verification
-        run: |
           API_URL="$(node -e 'const o = JSON.parse(require("node:fs").readFileSync("cdk-outputs.json", "utf8")); console.log(o["OpenClientSecurityPlane-dev"].SecurityPlaneApiUrl);')"
+          echo "api-url=${API_URL}" >> "${GITHUB_OUTPUT}"
+
+  post-deploy-verify:
+    name: Verify Live /healthz and JWKS CORS
+    needs: [deploy-aws]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify live /healthz and CORS allowlist on /.well-known/jwks.json
+        env:
+          API_URL: ${{ needs.deploy-aws.outputs.api-url }}
+        run: |
           curl -fsS "${API_URL}/healthz" >/dev/null
           curl -fsS -D - -o /dev/null -H "Origin: https://bradleyawodu.com" "${API_URL}/.well-known/jwks.json" | grep -iq "access-control-allow-origin: https://bradleyawodu.com"
           curl -fsS -D - -o /dev/null -H "Origin: https://bbcawodu-portfolio.web.app" "${API_URL}/.well-known/jwks.json" | grep -iq "access-control-allow-origin: https://bbcawodu-portfolio.web.app"

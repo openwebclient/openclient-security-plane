@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { REDACTED_AUDIT_FIELDS } from '../constants/security.ts';
+import { REDACTED_AUDIT_FIELDS } from '#src/constants/security';
 import type { KmsCryptoProvider } from './kmsSigner.ts';
 
 /**
@@ -12,14 +12,21 @@ export interface VerifiedJwt<TClaims extends Record<string, unknown> = Record<st
 
 const USER_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** Computes lowercase SHA-256 hex digest for token hashing and checksum comparison. */
 export function sha256Hex(value: string): string {
   return crypto.createHash('sha256').update(value, 'utf8').digest('hex');
 }
 
+/** Generates a URL-safe cryptographically random opaque token. */
 export function generateOpaqueToken(bytes = 32): string {
   return crypto.randomBytes(bytes).toString('base64url');
 }
 
+/** Generates a human-enterable RFC 8628 user verification code (`XXX-XXX`). */
 export function generateUserCode(): string {
   const bytes = crypto.randomBytes(6);
   const chars: string[] = [];
@@ -32,6 +39,7 @@ export function generateUserCode(): string {
   return `${chars.slice(0, 3).join('')}-${chars.slice(3).join('')}`;
 }
 
+/** Signs claims into an ES256 compact JWS using the configured KMS provider. */
 export async function signJwt(
   claims: Record<string, unknown>,
   kms: KmsCryptoProvider,
@@ -46,11 +54,12 @@ export async function signJwt(
   return `${signingInput}.${signature.toString('base64url')}`;
 }
 
-export async function verifyJwt<TClaims extends Record<string, unknown> = Record<string, unknown>>(
+/** Verifies ES256 signature and `exp` claim of a compact JWT, returning `null` if invalid or expired. */
+export async function verifyJwt(
   token: string,
   kms: KmsCryptoProvider,
   nowEpochSec: number,
-): Promise<VerifiedJwt<TClaims> | null> {
+): Promise<VerifiedJwt | null> {
   const parts = token.split('.');
   if (parts.length !== 3) return null;
 
@@ -58,25 +67,37 @@ export async function verifyJwt<TClaims extends Record<string, unknown> = Record
   if (!encodedHeader || !encodedClaims || !encodedSig) return null;
 
   try {
-    const header = JSON.parse(Buffer.from(encodedHeader, 'base64url').toString('utf8')) as VerifiedJwt['header'];
+    const rawHeader: unknown = JSON.parse(Buffer.from(encodedHeader, 'base64url').toString('utf8'));
+    if (!isPlainRecord(rawHeader)) return null;
+
+    const kid = typeof rawHeader['kid'] === 'string' ? rawHeader['kid'] : undefined;
     const valid = await kms.verifyBytes(
       Buffer.from(`${encodedHeader}.${encodedClaims}`, 'utf8'),
       Buffer.from(encodedSig, 'base64url'),
-      typeof header.kid === 'string' ? header.kid : undefined,
+      kid,
     );
     if (!valid) return null;
 
-    const claims = JSON.parse(Buffer.from(encodedClaims, 'base64url').toString('utf8')) as TClaims;
-    const exp = typeof claims.exp === 'number' ? claims.exp : 0;
+    const rawClaims: unknown = JSON.parse(Buffer.from(encodedClaims, 'base64url').toString('utf8'));
+    if (!isPlainRecord(rawClaims)) return null;
 
+    const exp = typeof rawClaims['exp'] === 'number' ? rawClaims['exp'] : 0;
     if (exp > 0 && nowEpochSec >= exp) return null;
 
-    return { header, claims };
+    return {
+      header: {
+        alg: typeof rawHeader['alg'] === 'string' ? rawHeader['alg'] : '',
+        typ: typeof rawHeader['typ'] === 'string' ? rawHeader['typ'] : '',
+        kid: kid ?? '',
+      },
+      claims: rawClaims,
+    };
   } catch {
     return null;
   }
 }
 
+/** Signs CloudFront custom policy cookies for time-bounded HLS/DASH edge playback. */
 export async function buildCloudFrontSignedCookies(
   resourcePattern: string,
   expiresAtEpochSec: number,
@@ -102,14 +123,15 @@ export async function buildCloudFrontSignedCookies(
   });
 }
 
+/** Recursively redacts sensitive tokens, secrets, cookies, and keys from audit records. */
 export function redactSensitiveFields(input: Record<string, unknown>): Record<string, unknown> {
   const output: Record<string, unknown> = {};
 
   for (const [key, value] of Object.entries(input)) {
     if (REDACTED_AUDIT_FIELDS.has(key) || /token|secret|password|cookie|key/i.test(key)) {
       output[key] = '[REDACTED]';
-    } else if (value && typeof value === 'object' && !Array.isArray(value)) {
-      output[key] = redactSensitiveFields(value as Record<string, unknown>);
+    } else if (isPlainRecord(value)) {
+      output[key] = redactSensitiveFields(value);
     } else {
       output[key] = value;
     }

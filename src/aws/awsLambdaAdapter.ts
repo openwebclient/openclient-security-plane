@@ -2,11 +2,12 @@ import crypto from 'node:crypto';
 import {
   handleTtlRefreshStreamController,
   type TtlRefreshBatchResult,
-} from '../controllers/streamEvents/ttlRefreshController.ts';
-import { createSecurityPlaneRouter } from '../router/index.ts';
-import type { SecurityPlaneServices } from '../types/dependencies.ts';
-import type { HttpRequestEvent, TtlRefreshStreamEvent } from '../types/event.ts';
+} from '#src/controllers/streamEvents/ttlRefreshController';
+import { createSecurityPlaneRouter } from '#src/router/index';
+import type { SecurityPlaneServices } from '#src/types/dependencies';
+import type { HttpRequestEvent, TtlRefreshStreamEvent } from '#src/types/event';
 import {
+  isPlainJsonObject,
   normalizeApiGatewayHeaders,
   parseApiGatewayBody,
   PAYLOAD_TOO_LARGE_CODE,
@@ -70,32 +71,19 @@ export function createHttpApiLambdaHandler(
 ): (event: ApiGatewayHttpV2Event) => Promise<ApiGatewayHttpV2Result> {
   const route = createSecurityPlaneRouter(services);
 
-  return async function _handleApiGatewayV2Request(
-    event: ApiGatewayHttpV2Event,
-  ): Promise<ApiGatewayHttpV2Result> {
+  return async function _handleApiGatewayV2Request(event: ApiGatewayHttpV2Event): Promise<ApiGatewayHttpV2Result> {
     let request: HttpRequestEvent;
     try {
       request = adaptApiGatewayV2Event(event);
     } catch (error: unknown) {
-      if (error instanceof Error && error.name === PAYLOAD_TOO_LARGE_CODE) {
-        return {
-          statusCode: 413,
-          headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
-          body: JSON.stringify({
-            code: 413,
-            type: 'Payload Too Large',
-            message: 'Request body exceeds 64KB limit.',
-          }),
-        };
-      }
-
+      const isTooLarge = error instanceof Error && error.name === PAYLOAD_TOO_LARGE_CODE;
       return {
-        statusCode: 400,
+        statusCode: isTooLarge ? 413 : 400,
         headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
         body: JSON.stringify({
-          code: 400,
-          type: 'Invalid Request',
-          message: 'Malformed JSON request body.',
+          code: isTooLarge ? 413 : 400,
+          type: isTooLarge ? 'Payload Too Large' : 'Invalid Request',
+          message: isTooLarge ? 'Request body exceeds 64KB limit.' : 'Malformed JSON request body.',
         }),
       };
     }
@@ -125,9 +113,18 @@ export function createSnsRefreshLambdaHandler(
       const message = entry.Sns?.Message;
       if (!message) continue;
 
-      const parsed = JSON.parse(message) as { userId?: string; provider?: string; attempt?: number };
-      if (typeof parsed.userId === 'string' && typeof parsed.provider === 'string') {
-        records.push({ userId: parsed.userId, provider: parsed.provider, attempt: parsed.attempt });
+      const parsed: unknown = JSON.parse(message);
+      if (!isPlainJsonObject(parsed)) continue;
+
+      const userId = parsed['userId'];
+      const provider = parsed['provider'];
+      const attempt = parsed['attempt'];
+      if (typeof userId === 'string' && typeof provider === 'string') {
+        records.push({
+          userId,
+          provider,
+          ...(typeof attempt === 'number' ? { attempt } : {}),
+        });
       }
     }
 

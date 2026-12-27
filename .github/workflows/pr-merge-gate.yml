@@ -3,6 +3,7 @@ name: PR & Main Merge Gate (@build-once-spa/governance)
 on:
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, edited, labeled, unlabeled]
   push:
     branches: [main]
 
@@ -19,9 +20,10 @@ jobs:
     uses: build-once-spa/Build-Once-SPA-Platform/.github/workflows/reusable-pr-merge-gate.yml@main
     with:
       config-path: build-once-spa.config.ts
-      # Build-once note: tests typecheck imports emitted dist/, so build must precede typecheck; no duplicate build exists.
-      typecheck-command: ''
+      node-version: '22.18.0'
+      typecheck-command: npm run typecheck
       lint-command: npm run lint
-      build-command: npm run build && npm run typecheck
+      build-command: npm run build
       test-command: npm run test:coverage:gate
-      gov-cli: npx --yes @build-once-spa/governance@0.4.0
+      extra-command: 'npx --yes @build-once-spa/governance@0.21.1 context check --root .'
+      gov-cli: npx --yes @build-once-spa/governance@0.21.1

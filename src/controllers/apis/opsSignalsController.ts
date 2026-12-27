@@ -1,7 +1,11 @@
-import { createFailedResponse, createSuccessfulResponse } from '../../constants/envelopes.ts';
-import type { RequestWithDependencies } from '../../middleware/pipeline.ts';
-import { OPS_SIGNALS_LIMITS } from '../../services/opsSignalsService.ts';
-import type { HttpResponse } from '../../types/event.ts';
+import { createFailedResponse, createSuccessfulResponse } from '#src/constants/envelopes';
+import type { RequestWithDependencies } from '#src/middleware/pipeline';
+import { OPS_SIGNALS_LIMITS } from '#src/services/opsSignalsService';
+import type { HttpResponse } from '#src/types/event';
+
+function isRecordEntry(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
 
 /**
  * Ingests a batched, ad-blocker-proof operational signal payload (`POST /v1/ops/signals`)
@@ -9,7 +13,8 @@ import type { HttpResponse } from '../../types/event.ts';
  */
 export async function ingestOpsSignalsController(event: RequestWithDependencies): Promise<HttpResponse> {
   const body = event.body;
-  if (!body || !Array.isArray(body.events)) {
+  const rawEvents = body?.['events'];
+  if (!body || !Array.isArray(rawEvents)) {
     return createFailedResponse('Invalid Request', 'Field "events" must be a JSON array.', 400);
   }
 
@@ -22,11 +27,15 @@ export async function ingestOpsSignalsController(event: RequestWithDependencies)
     );
   }
 
+  const rawApp = body['app'];
+  const rawTargetId = body['targetId'];
+  const rawSessionId = body['sessionId'];
+
   const result = event.dependencies.opsSignalsService.ingestBatch({
-    app: typeof body.app === 'string' ? body.app : undefined,
-    targetId: typeof body.targetId === 'string' ? body.targetId : undefined,
-    sessionId: typeof body.sessionId === 'string' ? body.sessionId : undefined,
-    events: body.events as ReadonlyArray<Record<string, unknown>>,
+    ...(typeof rawApp === 'string' ? { app: rawApp } : {}),
+    ...(typeof rawTargetId === 'string' ? { targetId: rawTargetId } : {}),
+    ...(typeof rawSessionId === 'string' ? { sessionId: rawSessionId } : {}),
+    events: rawEvents.filter(isRecordEntry),
   });
 
   return createSuccessfulResponse('Operational signals accepted', result, 202);

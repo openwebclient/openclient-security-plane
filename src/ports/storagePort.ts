@@ -17,9 +17,9 @@ export class ConditionalWriteConflictError extends Error {
 
 /** Provider-agnostic TTL Document & Key-Value persistence contract (RFC-003 §2.7). */
 export interface DocumentAndTtlKvStorePort {
-  getItem<T extends KeyValueRecord>(pk: string, sk: string, consistentRead?: boolean): Promise<T | null>;
+  getItem(pk: string, sk: string, consistentRead?: boolean): Promise<KeyValueRecord | null>;
   putItem(record: KeyValueRecord, options?: { ifNotExists?: boolean }): Promise<void>;
-  queryByPk<T extends KeyValueRecord>(pk: string, skPrefix?: string): Promise<T[]>;
+  queryByPk(pk: string, skPrefix?: string): Promise<KeyValueRecord[]>;
   deleteItem(pk: string, sk: string): Promise<void>;
   drainExpiredByPrefix(pkPrefix: string, nowEpochSec: number): Promise<KeyValueRecord[]>;
 }

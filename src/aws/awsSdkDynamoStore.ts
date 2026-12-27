@@ -2,7 +2,7 @@ import {
   DynamoConditionalCheckError,
   type DynamoDocumentStore,
   type DynamoRecord,
-} from '../storage/dynamoClient.ts';
+} from '#src/storage/dynamoClient';
 
 /**
  * Structural AWS DynamoDB transport decoupled from concrete SDK package imports so
@@ -57,15 +57,15 @@ export function createAwsSdkDynamoStore(options: AwsSdkDynamoStoreOptions): Dyna
   const isExpired = (record: DynamoRecord): boolean =>
     typeof record.ttl === 'number' && record.ttl <= nowEpochSec();
 
-  async function getItem<T extends DynamoRecord>(
+  async function getItem(
     pk: string,
     sk: string,
     consistentRead = false,
-  ): Promise<T | null> {
+  ): Promise<DynamoRecord | null> {
     const found = await transport.getItem({ tableName, key: { pk, sk }, consistentRead });
     if (!found || isExpired(found)) return null;
 
-    return found as T;
+    return found;
   }
 
   async function putItem(record: DynamoRecord, opts?: { ifNotExists?: boolean }): Promise<void> {
@@ -74,7 +74,11 @@ export function createAwsSdkDynamoStore(options: AwsSdkDynamoStoreOptions): Dyna
       : undefined;
 
     try {
-      await transport.putItem({ tableName, item: record, conditionExpression });
+      await transport.putItem({
+        tableName,
+        item: record,
+        ...(conditionExpression !== undefined ? { conditionExpression } : {}),
+      });
     } catch (err: unknown) {
       if (isConditionalFailure(err)) {
         throw new DynamoConditionalCheckError(`Item already exists for ${record.pk}/${record.sk}.`);
@@ -84,14 +88,14 @@ export function createAwsSdkDynamoStore(options: AwsSdkDynamoStoreOptions): Dyna
     }
   }
 
-  async function queryByPk<T extends DynamoRecord>(pk: string, skPrefix = ''): Promise<T[]> {
+  async function queryByPk(pk: string, skPrefix = ''): Promise<DynamoRecord[]> {
     const items = await transport.queryByPk({
       tableName,
       pk,
-      skPrefix: skPrefix || undefined,
+      ...(skPrefix ? { skPrefix } : {}),
     });
 
-    return items.filter((item) => !isExpired(item)) as T[];
+    return items.filter((item) => !isExpired(item));
   }
 
   async function deleteItem(pk: string, sk: string): Promise<void> {

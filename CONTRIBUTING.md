@@ -2,10 +2,10 @@
 
 # Contributing to OpenClient Security Plane
 
-**End-to-end onboarding for RFC-001..007 v2.41 (`78` rules) zero-trust serverless development, OpenAPI 3.1 parity, `npmjs.org` tooling, and live AWS CDK deployment.**
+**End-to-end onboarding for RFC-001..007 v2.49 (`98` rules: `43` static / `55` semantic) zero-trust serverless development, OpenAPI 3.1 parity, `npmjs.org` tooling, and live AWS CDK deployment.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
-[![RFC v2.41: 78 Rules](https://img.shields.io/badge/Standard-RFCs%20v2.41%20(78%20Rules)-0ea5e9.svg)](https://github.com/bbcawodu/engineering-rfcs)
+[![RFC v2.49: 98 Rules](https://img.shields.io/badge/Standard-RFCs%20v2.49%20(98%20Rules)-0ea5e9.svg)](https://github.com/bbcawodu/engineering-rfcs)
 [![Zero-Wildcard IAM](https://img.shields.io/badge/AWS%20IAM-Zero%20Wildcards-FF9900.svg)](#4-aws-onboarding--live-serverless-deployment)
 [![OpenAPI 3.1](https://img.shields.io/badge/OpenAPI%203.1-41%20Verified%20Routes-10b981.svg)](./open-api.yaml)
 
@@ -61,13 +61,13 @@ npm run dev:server
 
 ---
 
-## 2. Engineering & IAM Standards (`RFC-001..007 v2.41` & `RFC-003 v1.7`)
+## 2. Engineering & IAM Standards (`RFC-001..007 v2.49` & `RFC-003 v1.9`)
 
 - **Strict TypeScript (`0 any`):** Never use `: any`, `as any`, `@ts-ignore`, `@ts-expect-error`, or `@ts-nocheck`.
-- **Modularity & §6.6 Middleware-DI:** Keep non-test source files `<= 150 LOC` soft (`<= 250 LOC` hard ceiling), export at most one class per file, include barrel `index.ts` files in every source subdirectory, and never read `process.env.*` directly inside `controllers/` (inject config via middleware/bootstrap).
+- **Modularity, 1:1 Behavioral Tests & Subpath `#...` Imports (`#358`, `#359`, `#152`, `#150`):** Keep non-test source files `<= 150 LOC` soft (`<= 250 LOC` hard ceiling), export at most one class per file, include barrel `index.ts` files in every source subdirectory, mirror behavioral modules 1:1 in `__tests__/<module>.test.ts` (deterministic exemptions for barrels, types, and pure static catalogs), use Node `package.json` `"imports"` (`#...`) with max relative depth `1`, declare composition-root defaults in `infra/deploymentDefaults.ts` without reading `process.env.*` inside `controllers/`, and keep package docs synced (`#150`).
 - **Zero Wildcard IAM:** Never introduce `*` actions, `service:*` wildcards, or `Resource: "*"` in `infra/`. Every Lambda role must scope DynamoDB access with `dynamodb:LeadingKeys` and split KMS key permissions strictly (`kms:Sign` vs `kms:Encrypt`/`kms:Decrypt`).
 - **OpenAPI 3.1 Contract Parity:** Whenever you add, rename, or remove an HTTP route or status code, update [`open-api.yaml`](./open-api.yaml) or [`ott-open-api.yaml`](./ott-open-api.yaml) in the same PR so automated route-parity tests stay green.
-- **CORS Origin Allowlist:** Update both [`infra/httpApiFactory.ts`](./infra/httpApiFactory.ts) and [`tests/cdkIamAssertions.test.ts`](./tests/cdkIamAssertions.test.ts) when adding new authorized client origins (such as `https://openwebclient.github.io`).
+- **CORS Origin Allowlist:** Update both [`infra/httpApiFactory.ts`](./infra/httpApiFactory.ts) and [`tests/cdkIamAssertions.test.ts`](./tests/cdkIamAssertions.test.ts) when adding new authorized client origins (such as [openwebclient.github.io ↗](https://openwebclient.github.io)).
 - **Safe Error & Log Hygiene:** Never log raw access tokens, refresh tokens, KMS ciphertexts, or PII; separate `warn` (optional enrichments), `info` (expected `BEX-*` business gates), and `error` (unexpected crashes).
 
 ---
@@ -162,16 +162,16 @@ npx aws-cdk deploy OpenClientSecurityPlane-dev -c stage=dev -c githubOrg=openweb
 
 After deploying the OIDC role once via SSO, GitHub Actions assumes short-lived STS tokens automatically on every merge to `main` via `aws-actions/configure-aws-credentials@v4` with `role-to-assume` — **zero static AWS secrets in GitHub Settings**.
 
-### D. Post-Deploy Live Smoke Test
+### E. Post-Deploy Live Smoke Test
 
 Replace `<API_URL>` with the `HttpApiUrl` stack output printed by `cdk deploy`:
 
 ```bash
-curl -fsS "<API_URL>/health"
+curl -fsS "<API_URL>/healthz"
 curl -fsS "<API_URL>/.well-known/jwks.json"
 ```
 
-### E. GitHub Actions OIDC & Teardown
+### F. GitHub Actions OIDC & Teardown
 
 - The stack provisions an IAM OIDC deploy role locked to GitHub's immutable subject claim (`repo:<owner>@<owner-id>/<repo>@<repo-id>:ref:refs/heads/main`) with an attached Permission Boundary — never create static IAM user access keys for CI.
 - Never commit `cdk.out/` or `.env` files.
@@ -183,7 +183,7 @@ npx aws-cdk destroy OpenClientSecurityPlane-dev -c stage=dev -c githubOrg=openwe
 
 ---
 
-- **Executable RFC Compliance Gate (`RFC-001 §10.5`):** `.github/workflows/rfc-compliance.yml` scores PR diffs against pinned `v2.41` (`78` rules; overrideable via `vars.RFC_REPO` / `--rfc-source`), enforcing `FM-1`..`FM-5` guardrails (pinned immutable tags, deterministic Tier 1 `MUST` blocking, diff scoping, offline fallback).
+- **Executable RFC Compliance Gate (`RFC-001 §10.5`):** `.github/workflows/rfc-compliance.yml` scores PR diffs against pinned `v2.49` (`98` total rules: `43` static mechanical / `55` semantic; overrideable via `vars.RFC_REPO` / `--rfc-source`), enforcing `FM-1`..`FM-5` guardrails (pinned immutable tags, deterministic Tier 1 `MUST` blocking, diff scoping, offline fallback).
 
 ## 5. Pull Request & Merge Gate Checklist
 

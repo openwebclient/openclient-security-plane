@@ -3,24 +3,41 @@ import { defineGovernanceConfig } from '@build-once-spa/governance';
 export default defineGovernanceConfig({
   presets: ['rfc-001', 'backend-service'],
   lint: {
-    noFrameworks: true,
+    forbiddenImports: ['react', 'vue'],
   },
   coverage: {
     minLines: 80,
     minBranches: 75,
     minFuncs: 80,
-    includes: ['dist/src/**', 'dist/infra/**'],
-    excludes: ['**/__tests__/**'],
+    includes: ['src/**', 'infra/**', 'scripts/**'],
+    excludes: ['**/__tests__/**', '**/__fixtures__/**'],
+    tests: [
+      'src/*/__tests__/*.test.ts',
+      'src/*/*/__tests__/*.test.ts',
+      'infra/__tests__/*.test.ts',
+      'infra/*/__tests__/*.test.ts',
+      'scripts/__tests__/*.test.ts',
+      'tests/*.test.ts',
+    ],
   },
   rfcScore: {
     rfcRepo: 'bbcawodu/engineering-rfcs',
-    rfcRef: 'v2.41',
+    rfcRef: 'v2.49',
     baseRef: 'origin/main',
     failUnder: 85,
     warnUnder: 95,
   },
-  pr: {
-    requireTicket: true,
-    requireConventionalTitle: true,
+  changesetPolicy: {
+    conventionalTitle: { enabled: true },
+    ticketPolicy: { required: true },
+  },
+  aiContext: {
+    targets: [
+      { kind: 'agents-md', path: 'AGENTS.md' },
+      { kind: 'claude-md', path: 'CLAUDE.md' },
+      { kind: 'gemini-md', path: 'GEMINI.md' },
+    ],
+    budgets: { alwaysLoadedBytes: 16384 },
+    handoff: { path: '.ai/handoff.md', staleEnvDays: 30 },
   },
 });

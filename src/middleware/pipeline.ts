@@ -1,8 +1,8 @@
-import { createFailedResponse } from '../constants/envelopes.ts';
-import { DEFAULT_ALLOWED_CORS_ORIGINS } from '../ports/httpIngressPort.ts';
-import type { SecurityPlaneServices } from '../types/dependencies.ts';
-import { SecurityDomainError } from '../types/errors/index.ts';
-import type { HttpRequestEvent, HttpResponse } from '../types/event.ts';
+import { createFailedResponse } from '#src/constants/envelopes';
+import { SecurityDomainError } from '#src/errors/index';
+import { DEFAULT_ALLOWED_CORS_ORIGINS } from '#src/ports/httpIngressPort';
+import type { SecurityPlaneServices } from '#src/types/dependencies';
+import type { HttpRequestEvent, HttpResponse } from '#src/types/event';
 import { corsAllowlistMiddleware } from './corsMiddleware.ts';
 
 /**
@@ -12,7 +12,10 @@ export interface RequestWithDependencies extends HttpRequestEvent {
   readonly dependencies: SecurityPlaneServices;
 }
 
+/** Handler signature for thin HTTP controllers receiving injected services. */
 export type ControllerHandler = (event: RequestWithDependencies) => Promise<HttpResponse>;
+
+/** Middleware function wrapping a downstream controller handler in the DI pipeline. */
 export type Middleware = (
   event: RequestWithDependencies,
   next: ControllerHandler,
@@ -60,7 +63,7 @@ export function composePipeline(
   services: SecurityPlaneServices,
   controller: ControllerHandler,
   middlewares: ReadonlyArray<Middleware> = [
-    corsAllowlistMiddleware({ allowedOrigins: DEFAULT_ALLOWED_CORS_ORIGINS }),
+    corsAllowlistMiddleware({ allowedOrigins: services.config.corsAllowOrigins ?? DEFAULT_ALLOWED_CORS_ORIGINS }),
     errorEnvelopeMiddleware(),
   ],
 ): (event: HttpRequestEvent) => Promise<HttpResponse> {

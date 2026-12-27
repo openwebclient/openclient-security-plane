@@ -1,12 +1,13 @@
-import { PARTITION_PREFIXES, SECURITY_AUDIT_EVENTS } from '../constants/security.ts';
-import type { KmsCryptoProvider } from '../crypto/kmsSigner.ts';
-import { generateOpaqueToken, generateUserCode, sha256Hex, signJwt } from '../crypto/tokenUtils.ts';
-import type { DynamoDocumentStore, DynamoRecord } from '../storage/dynamoClient.ts';
-import type { SecurityPlaneConfig } from '../types/config.ts';
-import type { DeviceAuthorizationRecord, IssuedTokenPair, UserEntitlements } from '../types/domain.ts';
-import { SecurityDomainError } from '../types/errors/index.ts';
-import type { SecurityAuditRecord } from '../types/event.ts';
-import type { StoredDeviceRecord, StoredTokenFamily } from './serviceHelpers.ts';
+import { PARTITION_PREFIXES, SECURITY_AUDIT_EVENTS } from '#src/constants/security';
+import type { KmsCryptoProvider } from '#src/crypto/kmsSigner';
+import { generateOpaqueToken, generateUserCode, sha256Hex, signJwt } from '#src/crypto/tokenUtils';
+import { SecurityDomainError } from '#src/errors/index';
+import type { DynamoDocumentStore } from '#src/storage/dynamoClient';
+import type { SecurityPlaneConfig } from '#src/types/config';
+import type { DeviceAuthorizationRecord, IssuedTokenPair, UserEntitlements } from '#src/types/domain';
+import type { SecurityAuditRecord } from '#src/types/event';
+import { parseDeviceCodeLink, parseStoredDeviceRecord, parseStoredTokenFamily } from './deviceRecordParsers.ts';
+import type { StoredDeviceRecord } from './serviceHelpers.ts';
 
 /**
  * Manages RFC 8628 device activation codes and OAuth 2.1 rotating refresh-token
@@ -64,10 +65,10 @@ export class DeviceAuthService {
     approve: boolean,
     correlationId: string,
   ): Promise<DeviceAuthorizationRecord> {
-    const link = await this.store.getItem<DynamoRecord & { deviceCode: string }>(`${PARTITION_PREFIXES.USER_CODE}${userCode.trim().toUpperCase()}`, 'LINK', true);
+    const link = parseDeviceCodeLink(await this.store.getItem(`${PARTITION_PREFIXES.USER_CODE}${userCode.trim().toUpperCase()}`, 'LINK', true));
     if (!link) throw new SecurityDomainError('Not Found', 'DEVICE_CODE_NOT_FOUND', 'Device activation code expired or invalid.', 404);
 
-    const existing = await this.store.getItem<StoredDeviceRecord>(`${PARTITION_PREFIXES.DEVICE}${link.deviceCode}`, 'META', true);
+    const existing = parseStoredDeviceRecord(await this.store.getItem(`${PARTITION_PREFIXES.DEVICE}${link.deviceCode}`, 'META', true));
     if (!existing) throw new SecurityDomainError('Not Found', 'DEVICE_CODE_NOT_FOUND', 'Device activation code expired.', 404);
 
     const updated: StoredDeviceRecord = { ...existing, status: approve ? 'APPROVED' : 'DENIED', userId, entitlements };
@@ -79,7 +80,7 @@ export class DeviceAuthService {
 
   async exchangeDeviceCode(deviceCode: string, correlationId: string): Promise<IssuedTokenPair> {
     const pk = `${PARTITION_PREFIXES.DEVICE}${deviceCode}`;
-    const record = await this.store.getItem<StoredDeviceRecord>(pk, 'META', true);
+    const record = parseStoredDeviceRecord(await this.store.getItem(pk, 'META', true));
     if (!record) throw new SecurityDomainError('Invalid Grant', 'EXPIRED_TOKEN', 'Device code expired or unknown.', 400);
     if (record.status === 'PENDING') throw new SecurityDomainError('Authorization Pending', 'AUTHORIZATION_PENDING', 'User has not yet approved the device.', 428);
 
@@ -96,7 +97,7 @@ export class DeviceAuthService {
   }
 
   async rotateRefreshToken(familyId: string, refreshToken: string, correlationId: string): Promise<IssuedTokenPair> {
-    const family = await this.store.getItem<StoredTokenFamily>(`${PARTITION_PREFIXES.TOKEN_FAMILY}${familyId}`, 'FAMILY', true);
+    const family = parseStoredTokenFamily(await this.store.getItem(`${PARTITION_PREFIXES.TOKEN_FAMILY}${familyId}`, 'FAMILY', true));
     if (!family) throw new SecurityDomainError('Unauthorized', 'INVALID_REFRESH_TOKEN', 'Refresh token family not found.', 401);
 
     const presentedHash = sha256Hex(refreshToken);

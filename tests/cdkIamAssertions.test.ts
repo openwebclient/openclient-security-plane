@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import * as cdk from 'aws-cdk-lib';
 import { Template } from 'aws-cdk-lib/assertions';
-import { SecurityPlaneStack } from '../dist/infra/index.js';
+import { DEPLOYMENT_DEFAULTS, SecurityPlaneStack } from '#infra/index';
 
 interface CfnPolicyStatement {
   Action: string | string[];
@@ -30,35 +30,48 @@ interface CfnIamRoleResource {
   };
 }
 
-interface CfnResource {
-  Type: string;
-}
-
-function isCfnResource(val: unknown): val is CfnResource {
-  return typeof val === 'object' && val !== null && 'Type' in val && typeof (val as { Type: unknown }).Type === 'string';
+function isPlainRecord(val: unknown): val is Record<string, unknown> {
+  return typeof val === 'object' && val !== null && !Array.isArray(val);
 }
 
 function isIamPolicyResource(val: unknown): val is CfnIamPolicyResource {
-  return isCfnResource(val) && (val.Type === 'AWS::IAM::Policy' || val.Type === 'AWS::IAM::ManagedPolicy');
+  if (!isPlainRecord(val)) return false;
+  const type = val['Type'];
+  if (type !== 'AWS::IAM::Policy' && type !== 'AWS::IAM::ManagedPolicy') return false;
+
+  const props = val['Properties'];
+  if (!isPlainRecord(props)) return false;
+  const doc = props['PolicyDocument'];
+
+  return isPlainRecord(doc) && Array.isArray(doc['Statement']);
 }
 
 function isInlineIamPolicyResource(val: unknown): val is CfnIamPolicyResource {
-  return isCfnResource(val) && val.Type === 'AWS::IAM::Policy';
+  return isIamPolicyResource(val) && val.Type === 'AWS::IAM::Policy';
 }
 
 function isIamRoleResource(val: unknown): val is CfnIamRoleResource {
-  return isCfnResource(val) && val.Type === 'AWS::IAM::Role';
+  return isPlainRecord(val) && val['Type'] === 'AWS::IAM::Role' && isPlainRecord(val['Properties']);
+}
+
+function readResourcesMap(raw: unknown): Record<string, unknown> {
+  if (!isPlainRecord(raw)) return {};
+  const resources = raw['Resources'];
+
+  return isPlainRecord(resources) ? resources : {};
 }
 
 describe('SecurityPlaneStack AWS CDK Least-Privilege IAM Assertions', () => {
   const app = new cdk.App();
   const stack = new SecurityPlaneStack(app, 'TestSecurityPlaneStack', {
     stage: 'prod',
+    stackPrefix: DEPLOYMENT_DEFAULTS.stackPrefix,
     githubOrg: 'openclient-org',
     githubRepo: 'openclient-security-plane',
     githubOwnerId: '123456789',
     githubRepoId: '987654321',
     allowedBranch: 'main',
+    corsAllowOrigins: DEPLOYMENT_DEFAULTS.corsAllowOrigins,
     env: { account: '111122223333', region: 'us-east-1' },
   });
   const template = Template.fromStack(stack);
@@ -85,7 +98,7 @@ describe('SecurityPlaneStack AWS CDK Least-Privilege IAM Assertions', () => {
   });
 
   it('enforces zero wildcard actions or wildcard resources across every synthesized IAM policy', () => {
-    const resources = (raw.Resources ?? {}) as Record<string, unknown>;
+    const resources = readResourcesMap(raw);
     const policies = Object.entries(resources).filter(
       (entry): entry is [string, CfnIamPolicyResource] => isIamPolicyResource(entry[1]),
     );
@@ -95,14 +108,14 @@ describe('SecurityPlaneStack AWS CDK Least-Privilege IAM Assertions', () => {
       const statements = res.Properties.PolicyDocument.Statement;
       for (const stmt of statements) {
         const actions = Array.isArray(stmt.Action) ? stmt.Action : [stmt.Action];
-        const resources = Array.isArray(stmt.Resource) ? stmt.Resource : [stmt.Resource];
+        const stmtResources = Array.isArray(stmt.Resource) ? stmt.Resource : [stmt.Resource];
 
         for (const action of actions) {
           assert.notEqual(action, '*', `${logicalId} must never allow Action: "*"`);
           assert.ok(!String(action).endsWith(':*'), `${logicalId} must never allow wildcard service action "${action}"`);
         }
 
-        for (const resource of resources) {
+        for (const resource of stmtResources) {
           assert.notEqual(resource, '*', `${logicalId} must never allow Resource: "*"`);
         }
       }
@@ -110,7 +123,7 @@ describe('SecurityPlaneStack AWS CDK Least-Privilege IAM Assertions', () => {
   });
 
   it('enforces per-function DynamoDB LeadingKeys isolation and split KMS key blast radius', () => {
-    const resources = (raw.Resources ?? {}) as Record<string, unknown>;
+    const resources = readResourcesMap(raw);
     const policies = Object.entries(resources).filter(
       (entry): entry is [string, CfnIamPolicyResource] => isInlineIamPolicyResource(entry[1]),
     );
@@ -138,7 +151,6 @@ describe('SecurityPlaneStack AWS CDK Least-Privilege IAM Assertions', () => {
     assert.ok(hasLeadingKeys(refreshWorkerPolicy, ['VAULT#*']));
     assert.ok(hasLeadingKeys(ottEdgePolicy, ['OTT_CATALOG#*', 'OTT_USER#*']));
 
-    // PlaybackLeaseRole & OttEdgeRole must never hold kms:Decrypt; OAuthRefreshWorkerRole must never hold kms:Sign
     assert.ok(!JSON.stringify(playbackLeasePolicy).includes('kms:Decrypt'));
     assert.ok(!JSON.stringify(ottEdgePolicy).includes('kms:Decrypt'));
     assert.ok(!JSON.stringify(ottEdgePolicy).includes('VAULT#*'));
@@ -148,7 +160,7 @@ describe('SecurityPlaneStack AWS CDK Least-Privilege IAM Assertions', () => {
   });
 
   it('locks GitHub Actions OIDC deploy role to repo/branch and attaches an IAM Permission Boundary', () => {
-    const resources = (raw.Resources ?? {}) as Record<string, unknown>;
+    const resources = readResourcesMap(raw);
     const oidcRoles = Object.entries(resources).filter(
       (entry): entry is [string, CfnIamRoleResource] =>
         isIamRoleResource(entry[1]) && entry[0].startsWith('GitHubOidcDeployRole'),
@@ -178,6 +190,7 @@ describe('SecurityPlaneStack AWS CDK Least-Privilege IAM Assertions', () => {
       () =>
         new SecurityPlaneStack(invalidApp, 'InvalidOidcSubjectStack', {
           stage: 'dev',
+          stackPrefix: DEPLOYMENT_DEFAULTS.stackPrefix,
           githubOrg: 'openclient-org',
           githubRepo: 'openclient-security-plane',
           githubOwnerId: 'not-numeric',
@@ -192,19 +205,7 @@ describe('SecurityPlaneStack AWS CDK Least-Privilege IAM Assertions', () => {
     template.resourceCountIs('AWS::ApiGatewayV2::Api', 1);
     template.hasResourceProperties('AWS::ApiGatewayV2::Api', {
       CorsConfiguration: {
-        AllowOrigins: [
-          'https://bradleyawodu.com',
-          'https://www.bradleyawodu.com',
-          'https://bbcawodu-portfolio.web.app',
-          'https://build-once-spa-platform.web.app',
-          'https://openwebclient-workbench.web.app',
-          'https://openwebclient-media.web.app',
-          'https://openwebclient.github.io',
-          'https://bbcawodu.github.io',
-          'http://127.0.0.1:4173',
-          'http://localhost:4173',
-          'http://localhost:5173',
-        ],
+        AllowOrigins: [...DEPLOYMENT_DEFAULTS.corsAllowOrigins],
       },
     });
     template.resourceCountIs('AWS::ApiGatewayV2::Route', 43);
@@ -237,15 +238,16 @@ describe('SecurityPlaneStack AWS CDK Least-Privilege IAM Assertions', () => {
     });
 
     const outputs = template.findOutputs('*');
-    assert.ok(outputs.SecurityPlaneApiUrl, 'Expected SecurityPlaneApiUrl CloudFormation output');
-    assert.ok(outputs.SecurityPlaneApiDomain, 'Expected SecurityPlaneApiDomain CloudFormation output');
-    assert.ok(outputs.GitHubOidcDeployRoleArn, 'Expected GitHubOidcDeployRoleArn CloudFormation output');
+    assert.ok(outputs['SecurityPlaneApiUrl'], 'Expected SecurityPlaneApiUrl CloudFormation output');
+    assert.ok(outputs['SecurityPlaneApiDomain'], 'Expected SecurityPlaneApiDomain CloudFormation output');
+    assert.ok(outputs['GitHubOidcDeployRoleArn'], 'Expected GitHubOidcDeployRoleArn CloudFormation output');
   });
 
   it('defaults DynamoDB PITR off in dev stage for zero-cost free-tier operation', () => {
     const devApp = new cdk.App();
     const devStack = new SecurityPlaneStack(devApp, 'DevSecurityPlaneStack', {
       stage: 'dev',
+      stackPrefix: DEPLOYMENT_DEFAULTS.stackPrefix,
       githubOrg: 'openclient-org',
       githubRepo: 'openclient-security-plane',
       githubOwnerId: '123456789',

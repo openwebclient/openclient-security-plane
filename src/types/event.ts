@@ -5,7 +5,7 @@ export interface ApiResponseEnvelope<T = unknown> {
   code: number;
   type: string;
   message: string;
-  data?: T;
+  data?: T | undefined;
 }
 
 /**
@@ -38,7 +38,7 @@ export interface TtlRefreshStreamEvent {
   records: ReadonlyArray<{
     userId: string;
     provider: string;
-    attempt?: number;
+    attempt?: number | undefined;
   }>;
 }
 

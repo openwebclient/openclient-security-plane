@@ -2,7 +2,7 @@ import {
   ConditionalWriteConflictError,
   type DocumentAndTtlKvStorePort,
   type KeyValueRecord,
-} from '../ports/storagePort.ts';
+} from '#src/ports/storagePort';
 
 /**
  * Single-table DynamoDB record keyed by partition (`pk`) and composite sort key (`sk`).
@@ -30,9 +30,9 @@ export class DynamoConditionalCheckError extends ConditionalWriteConflictError {
  * conditional writes, and TTL-aware queries.
  */
 export interface DynamoDocumentStore extends DocumentAndTtlKvStorePort {
-  getItem<T extends DynamoRecord>(pk: string, sk: string, consistentRead?: boolean): Promise<T | null>;
+  getItem(pk: string, sk: string, consistentRead?: boolean): Promise<DynamoRecord | null>;
   putItem(record: DynamoRecord, options?: { ifNotExists?: boolean }): Promise<void>;
-  queryByPk<T extends DynamoRecord>(pk: string, skPrefix?: string): Promise<T[]>;
+  queryByPk(pk: string, skPrefix?: string): Promise<DynamoRecord[]>;
   deleteItem(pk: string, sk: string): Promise<void>;
   drainExpiredByPrefix(pkPrefix: string, nowEpochSec: number): Promise<DynamoRecord[]>;
 }
@@ -49,11 +49,11 @@ export function createInMemoryDynamoStore(nowEpochSec: () => number = () => Math
   const isExpired = (record: DynamoRecord): boolean =>
     typeof record.ttl === 'number' && record.ttl <= nowEpochSec();
 
-  async function getItem<T extends DynamoRecord>(pk: string, sk: string): Promise<T | null> {
+  async function getItem(pk: string, sk: string): Promise<DynamoRecord | null> {
     const found = table.get(toKey(pk, sk));
     if (!found || isExpired(found)) return null;
 
-    return { ...found } as T;
+    return { ...found };
   }
 
   async function putItem(record: DynamoRecord, options?: { ifNotExists?: boolean }): Promise<void> {
@@ -67,14 +67,14 @@ export function createInMemoryDynamoStore(nowEpochSec: () => number = () => Math
     table.set(key, { ...record });
   }
 
-  async function queryByPk<T extends DynamoRecord>(pk: string, skPrefix = ''): Promise<T[]> {
-    const results: T[] = [];
+  async function queryByPk(pk: string, skPrefix = ''): Promise<DynamoRecord[]> {
+    const results: DynamoRecord[] = [];
 
     for (const record of table.values()) {
       if (record.pk !== pk || isExpired(record)) continue;
       if (skPrefix && !record.sk.startsWith(skPrefix)) continue;
 
-      results.push({ ...record } as T);
+      results.push({ ...record });
     }
 
     return results.sort((a, b) => a.sk.localeCompare(b.sk));

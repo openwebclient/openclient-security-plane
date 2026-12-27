@@ -9,8 +9,8 @@ export interface DeviceAuthorizationRecord {
   deviceId: string;
   clientClass: string;
   status: 'PENDING' | 'APPROVED' | 'DENIED';
-  userId?: string;
-  entitlements?: UserEntitlements;
+  userId?: string | undefined;
+  entitlements?: UserEntitlements | undefined;
   expiresAtEpochSec: number;
   intervalSec: number;
 }

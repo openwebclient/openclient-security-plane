@@ -1,65 +1,104 @@
-import type { DynamoRecord } from '../storage/dynamoClient.ts';
+import type { DynamoRecord } from '#src/storage/dynamoClient';
+import { isPlainJsonObject } from './apiGatewayParsing.ts';
 import type { AwsDynamoTransport } from './awsSdkDynamoStore.ts';
-import type { AwsKmsTransport } from './awsSdkKmsProvider.ts';
+import { createLiveAwsKmsTransport } from './awsSdkKmsTransport.ts';
+
+export { createLiveAwsKmsTransport };
 
 interface SdkClientLike {
   send(command: unknown): Promise<Record<string, unknown>>;
 }
 
 type SdkCtor = new (input?: Record<string, unknown>) => unknown;
+type SdkClientCtor = new (cfg: Record<string, unknown>) => SdkClientLike;
+type MarshallFn = (input: Record<string, unknown>, opts?: { removeUndefinedValues?: boolean }) => Record<string, unknown>;
+type UnmarshallFn = (input: Record<string, unknown>) => Record<string, unknown>;
 
-interface DynamoSdkModule {
-  DynamoDBClient: new (cfg: Record<string, unknown>) => SdkClientLike;
-  GetItemCommand: SdkCtor;
-  PutItemCommand: SdkCtor;
-  QueryCommand: SdkCtor;
-  DeleteItemCommand: SdkCtor;
+function isConstructor(val: unknown): val is SdkCtor {
+  return typeof val === 'function';
 }
 
-interface DynamoUtilModule {
-  marshall(input: Record<string, unknown>, opts?: { removeUndefinedValues?: boolean }): Record<string, unknown>;
-  unmarshall(input: Record<string, unknown>): Record<string, unknown>;
+function isClientConstructor(val: unknown): val is SdkClientCtor {
+  return typeof val === 'function';
 }
 
-interface KmsSdkModule {
-  KMSClient: new (cfg: Record<string, unknown>) => SdkClientLike;
-  SignCommand: SdkCtor;
-  VerifyCommand: SdkCtor;
-  GetPublicKeyCommand: SdkCtor;
-  EncryptCommand: SdkCtor;
-  DecryptCommand: SdkCtor;
+function readExportedCtor(mod: Record<string, unknown>, name: string): SdkCtor {
+  const val = mod[name];
+  if (!isConstructor(val)) throw new TypeError(`AWS SDK module missing constructor "${name}".`);
+
+  return val;
 }
 
-async function importRuntimeModule<T>(specifier: string): Promise<T> {
-  return (await import(specifier)) as T;
+function readExportedFn<TFn>(
+  mod: Record<string, unknown>,
+  name: string,
+  check: (v: unknown) => v is TFn,
+): TFn {
+  const val = mod[name];
+  if (!check(val)) throw new TypeError(`AWS SDK module missing function "${name}".`);
+
+  return val;
+}
+
+function toDynamoRecord(raw: Record<string, unknown>): DynamoRecord {
+  const pk = raw['pk'];
+  const sk = raw['sk'];
+  if (typeof pk !== 'string' || typeof sk !== 'string') {
+    throw new TypeError('Unmarshalled DynamoDB item is missing string pk/sk keys.');
+  }
+
+  return { ...raw, pk, sk };
+}
+
+/** Dynamically loads and validates an ES module object at runtime without unsafe type casts. */
+export async function importValidatedSdkModule(
+  specifier: string,
+  importer: (id: string) => Promise<unknown> = (id) => import(id),
+): Promise<Record<string, unknown>> {
+  const mod = await importer(specifier);
+  if (!isPlainJsonObject(mod)) {
+    throw new TypeError(`Expected module object from "${specifier}".`);
+  }
+
+  return mod;
 }
 
 /**
- * Creates a live AWS SDK v3 DynamoDB transport backed by the Node 22 Lambda runtime SDK.
+ * Creates a live AWS SDK v3 DynamoDB transport backed by the Node Lambda runtime SDK.
  */
-export async function createLiveAwsDynamoTransport(region?: string): Promise<AwsDynamoTransport> {
-  const sdk = await importRuntimeModule<DynamoSdkModule>('@aws-sdk/client-dynamodb');
-  const util = await importRuntimeModule<DynamoUtilModule>('@aws-sdk/util-dynamodb');
-  const client = new sdk.DynamoDBClient(region ? { region } : {});
+export async function createLiveAwsDynamoTransport(
+  region?: string,
+  importer?: (id: string) => Promise<unknown>,
+): Promise<AwsDynamoTransport> {
+  const sdk = await importValidatedSdkModule('@aws-sdk/client-dynamodb', importer);
+  const utilMod = await importValidatedSdkModule('@aws-sdk/util-dynamodb', importer);
+
+  const DynamoDBClient = readExportedFn(sdk, 'DynamoDBClient', isClientConstructor);
+  const GetItemCommand = readExportedCtor(sdk, 'GetItemCommand');
+  const PutItemCommand = readExportedCtor(sdk, 'PutItemCommand');
+  const QueryCommand = readExportedCtor(sdk, 'QueryCommand');
+
+  const DeleteItemCommand = readExportedCtor(sdk, 'DeleteItemCommand');
+  const marshall = readExportedFn(utilMod, 'marshall', (v): v is MarshallFn => typeof v === 'function');
+  const unmarshall = readExportedFn(utilMod, 'unmarshall', (v): v is UnmarshallFn => typeof v === 'function');
+
+  const client = new DynamoDBClient(region ? { region } : {});
 
   const transport: AwsDynamoTransport = {
     async getItem({ tableName, key, consistentRead }) {
       const res = await client.send(
-        new sdk.GetItemCommand({
-          TableName: tableName,
-          Key: util.marshall(key),
-          ConsistentRead: consistentRead,
-        }),
+        new GetItemCommand({ TableName: tableName, Key: marshall(key), ConsistentRead: consistentRead }),
       );
+      const item = res['Item'];
 
-      return res.Item ? (util.unmarshall(res.Item as Record<string, unknown>) as DynamoRecord) : null;
+      return isPlainJsonObject(item) ? toDynamoRecord(unmarshall(item)) : null;
     },
 
     async putItem({ tableName, item, conditionExpression }) {
       await client.send(
-        new sdk.PutItemCommand({
+        new PutItemCommand({
           TableName: tableName,
-          Item: util.marshall(item, { removeUndefinedValues: true }),
+          Item: marshall(item, { removeUndefinedValues: true }),
           ConditionExpression: conditionExpression,
         }),
       );
@@ -69,79 +108,20 @@ export async function createLiveAwsDynamoTransport(region?: string): Promise<Aws
       const keyCondition = skPrefix ? 'pk = :pk AND begins_with(sk, :sk)' : 'pk = :pk';
       const values = skPrefix ? { ':pk': pk, ':sk': skPrefix } : { ':pk': pk };
       const res = await client.send(
-        new sdk.QueryCommand({
+        new QueryCommand({
           TableName: tableName,
           KeyConditionExpression: keyCondition,
-          ExpressionAttributeValues: util.marshall(values),
+          ExpressionAttributeValues: marshall(values),
         }),
       );
 
-      const items = (res.Items as Array<Record<string, unknown>> | undefined) ?? [];
+      const rawItems = Array.isArray(res['Items']) ? res['Items'] : [];
 
-      return items.map((entry) => util.unmarshall(entry) as DynamoRecord);
+      return rawItems.filter(isPlainJsonObject).map((entry) => toDynamoRecord(unmarshall(entry)));
     },
 
     async deleteItem({ tableName, key }) {
-      await client.send(new sdk.DeleteItemCommand({ TableName: tableName, Key: util.marshall(key) }));
-    },
-  };
-
-  return Object.freeze(transport);
-}
-
-/**
- * Creates a live AWS SDK v3 KMS transport backed by the Node 22 Lambda runtime SDK.
- */
-export async function createLiveAwsKmsTransport(region?: string): Promise<AwsKmsTransport> {
-  const sdk = await importRuntimeModule<KmsSdkModule>('@aws-sdk/client-kms');
-  const client = new sdk.KMSClient(region ? { region } : {});
-
-  const transport: AwsKmsTransport = {
-    async sign({ keyId, message, signingAlgorithm }) {
-      const res = await client.send(
-        new sdk.SignCommand({
-          KeyId: keyId,
-          Message: message,
-          MessageType: 'RAW',
-          SigningAlgorithm: signingAlgorithm,
-        }),
-      );
-
-      return Buffer.from(res.Signature as Uint8Array);
-    },
-
-    async verify({ keyId, message, signature, signingAlgorithm }) {
-      const res = await client.send(
-        new sdk.VerifyCommand({
-          KeyId: keyId,
-          Message: message,
-          MessageType: 'RAW',
-          Signature: signature,
-          SigningAlgorithm: signingAlgorithm,
-        }),
-      );
-
-      return Boolean(res.SignatureValid);
-    },
-
-    async getPublicKey({ keyId }) {
-      const res = await client.send(new sdk.GetPublicKeyCommand({ KeyId: keyId }));
-
-      return Buffer.from(res.PublicKey as Uint8Array);
-    },
-
-    async encrypt({ keyId, plaintext }) {
-      const res = await client.send(new sdk.EncryptCommand({ KeyId: keyId, Plaintext: plaintext }));
-
-      return Buffer.from(res.CiphertextBlob as Uint8Array);
-    },
-
-    async decrypt({ keyId, ciphertextBlob }) {
-      const res = await client.send(
-        new sdk.DecryptCommand({ KeyId: keyId, CiphertextBlob: ciphertextBlob }),
-      );
-
-      return Buffer.from(res.Plaintext as Uint8Array);
+      await client.send(new DeleteItemCommand({ TableName: tableName, Key: marshall(key) }));
     },
   };
 
