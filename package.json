@@ -4,13 +4,15 @@
   "private": true,
   "description": "Zero-trust AWS Serverless IAM, RFC 8628 device activation, OAuth 2.1 replay-protected token rotation, DynamoDB concurrency lease, KMS edge signing, and proactive TTL/SNS OAuth refresh service.",
   "type": "module",
+  "packageManager": "npm@11.4.2",
   "main": "./dist/src/index.js",
   "types": "./dist/src/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/src/index.d.ts",
       "import": "./dist/src/index.js"
-    }
+    },
+    "./package.json": "./package.json"
   },
   "imports": {
     "#src/*": "./src/*.ts",
@@ -21,10 +23,30 @@
   "engines": {
     "node": ">=22.18.0"
   },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": ">=22.18.0",
+      "onFail": "error"
+    },
+    "packageManager": {
+      "name": "npm",
+      "version": ">=10.0.0",
+      "onFail": "warn"
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/openwebclient/openclient-security-plane.git"
+  },
+  "homepage": "https://github.com/openwebclient/openclient-security-plane#readme",
+  "bugs": {
+    "url": "https://github.com/openwebclient/openclient-security-plane/issues"
+  },
   "scripts": {
     "typecheck": "tsc -p tsconfig.test.json --noEmit",
     "lint": "npx build-once-gov lint --no-frameworks --root .",
-    "rfc:score": "npx build-once-gov rfc-score --root . --ref v2.49 --base origin/main --format markdown",
+    "rfc:score": "npx build-once-gov rfc-score --root . --ref v2.55 --base origin/main --format markdown",
     "build": "tsc && node -e \"require('node:fs').writeFileSync('dist/package.json', JSON.stringify({ type: 'module', imports: { '#src/*': './src/*.js', '#infra/*': './infra/*.js' } }) + '\\n')\"",
     "quality:check": "npx build-once-gov check-quality --root .",
     "dev:server": "npm run build && node scripts/run-local-server.ts",
