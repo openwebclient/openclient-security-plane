@@ -1,8 +1,8 @@
-name: Deploy Security Plane to AWS (Keyless OIDC)
+name: Deploy AWS
 
 on:
   workflow_run:
-    workflows: ['PR & Main Merge Gate (@build-once-spa/governance)']
+    workflows: ['PR Gate']
     types: [completed]
     branches: [main]
   workflow_dispatch:
@@ -29,7 +29,7 @@ jobs:
       - run: npm ci && npm run typecheck
 
   lint:
-    name: RFC Lint & Quality Check
+    name: Lint & Quality
     runs-on: ubuntu-latest
     if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     steps:
@@ -41,9 +41,9 @@ jobs:
       - run: npm ci && npm run lint && npm run quality:check
 
   build:
-    name: Build Compiled Artifacts
-    needs: [typecheck, lint]
+    name: Build
     runs-on: ubuntu-latest
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -57,8 +57,8 @@ jobs:
           path: dist/
 
   test:
-    name: Unit, CDK IAM & Wire Tests
-    needs: [build]
+    name: Test
+    needs: [build, lint, typecheck]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -74,7 +74,7 @@ jobs:
       - run: npm test
 
   deploy-aws:
-    name: Deploy OpenClientSecurityPlane-dev via Keyless OIDC
+    name: Deploy AWS
     needs: [test]
     runs-on: ubuntu-latest
     if: ${{ vars.AWS_OIDC_DEPLOY_ROLE_ARN != '' }}
@@ -107,7 +107,7 @@ jobs:
           echo "api-url=${API_URL}" >> "${GITHUB_OUTPUT}"
 
   post-deploy-verify:
-    name: Verify Live /healthz and JWKS CORS
+    name: Verify Live
     needs: [deploy-aws]
     runs-on: ubuntu-latest
     steps:

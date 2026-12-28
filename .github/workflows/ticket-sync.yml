@@ -1,4 +1,4 @@
-name: Ticket Sync & Parent Epic Rollup
+name: Tickets
 
 on:
   issues:

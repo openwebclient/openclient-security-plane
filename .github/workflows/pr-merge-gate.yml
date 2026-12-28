@@ -1,4 +1,4 @@
-name: PR & Main Merge Gate (@build-once-spa/governance)
+name: PR Gate
 
 on:
   pull_request:
