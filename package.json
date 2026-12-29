@@ -59,8 +59,8 @@
     "verify:ci": "npm run lint && npm run build && npm run typecheck && npm run test:coverage:gate"
   },
   "devDependencies": {
-    "@build-once-spa/deploy-cli": "^0.5.14",
-    "@build-once-spa/governance": "^0.33.0",
+    "@build-once-spa/deploy-cli": "^0.6.11",
+    "@build-once-spa/governance": "^0.34.0",
     "@types/node": "^22.10.2",
     "aws-cdk-lib": "^2.279.0",
     "constructs": "^10.8.1",
