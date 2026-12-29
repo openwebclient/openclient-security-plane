@@ -1,9 +1,18 @@
-import { defineGovernanceConfig } from '@build-once-spa/governance';
+import { defineGovernanceConfig } from '@build-once-spa/governance/config';
 
 export default defineGovernanceConfig({
   presets: ['rfc-001', 'backend-service'],
   lint: {
     forbiddenImports: ['react', 'vue'],
+    structure: {
+      granularImports: {
+        mode: 'error',
+        scope: 'all',
+        allowNamespaceFor: ['aws-cdk-lib', 'aws-cdk-lib/*'],
+        checkNoWildcardReexport: true,
+        checkNoLocalWildcardReexport: true,
+      },
+    },
   },
   coverage: {
     minLines: 80,
