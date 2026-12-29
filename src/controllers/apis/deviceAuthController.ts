@@ -1,5 +1,5 @@
 import { createFailedResponse, createSuccessfulResponse } from '#src/constants/envelopes';
-import type { RequestWithDependencies } from '#src/middleware/pipeline';
+import type { RequestWithDependencies } from '#src/middleware/types';
 import type { UserEntitlements } from '#src/types/domain';
 import type { HttpResponse } from '#src/types/event';
 

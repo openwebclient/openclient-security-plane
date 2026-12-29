@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import type { Middleware } from './pipeline.ts';
+import type { Middleware } from './types.ts';
 
 function readCorrelationHeader(headers: Readonly<Record<string, string | undefined>>): string | null {
   for (const [k, v] of Object.entries(headers)) {
