@@ -12,12 +12,17 @@
       "types": "./dist/src/index.d.ts",
       "import": "./dist/src/index.js"
     },
+    "./contracts": {
+      "types": "./dist/contracts/index.d.ts",
+      "import": "./dist/contracts/index.js"
+    },
     "./package.json": "./package.json"
   },
   "imports": {
     "#src/*": "./src/*.ts",
     "#infra/*": "./infra/*.ts",
-    "#scripts/*": "./scripts/*.ts"
+    "#scripts/*": "./scripts/*.ts",
+    "#contracts/*": "./contracts/*.ts"
   },
   "sideEffects": false,
   "engines": {
@@ -47,14 +52,14 @@
     "typecheck": "tsc -p tsconfig.test.json --noEmit",
     "lint": "npx build-once-gov lint --no-frameworks --root .",
     "rfc:score": "npx build-once-gov rfc-score --root . --ref v2.55 --base origin/main --format markdown",
-    "build": "tsc && node -e \"require('node:fs').writeFileSync('dist/package.json', JSON.stringify({ type: 'module', imports: { '#src/*': './src/*.js', '#infra/*': './infra/*.js' } }) + '\\n')\"",
+    "build": "tsc && node -e \"require('node:fs').writeFileSync('dist/package.json', JSON.stringify({ type: 'module', imports: { '#src/*': './src/*.js', '#infra/*': './infra/*.js', '#contracts/*': './contracts/*.js' } }) + '\\n')\"",
     "quality:check": "npx build-once-gov check-quality --root .",
     "dev:server": "npm run build && node scripts/run-local-server.ts",
-    "test:unit": "node --test --test-reporter=spec 'src/**/__tests__/*.test.ts' 'infra/**/__tests__/*.test.ts' 'scripts/__tests__/*.test.ts'",
+    "test:unit": "node --test --test-reporter=spec 'src/**/__tests__/*.test.ts' 'infra/**/__tests__/*.test.ts' 'scripts/__tests__/*.test.ts' 'contracts/**/__tests__/*.test.ts'",
     "test:cdk": "node --test --test-reporter=spec infra/bin/__tests__/app.test.ts tests/cdkIamAssertions.test.ts tests/openApiContractIntegration.test.ts",
     "test:wire": "node --test --test-reporter=spec tests/wireProtocolIntegration.test.ts",
     "test:coverage": "node --test --experimental-test-coverage '--test-coverage-include=src/**' '--test-coverage-include=infra/**' '--test-coverage-include=scripts/**' '--test-coverage-exclude=**/__tests__/**' '--test-coverage-exclude=**/__fixtures__/**' 'src/**/__tests__/*.test.ts' 'infra/**/__tests__/*.test.ts' 'scripts/**/__tests__/*.test.ts' tests/*.test.ts",
-    "test:coverage:gate": "npx build-once-spa coverage-gate --root . --min-lines 80 --min-branches 75 --min-funcs 80 --include 'src/**,infra/**,scripts/**' --tests 'src/*/__tests__/*.test.ts,src/*/*/__tests__/*.test.ts,infra/__tests__/*.test.ts,scripts/__tests__/*.test.ts,tests/wireProtocolIntegration.test.ts'",
+    "test:coverage:gate": "npx build-once-spa coverage-gate --root . --min-lines 80 --min-branches 75 --min-funcs 80 --include 'src/**,infra/**,scripts/**,contracts/**' --tests 'src/*/__tests__/*.test.ts,src/*/*/__tests__/*.test.ts,infra/__tests__/*.test.ts,scripts/__tests__/*.test.ts,contracts/__tests__/*.test.ts,contracts/*/__tests__/*.test.ts,tests/wireProtocolIntegration.test.ts'",
     "test": "npm run test:unit && npm run test:cdk && npm run test:wire",
     "verify:ci": "npm run lint && npm run build && npm run typecheck && npm run test:coverage:gate"
   },
