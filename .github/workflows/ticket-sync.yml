@@ -19,6 +19,7 @@ permissions:
 
 jobs:
   rollup:
+    name: Rollup
     if: github.event_name == 'issues' || github.event_name == 'workflow_dispatch'
     uses: build-once-spa/Build-Once-SPA-Platform/.github/workflows/reusable-ticket-sync.yml@main
     with:
@@ -31,6 +32,7 @@ jobs:
       SYNC_TOKEN: ${{ secrets.SYNC_TOKEN }}
 
   pr-delivery:
+    name: PR Delivery
     if: github.event_name == 'pull_request' && (github.event.action != 'closed' || github.event.pull_request.merged == true)
     uses: build-once-spa/Build-Once-SPA-Platform/.github/workflows/reusable-ticket-sync.yml@main
     with:
