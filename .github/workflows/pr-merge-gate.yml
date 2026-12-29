@@ -25,6 +25,6 @@ jobs:
       lint-command: npm run lint
       build-command: npm run build
       test-command: npm run test:coverage:gate
-      extra-command: 'npx --yes @build-once-spa/governance@0.21.1 context check --root .'
+      extra-command: 'npx --yes @build-once-spa/governance@0.34.0 context check --root .'
       run-pr-gate: false
-      gov-cli: npx --yes @build-once-spa/governance@0.21.1
+      gov-cli: npx --yes @build-once-spa/governance@0.34.0

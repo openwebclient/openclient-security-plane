@@ -21,4 +21,4 @@ jobs:
     with:
       config-path: build-once-spa.config.ts
       rfc-ref: v2.55
-      gov-cli: npx --yes @build-once-spa/governance@0.21.1
+      gov-cli: npx --yes @build-once-spa/governance@0.34.0

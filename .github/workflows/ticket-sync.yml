@@ -24,7 +24,7 @@ jobs:
     with:
       mode: parent-rollup
       issue-number: ${{ inputs.issue_number || github.event.issue.number }}
-      gov-cli: npx --yes @build-once-spa/governance@0.21.1
+      gov-cli: npx --yes @build-once-spa/governance@0.34.0
     secrets:
       GOV_APP_ID: ${{ secrets.GOV_APP_ID }}
       GOV_APP_PRIVATE_KEY: ${{ secrets.GOV_APP_PRIVATE_KEY }}
@@ -38,7 +38,7 @@ jobs:
       delivery-event: ${{ github.event.action == 'closed' && 'pr-merged' || 'pr-opened' }}
       source-text: ${{ format('{0} {1}', github.event.pull_request.title, github.event.pull_request.body) }}
       commit-sha: ${{ github.event.pull_request.merge_commit_sha || github.event.pull_request.head.sha }}
-      gov-cli: npx --yes @build-once-spa/governance@0.21.1
+      gov-cli: npx --yes @build-once-spa/governance@0.34.0
     secrets:
       GOV_APP_ID: ${{ secrets.GOV_APP_ID }}
       GOV_APP_PRIVATE_KEY: ${{ secrets.GOV_APP_PRIVATE_KEY }}
