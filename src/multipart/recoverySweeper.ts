@@ -3,10 +3,12 @@ import { toDocumentPk } from './chunking.ts';
 import { parseMultipartHeader, parseMultipartLease } from './recordParsers.ts';
 import {
   MULTIPART_SCHEMA_VERSION,
-  type RecoveryDocumentAudit,
-  type RecoverySweepOptions,
-  type RecoverySweepReport,
 } from './types.ts';
+import type {
+  RecoveryDocumentAudit,
+  RecoverySweepOptions,
+  RecoverySweepReport,
+} from './recoveryTypes.ts';
 
 function extractUploadIdFromChunkSk(sk: string): string | null {
   if (!sk.startsWith('CHUNK#')) return null;

@@ -7,9 +7,9 @@ export {
   toDocumentPk,
   validatePersistInput,
 } from './chunking.ts';
+export { type AcquireLeaseInput } from './leaseManager.ts';
 export {
   MultipartDocumentWriter,
-  type AcquireLeaseInput,
   type MultipartDocumentWriterOptions,
 } from './multipartWriter.ts';
 export {
@@ -19,6 +19,11 @@ export {
   type ParsedMultipartChunk,
 } from './recordParsers.ts';
 export { sweepMultipartOrphans } from './recoverySweeper.ts';
+export type {
+  RecoveryDocumentAudit,
+  RecoverySweepOptions,
+  RecoverySweepReport,
+} from './recoveryTypes.ts';
 export {
   executeWithBackoff,
   isNonRetryableMultipartError,
@@ -36,7 +41,4 @@ export {
   type MultipartMetrics,
   type PersistMultipartInput,
   type PersistMultipartResult,
-  type RecoveryDocumentAudit,
-  type RecoverySweepOptions,
-  type RecoverySweepReport,
 } from './types.ts';
