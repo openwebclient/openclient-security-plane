@@ -114,28 +114,19 @@ export async function routeExtendedOttRequest(
 
   const dlMatch = /^\/offline\/v1\/downloads\/([^/]+)\/entitlement$/.exec(req.path);
   if (method === 'POST' && dlMatch?.[1]) {
-    const itemId = decodeURIComponent(dlMatch[1]);
-    const item = await service.getCatalogItem(itemId);
+    const item = await service.getCatalogItem(decodeURIComponent(dlMatch[1]));
     if (!item) return buildOttJsonResponse(404, { error: 'item_not_found' });
 
-    const effectiveSession: OttVerifiedSession = session ?? {
-      accountId,
-      deviceId: String(req.headers['x-device-id'] || 'dev-default'),
-      deviceClass: String(req.headers['x-device-class'] || 'web'),
-      entitlements: { isPremium: true, maxConcurrentStreams: 4, maxMaturityRating: 'TV-MA', countryCode: 'US' },
-    };
-    const countryOverride = req.headers['x-geo-country']?.trim().toUpperCase();
-    const entitlements = countryOverride
-      ? { ...effectiveSession.entitlements, countryCode: countryOverride }
-      : effectiveSession.entitlements;
+    const country = req.headers['x-geo-country']?.trim().toUpperCase();
+    const baseEnt = session?.entitlements ?? { isPremium: true, maxConcurrentStreams: 4, maxMaturityRating: 'TV-MA', countryCode: 'US' };
 
     try {
       const grant = await service.entitlements.issueOfflineEntitlement({
         accountId,
         profileId,
-        deviceId: String(req.headers['x-device-id'] || effectiveSession.deviceId),
-        deviceClass: String(req.headers['x-device-class'] || effectiveSession.deviceClass),
-        entitlements,
+        deviceId: String(req.headers['x-device-id'] || session?.deviceId || 'dev-default'),
+        deviceClass: String(req.headers['x-device-class'] || session?.deviceClass || 'web'),
+        entitlements: country ? { ...baseEnt, countryCode: country } : baseEnt,
         item,
       });
 
