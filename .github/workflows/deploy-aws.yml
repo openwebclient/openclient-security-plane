@@ -74,7 +74,7 @@ jobs:
       - run: npm test
 
   deploy-aws:
-    name: Deploy AWS
+    name: CDK Deploy
     needs: [test]
     runs-on: ubuntu-latest
     if: ${{ vars.AWS_OIDC_DEPLOY_ROLE_ARN != '' }}
