@@ -1,4 +1,6 @@
+import { SecurityDomainError } from '#src/errors/index';
 import type { DynamoDocumentStore } from '#src/storage/dynamoClient';
+import { withConcurrentStreamsLimiting } from './concurrentStreamsInterceptor.ts';
 import {
   buildOttJsonResponse,
   routeOttAuthRequest,
@@ -26,12 +28,14 @@ export function createOttEdgeRouter(
     const authResp = await routeOttAuthRequest(method, req.path, body, service);
     if (authResp) return authResp;
 
-    const accountId = await service.verifyBearer(req.headers['authorization']);
-    if (!accountId) {
+    const session = await service.verifySession(req.headers['authorization']);
+    if (!session) {
       return buildOttJsonResponse(401, { error: 'unauthorized' });
     }
 
+    const accountId = session.accountId;
     const profileId = String(req.headers['x-profile-id'] || 'prof-main');
+    const deviceId = String(req.headers['x-device-id'] || session.deviceId || 'dev-default');
 
     const coreResp = await routeOttProfileAndCatalog(req, accountId, profileId, service);
     if (coreResp) return coreResp;
@@ -65,33 +69,62 @@ export function createOttEdgeRouter(
       const item = await service.getCatalogItem(decodeURIComponent(playMatch[1]));
       if (!item) return buildOttJsonResponse(404, { error: 'item_not_found' });
 
-      return buildOttJsonResponse(200, {
-        url: item.streamUrl,
-        format: item.format,
-        token: `ott-play-${item.id}`,
-        audio_tracks: item.audioTracks,
-        subtitle_tracks: item.subtitleTracks,
-        skip_segments: item.skipSegments,
-        max_concurrent_streams: 4,
-        active_streams: 1,
-      });
+      return withConcurrentStreamsLimiting(req, session, profileId, item, service.entitlements, async ({ grant }) =>
+        buildOttJsonResponse(200, {
+          url: item.streamUrl,
+          format: item.format,
+          token: grant.playbackToken,
+          lease_id: grant.leaseId,
+          expires_at: grant.expiresAtEpochSec,
+          audio_tracks: item.audioTracks,
+          subtitle_tracks: item.subtitleTracks,
+          skip_segments: item.skipSegments,
+          max_concurrent_streams: grant.maxConcurrentStreams,
+          active_streams: grant.activeStreams,
+        }),
+      );
     }
 
     const hbMatch = /^\/playback\/v2\/([^/]+)\/heartbeat$/.exec(req.path);
     if (method === 'POST' && hbMatch?.[1]) {
       const itemId = decodeURIComponent(hbMatch[1]);
-      await service.recordPlayhead(accountId, profileId, itemId, Number(body['playhead'] || 0), String(body['state'] || 'playing'));
+      const leaseId = typeof body['lease_id'] === 'string' && body['lease_id'] ? body['lease_id'] : undefined;
+      try {
+        const hb = await service.entitlements.heartbeatSession(accountId, itemId, deviceId, leaseId);
+        await service.recordPlayhead(accountId, profileId, itemId, Number(body['playhead'] || 0), String(body['state'] || 'playing'));
 
-      return buildOttJsonResponse(200, { ok: true, itemId });
+        return buildOttJsonResponse(200, {
+          ok: true,
+          itemId,
+          lease_id: hb.leaseId,
+          expires_at: hb.expiresAtEpochSec,
+          active_streams: hb.activeStreams,
+        });
+      } catch (err) {
+        if (err instanceof SecurityDomainError) {
+          return buildOttJsonResponse(err.statusCode, { error: err.errorCode, code: err.errorCode, message: err.message });
+        }
+        throw err;
+      }
     }
 
     const stopMatch = /^\/playback\/v2\/([^/]+)\/session$/.exec(req.path);
     if (method === 'DELETE' && stopMatch?.[1]) {
-      return buildOttJsonResponse(200, { released: true, itemId: decodeURIComponent(stopMatch[1]) });
+      const itemId = decodeURIComponent(stopMatch[1]);
+      const leaseId = typeof body['lease_id'] === 'string' && body['lease_id']
+        ? body['lease_id']
+        : req.query?.['lease_id'];
+      const released = await service.entitlements.releaseSession(accountId, itemId, deviceId, leaseId);
+
+      return buildOttJsonResponse(200, {
+        released: released.released,
+        itemId: released.itemId,
+        active_streams: released.activeStreams,
+      });
     }
 
     if (store) {
-      const extended = await routeExtendedOttRequest(req, accountId, profileId, service, store);
+      const extended = await routeExtendedOttRequest(req, accountId, profileId, service, store, session);
       if (extended) return extended;
     }
 

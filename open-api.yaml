@@ -88,7 +88,7 @@ paths:
         '401':
           description: Invalid or expired access JWT
         '403':
-          description: Business restriction (BEX-PREMIUM-REQUIRED, BEX-MATURED-CONTENT, BEX-GEO-LOCATION)
+          description: Business restriction (BEX-PREMIUM-REQUIRED, BEX-MATURED-CONTENT, BEX-GEO-LOCATION, BEX-DEVICE-NOT-ENTITLED)
         '429':
           description: Concurrent stream limit reached (BEX-STREAM-LIMIT-REACHED)
   /v1/playback/heartbeat:

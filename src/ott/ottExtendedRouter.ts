@@ -1,4 +1,4 @@
-import crypto from 'node:crypto';
+import { BusinessRestrictionError } from '#src/errors/index';
 import type { DynamoDocumentStore } from '#src/storage/dynamoClient';
 import { DEFAULT_OTT_LIVE_CHANNELS } from './ottCatalogFixtures.ts';
 import { buildOttJsonResponse, type OttEdgeRequest, type OttEdgeResponse } from './ottCoreRoutes.ts';
@@ -14,7 +14,7 @@ import {
   searchCatalogItems,
   setItemRating,
 } from './ottDiscoveryAndLists.ts';
-import type { OttEdgeService } from './ottEdgeService.ts';
+import type { OttEdgeService, OttVerifiedSession } from './ottEdgeService.ts';
 
 /** Handles extended OTT discovery, series/episodes, ratings, custom lists, live EPG, and offline entitlements. */
 export async function routeExtendedOttRequest(
@@ -23,6 +23,7 @@ export async function routeExtendedOttRequest(
   profileId: string,
   service: OttEdgeService,
   store: DynamoDocumentStore,
+  session?: OttVerifiedSession,
 ): Promise<OttEdgeResponse | null> {
   const method = req.method.toUpperCase();
   const body = req.body ?? {};
@@ -117,12 +118,34 @@ export async function routeExtendedOttRequest(
     const item = await service.getCatalogItem(itemId);
     if (!item) return buildOttJsonResponse(404, { error: 'item_not_found' });
 
-    return buildOttJsonResponse(200, {
-      itemId,
-      licenseToken: `dl-${crypto.randomBytes(10).toString('hex')}`,
-      streamUrl: item.streamUrl,
-      expiresInSec: 172_800,
-    });
+    const effectiveSession: OttVerifiedSession = session ?? {
+      accountId,
+      deviceId: String(req.headers['x-device-id'] || 'dev-default'),
+      deviceClass: String(req.headers['x-device-class'] || 'web'),
+      entitlements: { isPremium: true, maxConcurrentStreams: 4, maxMaturityRating: 'TV-MA', countryCode: 'US' },
+    };
+    const countryOverride = req.headers['x-geo-country']?.trim().toUpperCase();
+    const entitlements = countryOverride
+      ? { ...effectiveSession.entitlements, countryCode: countryOverride }
+      : effectiveSession.entitlements;
+
+    try {
+      const grant = await service.entitlements.issueOfflineEntitlement({
+        accountId,
+        profileId,
+        deviceId: String(req.headers['x-device-id'] || effectiveSession.deviceId),
+        deviceClass: String(req.headers['x-device-class'] || effectiveSession.deviceClass),
+        entitlements,
+        item,
+      });
+
+      return buildOttJsonResponse(200, { ...grant });
+    } catch (err) {
+      if (err instanceof BusinessRestrictionError) {
+        return buildOttJsonResponse(err.statusCode, { error: err.errorCode, code: err.errorCode, message: err.message });
+      }
+      throw err;
+    }
   }
 
   return null;

@@ -189,27 +189,37 @@ paths:
           description: EPG schedule
   /offline/v1/downloads/{itemId}/entitlement:
     post:
-      summary: Issue a time-bounded offline download entitlement token
+      summary: Enforce BEX-* entitlement gates and issue a KMS-signed offline download entitlement JWT
       responses:
         '200':
-          description: Download entitlement issued
-  /playback/v2/{itemId}/play:
-    get:
-      summary: Resolve stream manifest URL, tracks, and skip markers for playback
-      responses:
-        '200':
-          description: Playback info payload
+          description: KMS-signed download entitlement issued
+        '403':
+          description: Business restriction (BEX-PREMIUM-REQUIRED, BEX-MATURED-CONTENT, BEX-GEO-LOCATION, BEX-DEVICE-NOT-ENTITLED)
         '404':
           description: Item not found
-  /playback/v2/{itemId}/heartbeat:
-    post:
-      summary: Record live playback position in DynamoDB OTT_USER playhead partition
+  /playback/v2/{itemId}/play:
+    get:
+      summary: Enforce BEX-* entitlements, acquire concurrent-stream lease, and issue short-TTL KMS-signed playback JWT
       responses:
         '200':
-          description: Playhead persisted
+          description: Playback info payload with KMS-signed playback JWT and lease metadata
+        '403':
+          description: Business restriction (BEX-PREMIUM-REQUIRED, BEX-MATURED-CONTENT, BEX-GEO-LOCATION, BEX-DEVICE-NOT-ENTITLED)
+        '404':
+          description: Item not found
+        '429':
+          description: Concurrent stream limit reached (BEX-STREAM-LIMIT-REACHED)
+  /playback/v2/{itemId}/heartbeat:
+    post:
+      summary: Extend active stream lease TTL and record live playback position in DynamoDB OTT_USER partition
+      responses:
+        '200':
+          description: Playhead and lease TTL persisted
+        '404':
+          description: Explicit lease_id not found or expired (LEASE_NOT_FOUND)
   /playback/v2/{itemId}/session:
     delete:
-      summary: Release playback session cleanly on stop
+      summary: Release playback session and concurrent-stream lease cleanly on stop
       responses:
         '200':
           description: Session released

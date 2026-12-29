@@ -12,6 +12,10 @@ export interface OttCatalogItem {
   readonly audioTracks: readonly string[];
   readonly subtitleTracks: readonly string[];
   readonly skipSegments: ReadonlyArray<{ readonly label: string; readonly startSec: number; readonly endSec: number }>;
+  readonly requiresPremium?: boolean;
+  readonly maturityRating?: 'G' | 'PG' | 'PG-13' | 'TV-MA';
+  readonly allowedCountries?: readonly string[];
+  readonly allowedDeviceClasses?: readonly string[];
 }
 
 /** Live TV channel fixture served by `/content/v2/live/channels`. */

@@ -18,6 +18,8 @@ export interface PlaybackAuthorizeInput {
   requiresPremium?: boolean;
   maturityRating?: 'G' | 'PG' | 'PG-13' | 'TV-MA';
   allowedCountries?: ReadonlyArray<string>;
+  deviceClass?: string;
+  allowedDeviceClasses?: ReadonlyArray<string>;
 }
 
 /**
@@ -112,6 +114,14 @@ export function evaluatePlaybackPolicyGates(
 
   if (input.allowedCountries && input.allowedCountries.length > 0 && !input.allowedCountries.includes(entitlements.countryCode)) {
     return { code: BEX_CODES.GEO_LOCATION, message: 'Title is unavailable in this territory.' };
+  }
+
+  if (
+    input.allowedDeviceClasses &&
+    input.allowedDeviceClasses.length > 0 &&
+    !input.allowedDeviceClasses.includes(input.deviceClass ?? 'web')
+  ) {
+    return { code: BEX_CODES.DEVICE_NOT_ENTITLED, message: 'Device class is not entitled for this title.' };
   }
 
   return null;

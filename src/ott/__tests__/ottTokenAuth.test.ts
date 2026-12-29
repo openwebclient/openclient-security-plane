@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 import { createLocalKmsCryptoProvider } from '#src/crypto/kmsSigner';
 import { createInMemoryDynamoStore } from '#src/storage/dynamoClient';
 import { mockSecurityPlaneConfig } from '#src/__fixtures__/index';
-import { issueOttAccessTokens, verifyOttBearerToken } from '../ottTokenAuth.ts';
+import { issueOttAccessTokens, verifyOttBearerSession, verifyOttBearerToken } from '../ottTokenAuth.ts';
 
 describe('ottTokenAuth', () => {
   it('should issue and rotate OTT access tokens and verify Bearer claims', async () => {
@@ -15,6 +15,8 @@ describe('ottTokenAuth', () => {
     const issued = await issueOttAccessTokens(cfg, store, crypto, now, {
       grant_type: 'password',
       username: 'viewer@example.com',
+      device_id: 'tv-living-room',
+      device_class: 'tv',
     });
     const accessToken = String(issued['access_token']);
     const refreshToken = String(issued['refresh_token']);
@@ -23,11 +25,23 @@ describe('ottTokenAuth', () => {
     assert.ok(accountId && accountId.startsWith('acct-'));
     assert.equal(await verifyOttBearerToken(cfg, crypto, now, ''), null);
 
-    const rotated = await issueOttAccessTokens(cfg, store, crypto, now, {
-      grant_type: 'refresh_token',
-      refresh_token: refreshToken,
-    });
-    assert.equal(rotated['account_id'], accountId);
+    const session = await verifyOttBearerSession(cfg, crypto, now, `Bearer ${accessToken}`);
+    assert.equal(session?.deviceId, 'tv-living-room');
+    assert.equal(session?.deviceClass, 'tv');
+
+    const inFlight = new Map<string, Promise<Record<string, unknown>>>();
+    const [r1, r2] = await Promise.all([
+      issueOttAccessTokens(cfg, store, crypto, now, { grant_type: 'refresh_token', refresh_token: refreshToken }, inFlight),
+      issueOttAccessTokens(cfg, store, crypto, now, { grant_type: 'refresh_token', refresh_token: refreshToken }, inFlight),
+    ]);
+    assert.equal(r1['account_id'], accountId);
+    assert.equal(r1['refresh_token'], r2['refresh_token']);
+    assert.equal(r1['access_token'], r2['access_token']);
+
+    await assert.rejects(
+      () => issueOttAccessTokens(cfg, store, crypto, now, { grant_type: 'refresh_token', refresh_token: refreshToken }, inFlight),
+      /UNKNOWN_REFRESH_TOKEN/,
+    );
 
     await assert.rejects(
       () => issueOttAccessTokens(cfg, store, crypto, now, { grant_type: 'refresh_token', refresh_token: 'bad' }),

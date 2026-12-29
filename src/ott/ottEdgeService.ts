@@ -9,9 +9,15 @@ import {
   normalizeOttProfileInput,
   type OttProfileRecord,
 } from './ottEdgeHelpers.ts';
-import { issueOttAccessTokens, verifyOttBearerToken } from './ottTokenAuth.ts';
+import {
+  issueOttAccessTokens,
+  verifyOttBearerSession,
+  verifyOttBearerToken,
+  type OttVerifiedSession,
+} from './ottTokenAuth.ts';
+import { OttSessionEntitlementService } from './ottSessionEntitlementService.ts';
 
-export type { OttProfileRecord };
+export type { OttProfileRecord, OttVerifiedSession };
 
 /**
  * Thin DynamoDB-backed Streaming OTT service operating strictly inside
@@ -22,6 +28,8 @@ export class OttEdgeService {
   private readonly store: DynamoDocumentStore;
   private readonly cryptoProvider: KmsCryptoProvider;
   private readonly nowEpochSec: () => number;
+  private readonly inFlightRefreshes = new Map<string, Promise<Record<string, unknown>>>();
+  readonly entitlements: OttSessionEntitlementService;
 
   constructor(
     config: SecurityPlaneConfig,
@@ -33,14 +41,19 @@ export class OttEdgeService {
     this.store = store;
     this.cryptoProvider = cryptoProvider;
     this.nowEpochSec = nowEpochSec;
+    this.entitlements = new OttSessionEntitlementService(config, store, cryptoProvider, nowEpochSec);
   }
 
   async issueTokens(body: Record<string, unknown>): Promise<Record<string, unknown>> {
-    return issueOttAccessTokens(this.config, this.store, this.cryptoProvider, this.nowEpochSec, body);
+    return issueOttAccessTokens(this.config, this.store, this.cryptoProvider, this.nowEpochSec, body, this.inFlightRefreshes);
   }
 
   async verifyBearer(authHeader: string | undefined): Promise<string | null> {
     return verifyOttBearerToken(this.config, this.cryptoProvider, this.nowEpochSec, authHeader);
+  }
+
+  async verifySession(authHeader: string | undefined): Promise<OttVerifiedSession | null> {
+    return verifyOttBearerSession(this.config, this.cryptoProvider, this.nowEpochSec, authHeader);
   }
 
   async listProfiles(accountId: string): Promise<OttProfileRecord[]> {

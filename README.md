@@ -130,6 +130,13 @@ This repository publishes **two authoritative OpenAPI 3.1 YAML contracts** cover
 
 > **Full 41-Route Endpoint Tables & Client Error Recovery:** See [41-Route API Endpoints & Client Recovery Semantics](./docs/reference/api-endpoints-and-error-semantics.md) for the complete grouped route tables (`open-api.yaml` + `ott-open-api.yaml`) and RFC-003 §2.6 `401`/`403`/`409`/`429` client handling rules.
 
+### Session & Entitlement Service (`OttSessionEntitlementService`)
+
+- **Entitlement Policy Engine (`BEX-*`):** Enforces tier (`BEX-PREMIUM-REQUIRED` `403`), maturity (`BEX-MATURED-CONTENT` `403`), territory (`BEX-GEO-LOCATION` `403`), device class (`BEX-DEVICE-NOT-ENTITLED` `403`), and concurrent-stream cap (`BEX-STREAM-LIMIT-REACHED` `429`) via `evaluatePlaybackPolicyGates` and `withConcurrentStreamsLimiting`.
+- **Concurrent-Stream Leases & Heartbeat:** Stores TTL-bounded `STREAM_LEASE#<leaseId>` records strictly inside `OTT_USER#<accountId>` (compatible with existing `ottEdgeRole` IAM `LeadingKeys` isolation). `POST /playback/v2/:id/heartbeat` extends lease TTL and `DELETE /playback/v2/:id/session` immediately frees the slot.
+- **Short-TTL KMS Playback & Offline Tokens:** Mints ES256 JWTs (`exp <= playbackTokenTtlSec`, default `900s`) and verifies them with `verifyPlaybackToken` across KMS key rotation windows (`retiringProviders` via `kid`).
+- **Single-Flight Refresh:** `OttEdgeService.issueTokens({ grant_type: 'refresh_token', ... })` coalesces concurrent in-flight refresh requests per refresh token so parallel players receive the same rotated token pair without triggering false replay revocation.
+
 ---
 
 ## 5. Quick Start & Dual-Mode Verification

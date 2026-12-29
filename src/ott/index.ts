@@ -43,4 +43,22 @@ export {
   startLocalOttWireServer,
   type LocalOttWireServerHandle,
 } from './ottLocalServer.ts';
-export { issueOttAccessTokens, verifyOttBearerToken } from './ottTokenAuth.ts';
+export {
+  withConcurrentStreamsLimiting,
+  type ConcurrentStreamsContext,
+} from './concurrentStreamsInterceptor.ts';
+export {
+  OttSessionEntitlementService,
+  type OttHeartbeatResult,
+  type OttOfflineEntitlementGrant,
+  type OttPlaybackSessionGrant,
+  type OttPlaybackStartInput,
+  type OttReleaseSessionResult,
+  type VerifiedOttPlaybackToken,
+} from './ottSessionEntitlementService.ts';
+export {
+  issueOttAccessTokens,
+  verifyOttBearerSession,
+  verifyOttBearerToken,
+  type OttVerifiedSession,
+} from './ottTokenAuth.ts';
