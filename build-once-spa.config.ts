@@ -18,7 +18,7 @@ export default defineGovernanceConfig({
     minLines: 80,
     minBranches: 75,
     minFuncs: 80,
-    includes: ['src/**', 'infra/**', 'scripts/**'],
+    includes: ['src/**', 'infra/**', 'scripts/**', 'contracts/**'],
     excludes: ['**/__tests__/**', '**/__fixtures__/**'],
     tests: [
       'src/*/__tests__/*.test.ts',
@@ -26,6 +26,8 @@ export default defineGovernanceConfig({
       'infra/__tests__/*.test.ts',
       'infra/*/__tests__/*.test.ts',
       'scripts/__tests__/*.test.ts',
+      'contracts/__tests__/*.test.ts',
+      'contracts/*/__tests__/*.test.ts',
       'tests/*.test.ts',
     ],
   },

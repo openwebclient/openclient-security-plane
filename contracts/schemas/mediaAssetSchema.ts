@@ -1,0 +1,47 @@
+import type { JsonSchemaDefinition } from '../types/index.ts';
+import {
+  ID_STRING_PROPERTY,
+  INGEST_SCHEMA_ID_BASE,
+  ISO_TIMESTAMP_PROPERTY,
+  JSON_SCHEMA_DRAFT_2020_12,
+  NON_EMPTY_STRING_PROPERTY,
+  SCHEMA_VERSION_PROPERTY,
+  SHA256_HEX_PROPERTY,
+  URI_STRING_PROPERTY,
+} from './common.ts';
+
+/** Draft 2020-12 JSON Schema for MediaAsset. */
+export const MEDIA_ASSET_SCHEMA: JsonSchemaDefinition = {
+  $schema: JSON_SCHEMA_DRAFT_2020_12,
+  $id: `${INGEST_SCHEMA_ID_BASE}/MediaAsset.schema.json`,
+  title: 'MediaAsset',
+  description: 'Versioned source media asset contract entering the ingestion pipeline.',
+  type: 'object',
+  additionalProperties: false,
+  required: [
+    'schemaVersion',
+    'assetId',
+    'tenantId',
+    'sourceUri',
+    'contentType',
+    'fileSizeBytes',
+    'checksumSha256',
+    'createdAt',
+  ],
+  properties: {
+    schemaVersion: SCHEMA_VERSION_PROPERTY,
+    assetId: ID_STRING_PROPERTY,
+    tenantId: ID_STRING_PROPERTY,
+    sourceUri: URI_STRING_PROPERTY,
+    contentType: { type: 'string', minLength: 3, maxLength: 128, pattern: '^[a-z]+/[a-z0-9.+-]+$' },
+    fileSizeBytes: { type: 'integer', minimum: 1 },
+    checksumSha256: SHA256_HEX_PROPERTY,
+    createdAt: ISO_TIMESTAMP_PROPERTY,
+    title: NON_EMPTY_STRING_PROPERTY,
+    tags: {
+      type: 'array',
+      maxItems: 64,
+      items: { type: 'string', minLength: 1, maxLength: 64 },
+    },
+  },
+};
