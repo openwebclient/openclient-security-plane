@@ -31,8 +31,41 @@ describe('ottEdgeRouter', () => {
     const playMissing = await route({ method: 'GET', path: '/playback/v2/missing/play', headers, body: null });
     assert.equal(playMissing.statusCode, 404);
 
-    const stop = await route({ method: 'DELETE', path: '/playback/v2/ott-cosmos-01/session', headers, body: null });
+    const playOk = await route({
+      method: 'GET',
+      path: '/playback/v2/ott-cosmos-01/play',
+      headers: { ...headers, 'x-device-id': 'dev-1' },
+      body: null,
+    });
+    assert.equal(playOk.statusCode, 200);
+    assert.equal(String(playOk.body['token']).split('.').length, 3);
+    assert.ok(typeof playOk.body['lease_id'] === 'string');
+
+    const hbOk = await route({
+      method: 'POST',
+      path: '/playback/v2/ott-cosmos-01/heartbeat',
+      headers: { ...headers, 'x-device-id': 'dev-1' },
+      body: { lease_id: playOk.body['lease_id'], playhead: 42, state: 'playing' },
+    });
+    assert.equal(hbOk.statusCode, 200);
+    assert.equal(hbOk.body['lease_id'], playOk.body['lease_id']);
+
+    const hbMissing = await route({
+      method: 'POST',
+      path: '/playback/v2/ott-cosmos-01/heartbeat',
+      headers,
+      body: { lease_id: 'missing-lease' },
+    });
+    assert.equal(hbMissing.statusCode, 404);
+
+    const stop = await route({
+      method: 'DELETE',
+      path: '/playback/v2/ott-cosmos-01/session',
+      headers: { ...headers, 'x-device-id': 'dev-1' },
+      body: { lease_id: playOk.body['lease_id'] },
+    });
     assert.equal(stop.statusCode, 200);
+    assert.equal(stop.body['active_streams'], 0);
 
     const notFound = await route({ method: 'GET', path: '/unknown/route', headers, body: null });
     assert.equal(notFound.statusCode, 404);

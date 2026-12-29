@@ -1,63 +1,88 @@
 import crypto from 'node:crypto';
 import type { KmsCryptoProvider } from '#src/crypto/kmsSigner';
-import { signJwt, verifyJwt } from '#src/crypto/tokenUtils';
+import { verifyJwt } from '#src/crypto/tokenUtils';
 import type { DynamoDocumentStore } from '#src/storage/dynamoClient';
 import type { SecurityPlaneConfig } from '#src/types/config';
-import { extractRefreshAccountId } from './ottEdgeHelpers.ts';
+import {
+  mintOttTokenPair,
+  normalizeOttEntitlements,
+  resolveOttSessionFromRefresh,
+  type OttVerifiedSession,
+} from './ottTokenHelpers.ts';
 
-async function resolveAccountFromRefresh(store: DynamoDocumentStore, refreshToken: string): Promise<string> {
-  if (!refreshToken.startsWith('ott-rt-')) {
-    throw new Error('INVALID_REFRESH_TOKEN');
-  }
+export type { OttVerifiedSession };
 
-  const accountId = extractRefreshAccountId(
-    await store.getItem('OTT_USER#REFRESH_INDEX', `RT#${refreshToken}`),
-  );
-  if (!accountId) throw new Error('UNKNOWN_REFRESH_TOKEN');
-
-  return accountId;
-}
-
-/** Issues an ES256 access token and rotating refresh token for OTT edge clients. */
+/**
+ * Issues an ES256 access token and rotating refresh token for OTT edge clients,
+ * deduplicating concurrent `refresh_token` rotations via single-flight coalescing.
+ */
 export async function issueOttAccessTokens(
   config: SecurityPlaneConfig,
   store: DynamoDocumentStore,
   cryptoProvider: KmsCryptoProvider,
   nowEpochSec: () => number,
   body: Record<string, unknown>,
+  inFlightRefreshes?: Map<string, Promise<Record<string, unknown>>>,
 ): Promise<Record<string, unknown>> {
   const grantType = String(body['grant_type'] || 'password');
-  const accountId = grantType === 'refresh_token'
-    ? await resolveAccountFromRefresh(store, String(body['refresh_token'] || ''))
-    : `acct-${crypto.createHash('sha256').update(String(body['username'] || 'guest')).digest('hex').slice(0, 10)}`;
+  if (grantType === 'refresh_token') {
+    const refreshToken = String(body['refresh_token'] || '');
+    const existingFlight = inFlightRefreshes?.get(refreshToken);
+    if (existingFlight) return existingFlight;
 
-  const now = nowEpochSec();
-  const accessToken = await signJwt(
-    {
-      iss: config.issuer,
-      aud: config.audience,
-      sub: accountId,
-      iat: now,
-      exp: now + (config.accessTokenTtlSec ?? 900),
-      scope: 'ott:read ott:play',
-    },
-    cryptoProvider,
-  );
+    const flight = (async () => {
+      const session = await resolveOttSessionFromRefresh(store, refreshToken);
+      return mintOttTokenPair(config, store, cryptoProvider, nowEpochSec, session);
+    })();
 
-  const refreshToken = `ott-rt-${crypto.randomBytes(16).toString('hex')}`;
-  await store.putItem({
-    pk: 'OTT_USER#REFRESH_INDEX',
-    sk: `RT#${refreshToken}`,
+    inFlightRefreshes?.set(refreshToken, flight);
+    try {
+      return await flight;
+    } finally {
+      inFlightRefreshes?.delete(refreshToken);
+    }
+  }
+
+  const accountId = `acct-${crypto.createHash('sha256').update(String(body['username'] || 'guest')).digest('hex').slice(0, 10)}`;
+  const deviceId = typeof body['device_id'] === 'string' && body['device_id'].trim()
+    ? body['device_id'].trim()
+    : 'dev-default';
+  const deviceClass = typeof body['device_class'] === 'string' && body['device_class'].trim()
+    ? body['device_class'].trim()
+    : 'web';
+  const tier = typeof body['subscription_tier'] === 'string' ? body['subscription_tier'] : undefined;
+
+  return mintOttTokenPair(config, store, cryptoProvider, nowEpochSec, {
     accountId,
-    refreshToken,
-    ttl: now + 86_400,
+    deviceId,
+    deviceClass,
+    entitlements: normalizeOttEntitlements(body['entitlements'], tier),
   });
+}
+
+/** Verifies an OTT Bearer JWT (with KMS rotation support) and returns full verified session context, or `null`. */
+export async function verifyOttBearerSession(
+  config: SecurityPlaneConfig,
+  cryptoProvider: KmsCryptoProvider,
+  nowEpochSec: () => number,
+  authHeader: string | undefined,
+): Promise<OttVerifiedSession | null> {
+  const token = String(authHeader || '').replace(/^Bearer\s+/i, '').trim();
+  if (!token) return null;
+
+  const verified = await verifyJwt(token, cryptoProvider, nowEpochSec());
+  if (!verified || verified.claims['iss'] !== config.issuer || verified.claims['aud'] !== config.audience) {
+    return null;
+  }
+
+  const sub = verified.claims['sub'];
+  if (typeof sub !== 'string' || !sub) return null;
 
   return {
-    access_token: accessToken,
-    refresh_token: refreshToken,
-    account_id: accountId,
-    subscription_tier: 'premium',
+    accountId: sub,
+    deviceId: typeof verified.claims['deviceId'] === 'string' && verified.claims['deviceId'] ? verified.claims['deviceId'] : 'dev-default',
+    deviceClass: typeof verified.claims['deviceClass'] === 'string' && verified.claims['deviceClass'] ? verified.claims['deviceClass'] : 'web',
+    entitlements: normalizeOttEntitlements(verified.claims['entitlements']),
   };
 }
 
@@ -68,14 +93,7 @@ export async function verifyOttBearerToken(
   nowEpochSec: () => number,
   authHeader: string | undefined,
 ): Promise<string | null> {
-  const token = String(authHeader || '').replace(/^Bearer\s+/i, '').trim();
-  if (!token) return null;
+  const session = await verifyOttBearerSession(config, cryptoProvider, nowEpochSec, authHeader);
 
-  const verified = await verifyJwt(token, cryptoProvider, nowEpochSec());
-  if (!verified || verified.claims['iss'] !== config.issuer || verified.claims['aud'] !== config.audience) {
-    return null;
-  }
-
-  const sub = verified.claims['sub'];
-  return typeof sub === 'string' ? sub : null;
+  return session?.accountId ?? null;
 }

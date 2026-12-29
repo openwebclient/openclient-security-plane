@@ -51,12 +51,20 @@ export function normalizeOttProfileInput(raw: Record<string, unknown> | OttProfi
   return { id, name, maturity, active: Boolean(rec['active']) };
 }
 
+function parseMaturity(val: unknown): 'G' | 'PG' | 'PG-13' | 'TV-MA' | undefined {
+  if (val === 'G' || val === 'PG' || val === 'PG-13' || val === 'TV-MA') return val;
+
+  return undefined;
+}
+
 /** Extracts an `OttCatalogItem` from a DynamoDB `OTT_CATALOG#DEFAULT` row if valid. */
 export function extractCatalogItem(record: DynamoRecord): OttCatalogItem | null {
   const item = record['item'];
   if (!isPlainRecord(item) || typeof item['id'] !== 'string' || typeof item['streamUrl'] !== 'string') {
     return null;
   }
+
+  const maturityRating = parseMaturity(item['maturityRating']);
 
   return {
     id: item['id'],
@@ -77,6 +85,14 @@ export function extractCatalogItem(record: DynamoRecord): OttCatalogItem | null 
           endSec: typeof seg['endSec'] === 'number' ? seg['endSec'] : 0,
         }))
       : [],
+    ...(typeof item['requiresPremium'] === 'boolean' ? { requiresPremium: item['requiresPremium'] } : {}),
+    ...(maturityRating !== undefined ? { maturityRating } : {}),
+    ...(Array.isArray(item['allowedCountries'])
+      ? { allowedCountries: item['allowedCountries'].filter((c): c is string => typeof c === 'string') }
+      : {}),
+    ...(Array.isArray(item['allowedDeviceClasses'])
+      ? { allowedDeviceClasses: item['allowedDeviceClasses'].filter((d): d is string => typeof d === 'string') }
+      : {}),
   };
 }
 

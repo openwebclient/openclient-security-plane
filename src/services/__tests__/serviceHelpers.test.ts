@@ -33,5 +33,13 @@ describe('serviceHelpers', () => {
       (err) => err instanceof BusinessRestrictionError && err.errorCode === BEX_CODES.GEO_LOCATION,
     );
     assert.deepEqual(blocked, [BEX_CODES.GEO_LOCATION]);
+
+    assert.equal(
+      evaluatePlaybackPolicyGates(
+        { accessToken: 't', mediaId: 'm', deviceClass: 'mobile', allowedDeviceClasses: ['tv'] },
+        ent,
+      )?.code,
+      BEX_CODES.DEVICE_NOT_ENTITLED,
+    );
   });
 });
