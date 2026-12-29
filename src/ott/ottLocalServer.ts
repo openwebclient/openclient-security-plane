@@ -1,5 +1,6 @@
 import http from 'node:http';
-import { isPlainJsonObject, type ApiGatewayHttpV2Event, type ApiGatewayHttpV2Result } from '#src/aws/index';
+import { isPlainJsonObject } from '#src/aws/apiGatewayParsing';
+import type { ApiGatewayHttpV2Event, ApiGatewayHttpV2Result } from '#src/aws/awsLambdaAdapter';
 import type { SecurityPlaneServices } from '#src/types/dependencies';
 import { createOttEdgeRouter } from './ottEdgeRouter.ts';
 import { OttEdgeService } from './ottEdgeService.ts';

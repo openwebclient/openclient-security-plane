@@ -7,7 +7,9 @@ export {
   composePipeline,
   errorEnvelopeMiddleware,
   injectDependencies,
+} from './pipeline.ts';
+export {
   type ControllerHandler,
   type Middleware,
   type RequestWithDependencies,
-} from './pipeline.ts';
+} from './types.ts';

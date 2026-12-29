@@ -4,22 +4,7 @@ import { DEFAULT_ALLOWED_CORS_ORIGINS } from '#src/ports/httpIngressPort';
 import type { SecurityPlaneServices } from '#src/types/dependencies';
 import type { HttpRequestEvent, HttpResponse } from '#src/types/event';
 import { corsAllowlistMiddleware } from './corsMiddleware.ts';
-
-/**
- * Request event enriched immutably with constructor-injected domain services.
- */
-export interface RequestWithDependencies extends HttpRequestEvent {
-  readonly dependencies: SecurityPlaneServices;
-}
-
-/** Handler signature for thin HTTP controllers receiving injected services. */
-export type ControllerHandler = (event: RequestWithDependencies) => Promise<HttpResponse>;
-
-/** Middleware function wrapping a downstream controller handler in the DI pipeline. */
-export type Middleware = (
-  event: RequestWithDependencies,
-  next: ControllerHandler,
-) => Promise<HttpResponse>;
+import type { ControllerHandler, Middleware, RequestWithDependencies } from './types.ts';
 
 /**
  * Attaches immutable `dependencies` to the request event without mutating the input.

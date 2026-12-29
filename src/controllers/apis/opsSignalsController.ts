@@ -1,5 +1,5 @@
 import { createFailedResponse, createSuccessfulResponse } from '#src/constants/envelopes';
-import type { RequestWithDependencies } from '#src/middleware/pipeline';
+import type { RequestWithDependencies } from '#src/middleware/types';
 import { OPS_SIGNALS_LIMITS } from '#src/services/opsSignalsService';
 import type { HttpResponse } from '#src/types/event';
 

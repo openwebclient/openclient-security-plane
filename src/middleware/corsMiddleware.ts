@@ -1,5 +1,5 @@
 import { createFailedResponse } from '../constants/envelopes.ts';
-import type { Middleware } from './pipeline.ts';
+import type { Middleware } from './types.ts';
 
 /** Explicit per-stage CORS origin allowlist options (zero credentialed `*` wildcards; RFC-003 §2.6). */
 export interface CorsAllowlistOptions {

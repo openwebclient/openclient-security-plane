@@ -13,7 +13,8 @@ import {
   startDeviceAuthController,
   storeOAuthTokenController,
 } from '#src/controllers/apis/index';
-import { composePipeline, type ControllerHandler } from '#src/middleware/pipeline';
+import { composePipeline } from '#src/middleware/pipeline';
+import type { ControllerHandler } from '#src/middleware/types';
 import type { SecurityPlaneServices } from '#src/types/dependencies';
 import type { HttpRequestEvent, HttpResponse } from '#src/types/event';
 

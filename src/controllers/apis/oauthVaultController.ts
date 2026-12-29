@@ -1,5 +1,5 @@
 import { createFailedResponse, createSuccessfulResponse } from '#src/constants/envelopes';
-import type { RequestWithDependencies } from '#src/middleware/pipeline';
+import type { RequestWithDependencies } from '#src/middleware/types';
 import type { HttpResponse } from '#src/types/event';
 
 /** Encrypts and stores a third-party partner OAuth credential (`PUT /v1/vault/tokens/{provider}`). */
