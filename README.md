@@ -6,11 +6,11 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![TypeScript Strict](https://img.shields.io/badge/TypeScript-Strict%20(0%20any)-3178C6.svg?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![AWS CDK](https://img.shields.io/badge/AWS%20CDK-Least--Privilege%20IAM-FF9900.svg)](#3-least-privilege-iam-matrix)
-[![OpenAPI 3.1](https://img.shields.io/badge/OpenAPI%203.1-41%20Verified%20Routes-10b981.svg)](#4-api-contracts-openapi-31--swagger)
-[![Coverage Gate](https://img.shields.io/badge/Coverage-91.9%25%20L%20%7C%2082.9%25%20B%20%7C%2093.4%25%20F-10b981.svg)](#5-quick-start--dual-mode-verification)
+[![AWS CDK](https://img.shields.io/badge/AWS%20CDK-Least--Privilege%20IAM-FF9900.svg)](#4-least-privilege-iam-matrix)
+[![OpenAPI 3.1](https://img.shields.io/badge/OpenAPI%203.1-41%20Verified%20Routes-10b981.svg)](#5-api-contracts-openapi-31--swagger)
+[![Coverage Gate](https://img.shields.io/badge/Coverage-91.9%25%20L%20%7C%2082.9%25%20B%20%7C%2093.4%25%20F-10b981.svg)](#6-quick-start--dual-mode-verification)
 
-**Jump to:** &nbsp; [**📚 Docs Hub →**](./docs/README.md) &nbsp;·&nbsp; [**🤖 AI Playbook →**](./docs/how-to/ai-assisted-development.md) &nbsp;·&nbsp; &nbsp; [**📜 API Contracts & Swagger →**](#4-api-contracts-openapi-31--swagger) &nbsp;·&nbsp; [**🧭 Codebase Tour →**](./CODEBASE_TOUR.md) &nbsp;·&nbsp; [**🎬 Visual Demo →**](./DEMO.md) &nbsp;·&nbsp; [**🔐 Security OpenAPI YAML →**](./open-api.yaml) &nbsp;·&nbsp; [**📺 OTT Edge OpenAPI YAML →**](./ott-open-api.yaml) &nbsp;·&nbsp; [**🔒 Security Policy →**](./SECURITY.md) &nbsp;·&nbsp; [**🤝 Contributing →**](./CONTRIBUTING.md)
+**Jump to:** &nbsp; [**📚 Docs Hub →**](./docs/README.md) &nbsp;·&nbsp; [**🤖 AI Playbook →**](./docs/how-to/ai-assisted-development.md) &nbsp;·&nbsp; &nbsp; [**📜 API Contracts & Swagger →**](#5-api-contracts-openapi-31--swagger) &nbsp;·&nbsp; [**🧭 Codebase Tour →**](./CODEBASE_TOUR.md) &nbsp;·&nbsp; [**🎬 Visual Demo →**](./DEMO.md) &nbsp;·&nbsp; [**🔐 Security OpenAPI YAML →**](./open-api.yaml) &nbsp;·&nbsp; [**📺 OTT Edge OpenAPI YAML →**](./ott-open-api.yaml) &nbsp;·&nbsp; [**🔒 Security Policy →**](./SECURITY.md) &nbsp;·&nbsp; [**🤝 Contributing →**](./CONTRIBUTING.md)
 
 </div>
 
@@ -22,9 +22,10 @@
 
 1. [Key Terms (Formal & Plain Language)](#1-key-terms-formal--plain-language)
 2. [Problems Solved & Architecture](#2-problems-solved--architecture)
-3. [Least-Privilege IAM Matrix](#3-least-privilege-iam-matrix)
-4. [API Contracts (OpenAPI 3.1 / Swagger)](#4-api-contracts-openapi-31--swagger)
-5. [Quick Start & Dual-Mode Verification](#5-quick-start--dual-mode-verification)
+3. [Clean-Core Provider-Agnostic Security Boundary](#3-clean-core-provider-agnostic-security-boundary)
+4. [Least-Privilege IAM Matrix](#4-least-privilege-iam-matrix)
+5. [API Contracts (OpenAPI 3.1 / Swagger)](#5-api-contracts-openapi-31--swagger)
+6. [Quick Start & Dual-Mode Verification](#6-quick-start--dual-mode-verification)
 
 </details>
 
@@ -84,7 +85,20 @@ flowchart LR
 
 ---
 
-## 3. Least-Privilege IAM Matrix
+## 3. Clean-Core Provider-Agnostic Security Boundary
+
+`openclient-security-plane` implements the server-side security boundary for the **Generic Clean-Core Open Media System**:
+
+- **BYO-Credential Custody (`OAuthVault`):** Users and self-hosters supply their own (BYO) OAuth client credentials for Tier 2 opt-in integrations. Tokens are envelope-encrypted under a dedicated rotated KMS key (`LeadingKeys: VAULT#*`) with zero bundled third-party platform secrets.
+- **Strict SSRF Allowlists & Pluggable Adapter Boundaries:** Outbound OAuth refresh and adapter calls enforce strict scheme/host allowlists. The control plane ships zero bundled third-party scrapers, while client-side DRM (`@openwebclient/playback-drm`) and Ads (`@openwebclient/media-ads`) are wired as pluggable composition-root adapters; operators remain responsible for configuring modules and content sources under applicable laws and provider terms.
+- **L0/L1 Remote Server Protocol Alignment:** Exposes the Tier 3 `@openwebclient/backend-contract` L0/L1 REST/JSON + WebSocket contract (`open-api.yaml` + `ott-open-api.yaml`) so distributed web, Smart TV, and mobile clients remain 100% static, store-safe, and vendor-neutral.
+
+> [!NOTE]
+> **Non-Affiliation / No-Hosted-Content Notice:** `openclient-security-plane` is open-source security and media control-plane software. It hosts no media content and is unaffiliated with any third-party streaming service.
+
+---
+
+## 4. Least-Privilege IAM Matrix
 
 | Role | DynamoDB `LeadingKeys` Scope | KMS Permissions | Explicitly Forbidden |
 | :--- | :--- | :--- | :--- |
@@ -112,7 +126,7 @@ All domain security and OTT services consume vendor-neutral TypeScript ports (`s
 
 ---
 
-## 4. API Contracts (OpenAPI 3.1 / Swagger)
+## 5. API Contracts (OpenAPI 3.1 / Swagger)
 
 This repository publishes **two authoritative OpenAPI 3.1 YAML contracts** covering all **41 deployed HTTP API v2 routes** (`11` Security Control Plane + `30` OTT Edge routes), enforced in CI by [`tests/openApiContractIntegration.test.ts`](./tests/openApiContractIntegration.test.ts) so documentation and deployed infrastructure can never drift apart.
 
@@ -139,7 +153,7 @@ This repository publishes **two authoritative OpenAPI 3.1 YAML contracts** cover
 
 ---
 
-## 5. Quick Start & Dual-Mode Verification
+## 6. Quick Start & Dual-Mode Verification
 
 ```bash
 # Typecheck, strict RFC-001 §7.5 AST lint, build, and enforce 80/75/80 coverage + CDK IAM + OpenAPI parity + HTTP wire gates
