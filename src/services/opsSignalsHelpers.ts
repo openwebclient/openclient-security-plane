@@ -26,6 +26,8 @@ export interface OpsSignalEvent {
   readonly route?: string;
   readonly targetId?: string;
   readonly sessionId?: string;
+  readonly errorCode?: string;
+  readonly correlationId?: string;
   readonly attrs?: Readonly<Record<string, unknown>>;
 }
 
@@ -52,6 +54,7 @@ export interface OpsSignalsSummary {
   readonly countsByKind: Readonly<Record<OpsSignalKind, number>>;
   readonly routeViews: Readonly<Record<string, number>>;
   readonly errorCount: number;
+  readonly errorCountsByCode: Readonly<Record<string, number>>;
   readonly lcpP95Ms: number | null;
   readonly playbackStartupP95Ms: number | null;
   readonly latestMemory: {
@@ -63,6 +66,47 @@ export interface OpsSignalsSummary {
 
 function isPlainRecord(val: unknown): val is Record<string, unknown> {
   return typeof val === 'object' && val !== null && !Array.isArray(val);
+}
+
+const ERR_CODE_RE = /^(?:ERR-[A-Z0-9]+-[A-Z0-9]+|BEX-[A-Z0-9-]+)$/;
+const CORR_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
+
+/** Scrubs URLs, bearer/JWT tokens, query secrets, and emails from untrusted telemetry strings. */
+export function scrubOpsPiiText(val: unknown): string {
+  const scrubbed = String(val ?? '')
+    .replace(/(?:https?|wss?):\/\/[^\s"'<>]+/gi, '[REDACTED_URL]')
+    .replace(/Bearer\s+[A-Za-z0-9\-._~+/]+=*/gi, 'Bearer [REDACTED]')
+    .replace(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)?\b/g, '[REDACTED_JWT]')
+    .replace(/([?&](?:api_key|token|access_token|secret|password|key)=)[^&\s]+/gi, '$1[REDACTED]')
+    .replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, '[REDACTED_EMAIL]');
+  return clampOpsText(scrubbed);
+}
+
+function scrubAttrValue(val: unknown): unknown {
+  if (typeof val === 'string') return scrubOpsPiiText(val);
+  if (Array.isArray(val)) return val.slice(0, 20).map(scrubAttrValue);
+  if (isPlainRecord(val)) {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(val)) {
+      out[k] = scrubAttrValue(v);
+    }
+    return Object.freeze(out);
+  }
+  return val;
+}
+
+function extractIndexedErrorCode(raw: Record<string, unknown>, rawAttrs: unknown): string | undefined {
+  const candidate = raw['errorCode'] ?? (isPlainRecord(rawAttrs) ? rawAttrs['errorCode'] : undefined);
+  if (typeof candidate !== 'string') return undefined;
+  const normalized = candidate.trim().toUpperCase();
+  return ERR_CODE_RE.test(normalized) ? normalized : undefined;
+}
+
+function extractIndexedCorrelationId(raw: Record<string, unknown>, rawAttrs: unknown): string | undefined {
+  const candidate = raw['correlationId'] ?? (isPlainRecord(rawAttrs) ? rawAttrs['correlationId'] : undefined);
+  if (typeof candidate !== 'string') return undefined;
+  const trimmed = candidate.trim();
+  return CORR_ID_RE.test(trimmed) ? trimmed : undefined;
 }
 
 /** Validates and narrows a raw operational signal kind string. */
@@ -89,26 +133,33 @@ export function sanitizeOpsSignalEvent(
   const kind = parseOpsSignalKind(raw['kind']);
   if (!kind) return null;
 
-  const name = clampOpsText(raw['name'] || kind);
+  const name = scrubOpsPiiText(raw['name'] || kind);
   const rawValue = raw['value'];
   const value = typeof rawValue === 'number' && Number.isFinite(rawValue) ? rawValue : undefined;
   const rawAttrs = raw['attrs'];
-  const attrs = isPlainRecord(rawAttrs) ? redactSensitiveFields(rawAttrs) : undefined;
+  const attrs = isPlainRecord(rawAttrs)
+    ? (scrubAttrValue(redactSensitiveFields(rawAttrs)) as Record<string, unknown>)
+    : undefined;
 
   const rawTs = raw['timestamp'];
   const rawRoute = raw['route'];
   const rawTarget = raw['targetId'];
   const rawSession = raw['sessionId'];
-  const sessionVal = typeof rawSession === 'string' ? clampOpsText(rawSession) : defaultSession || undefined;
+
+  const sessionVal = typeof rawSession === 'string' ? scrubOpsPiiText(rawSession) : defaultSession || undefined;
+  const errorCode = kind === 'runtime_error' ? extractIndexedErrorCode(raw, rawAttrs) : undefined;
+  const correlationId = extractIndexedCorrelationId(raw, rawAttrs);
 
   return Object.freeze({
     kind,
     name,
     timestamp: typeof rawTs === 'number' && rawTs > 0 ? rawTs : Date.now(),
     ...(value !== undefined ? { value } : {}),
-    ...(typeof rawRoute === 'string' ? { route: clampOpsText(rawRoute) } : {}),
-    targetId: typeof rawTarget === 'string' ? clampOpsText(rawTarget) : defaultTarget,
+    ...(typeof rawRoute === 'string' ? { route: scrubOpsPiiText(rawRoute) } : {}),
+    targetId: typeof rawTarget === 'string' ? scrubOpsPiiText(rawTarget) : defaultTarget,
     ...(sessionVal !== undefined ? { sessionId: sessionVal } : {}),
+    ...(errorCode !== undefined ? { errorCode } : {}),
+    ...(correlationId !== undefined ? { correlationId } : {}),
     ...(attrs !== undefined ? { attrs } : {}),
   });
 }
