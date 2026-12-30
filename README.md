@@ -90,7 +90,7 @@ flowchart LR
 `openclient-security-plane` implements the server-side security boundary for the **Generic Clean-Core Open Media System**:
 
 - **BYO-Credential Custody (`OAuthVault`):** Users and self-hosters supply their own (BYO) OAuth client credentials for Tier 2 opt-in integrations. Tokens are envelope-encrypted under a dedicated rotated KMS key (`LeadingKeys: VAULT#*`) with zero bundled third-party platform secrets.
-- **Strict SSRF Allowlists & Zero Bundled Scrapers / DRM Bypass:** Outbound OAuth refresh and adapter calls enforce strict scheme/host allowlists. The control plane ships zero third-party scrapers, zero ad-stripping, and zero DRM bypass (DMCA §1201).
+- **Strict SSRF Allowlists & Pluggable Adapter Boundaries:** Outbound OAuth refresh and adapter calls enforce strict scheme/host allowlists. The control plane ships zero bundled third-party scrapers, while client-side DRM (`@openwebclient/playback-drm`) and Ads (`@openwebclient/media-ads`) are wired as pluggable composition-root adapters; operators remain responsible for configuring modules and content sources under applicable laws and provider terms.
 - **L0/L1 Remote Server Protocol Alignment:** Exposes the Tier 3 `@openwebclient/backend-contract` L0/L1 REST/JSON + WebSocket contract (`open-api.yaml` + `ott-open-api.yaml`) so distributed web, Smart TV, and mobile clients remain 100% static, store-safe, and vendor-neutral.
 
 > [!NOTE]
