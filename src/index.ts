@@ -1,8 +1,4 @@
-export {
-  mockFactory,
-  mockSecurityPlaneConfig,
-  mockUserEntitlements,
-} from './__fixtures__/index.ts';
+export { mockFactory, mockSecurityPlaneConfig, mockUserEntitlements } from './__fixtures__/index.ts';
 export {
   adaptApiGatewayV2Event,
   createAwsSdkDynamoStore,
@@ -13,6 +9,7 @@ export {
   createSnsRefreshLambdaHandler,
   derToIeeeP1363,
   deviceAuthHandler,
+  featureFlagsHandler,
   getLambdaServices,
   ieeeP1363ToDer,
   importValidatedSdkModule,
@@ -52,19 +49,35 @@ export {
 export {
   approveDeviceAuthController,
   authorizePlaybackController,
+  evaluateConfigBundleController,
   exchangeDeviceTokenController,
+  getConfigAuditTrailController,
   getJwksController,
   getOAuthStatusController,
   getOpsSignalsSummaryController,
   handleTtlRefreshStreamController,
   heartbeatLeaseController,
   ingestOpsSignalsController,
+  listFeatureFlagsController,
   releaseLeaseController,
   rotateRefreshTokenController,
   startDeviceAuthController,
   storeOAuthTokenController,
+  upsertFeatureFlagController,
+  upsertRemoteConfigController,
+  verifyConfigBundleController,
   type TtlRefreshBatchResult,
 } from './controllers/index.ts';
+export {
+  assertNoSecretsInObject, canonicalizeConfigJson, compareSemver, computeBundleDigest, computeRolloutBucket,
+  DEFAULT_FEATURE_FLAGS, DEFAULT_REMOTE_CONFIGS, evaluateFeatureFlag, FEATURE_FLAG_LIMITS, FEATURE_FLAG_SCHEMA_VERSION,
+  FEATURE_FLAG_VALUE_TYPES, isValidFlagKey, isValidReleaseChannel, isValidValueType, matchesFlagValueType, RELEASE_CHANNELS,
+  signConfigBundle, sortRulesDeterministically, validateFeatureFlagInput, validateRemoteConfigInput, verifySignedConfigBundle,
+  type BundleVerificationResult, type EvaluatedFlagReason, type EvaluatedFlagResult, type EvaluationContext,
+  type FeatureFlagAuditAction, type FeatureFlagAuditEntry, type FeatureFlagDefinition, type FeatureFlagValue,
+  type FeatureFlagValueType, type ReleaseChannel, type RemoteConfigEntry, type RemoteConfigSnapshot,
+  type RolloutRule, type SignBundleParams, type SignedConfigBundle, type UpsertFeatureFlagInput, type UpsertRemoteConfigInput,
+} from './featureFlags/index.ts';
 export {
   buildCloudFrontSignedCookies,
   createLocalKmsCryptoProvider,
@@ -77,11 +90,7 @@ export {
   type KmsCryptoProvider,
   type VerifiedJwt,
 } from './crypto/index.ts';
-export {
-  BusinessRestrictionError,
-  SecurityDomainError,
-  UpstreamOAuthError,
-} from './errors/index.ts';
+export { BusinessRestrictionError, SecurityDomainError, UpstreamOAuthError } from './errors/index.ts';
 export {
   composePipeline,
   corsAllowlistMiddleware,
@@ -188,14 +197,8 @@ export {
   type ResolvedCloudSecurityPolicy,
   type SecretAndConfigVaultPort,
 } from './ports/index.ts';
-export {
-  createSecurityPlaneRouter,
-  SECURITY_PLANE_ROUTE_SPECS,
-} from './router/index.ts';
-export {
-  startLocalWireServer,
-  type LocalWireServerHandle,
-} from './server/index.ts';
+export { createSecurityPlaneRouter, SECURITY_PLANE_ROUTE_SPECS } from './router/index.ts';
+export { startLocalWireServer, type LocalWireServerHandle } from './server/index.ts';
 export {
   ChannelBroadcastService,
   ChecksumConflictError,
@@ -203,6 +206,7 @@ export {
   createServices,
   DeviceAuthService,
   executePartnerFanout,
+  FeatureFlagService,
   OAuthVaultService,
   OPS_SIGNALS_LIMITS,
   OpsSignalsService,
@@ -223,12 +227,7 @@ export {
   type PartnerFanoutReport,
   type PlaybackAuthorizeInput,
 } from './services/index.ts';
-export {
-  createInMemoryDynamoStore,
-  DynamoConditionalCheckError,
-  type DynamoDocumentStore,
-  type DynamoRecord,
-} from './storage/index.ts';
+export { createInMemoryDynamoStore, DynamoConditionalCheckError, type DynamoDocumentStore, type DynamoRecord } from './storage/index.ts';
 export type {
   ApiResponseEnvelope,
   CreateServicesOverrides,

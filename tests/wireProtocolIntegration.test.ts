@@ -233,5 +233,39 @@ describe('Security Plane Wire-Protocol Integration (Dual-Mode Local / Live)', ()
       assert.equal(json.type, 'Invalid Request');
       assert.match(json.message ?? '', /deviceId/);
     });
+
+    it('supports feature-flags and remote-config CRUD, signed bundle evaluation, verification, and audit trail over HTTP', async () => {
+      const flagRes = await requestJson('PUT', '/v1/config/flags/wire.hdr_playback', {
+        valueType: 'boolean',
+        defaultValue: false,
+        enabled: true,
+        channelDefaults: { canary: true },
+        actor: 'wire-test',
+      });
+      assert.equal(flagRes.status, 200);
+      assert.equal(flagRes.headers.get('cache-control'), 'no-store');
+
+      const cfgRes = await requestJson('PUT', '/v1/config/remote/wire.player_limits', {
+        namespace: 'player',
+        releaseChannel: 'canary',
+        payload: { maxBitrateKbps: 12000 },
+        actor: 'wire-test',
+      });
+      assert.equal(cfgRes.status, 200);
+
+      const evalRes = await requestJson('POST', '/v1/config/evaluate', {
+        releaseChannel: 'canary',
+        userId: 'user-wire-1',
+      });
+      assert.equal(evalRes.status, 200);
+
+      const verifyRes = await requestJson('POST', '/v1/config/verify', evalRes.json.data);
+      assert.equal(verifyRes.status, 200);
+      assert.equal(verifyRes.json.data['valid'], true);
+
+      const auditRes = await requestJson('GET', '/v1/config/audit/wire.hdr_playback');
+      assert.equal(auditRes.status, 200);
+      assert.ok(Array.isArray(auditRes.json.data['entries']) && auditRes.json.data['entries'].length >= 1);
+    });
   });
 });

@@ -1,5 +1,6 @@
 import type { KmsCryptoProvider } from '#src/crypto/kmsSigner';
 import type { DeviceAuthService } from '#src/services/deviceAuthService';
+import type { FeatureFlagService } from '#src/services/featureFlagService';
 import type { OAuthVaultService } from '#src/services/oauthVaultService';
 import type { OpsSignalsService } from '#src/services/opsSignalsService';
 import type { PlaybackLeaseService } from '#src/services/playbackLeaseService';
@@ -19,6 +20,7 @@ export interface SecurityPlaneServices {
   playbackLeaseService: PlaybackLeaseService;
   oauthVaultService: OAuthVaultService;
   opsSignalsService: OpsSignalsService;
+  featureFlagService: FeatureFlagService;
   emitAudit(record: SecurityAuditRecord): void;
 }
 

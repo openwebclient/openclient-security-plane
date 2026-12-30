@@ -23,6 +23,7 @@ export interface SecurityPlaneRoles {
   readonly oauthRefreshWorkerRole: iam.Role;
   readonly ottEdgeRole: iam.Role;
   readonly opsSignalsRole: iam.Role;
+  readonly featureFlagsRole: iam.Role;
 }
 
 /**
@@ -101,5 +102,18 @@ export function createSecurityPlaneRoles(scope: Construct, arns: SecurityPlaneRo
     statements: [],
   });
 
-  return { deviceAuthRole, playbackLeaseRole, oauthVaultRole, oauthRefreshWorkerRole, ottEdgeRole, opsSignalsRole };
+  const featureFlagsRole = createScopedLambdaRole(scope, 'FeatureFlagsRole', {
+    functionName: `${arns.prefix}-feature-flags`,
+    description: 'Least-privilege role for feature flags, remote config, audit trail, and KMS-signed config bundles.',
+    statements: [
+      buildDynamoPartitionPolicy(
+        arns.tableArn,
+        ['dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:Query'],
+        ['FEATURE_FLAG#*', 'REMOTE_CONFIG#*', 'FEATURE_AUDIT#*'],
+      ),
+      buildKmsScopedPolicy(arns.signingKeyArn, ['kms:Sign', 'kms:Verify', 'kms:GetPublicKey']),
+    ],
+  });
+
+  return { deviceAuthRole, playbackLeaseRole, oauthVaultRole, oauthRefreshWorkerRole, ottEdgeRole, opsSignalsRole, featureFlagsRole };
 }

@@ -131,6 +131,7 @@ export class SecurityPlaneStack extends cdk.Stack {
       oauthVaultFn: fns.oauthVaultFn,
       ottEdgeFn: fns.ottEdgeFn,
       opsSignalsFn: fns.opsSignalsFn,
+      featureFlagsFn: fns.featureFlagsFn,
       ...(props.corsAllowOrigins ? { corsAllowOrigins: props.corsAllowOrigins } : {}),
     });
 

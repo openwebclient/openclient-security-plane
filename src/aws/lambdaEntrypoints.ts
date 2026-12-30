@@ -137,3 +137,10 @@ export async function opsSignalsHandler(event: ApiGatewayHttpV2Event): Promise<A
 
   return createHttpApiLambdaHandler(services)(event);
 }
+
+/** AWS Lambda entrypoint for schema-validated feature flags, remote config, and KMS-signed bundle evaluation. */
+export async function featureFlagsHandler(event: ApiGatewayHttpV2Event): Promise<ApiGatewayHttpV2Result> {
+  const services = await getLambdaServices(process.env);
+
+  return createHttpApiLambdaHandler(services)(event);
+}
