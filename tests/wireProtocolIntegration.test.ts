@@ -267,5 +267,43 @@ describe('Security Plane Wire-Protocol Integration (Dual-Mode Local / Live)', ()
       assert.equal(auditRes.status, 200);
       assert.ok(Array.isArray(auditRes.json.data['entries']) && auditRes.json.data['entries'].length >= 1);
     });
+
+    it('supports multi-profile CRUD, salted PIN verification, maturity-rating enforcement, and cross-device preference sync over HTTP', async () => {
+      const createRes = await requestJson('POST', '/v1/profiles', {
+        accountId: 'acct-wire-1',
+        displayName: 'Kids Viewer',
+        avatarId: 'avatar-owl',
+        locale: 'en-US',
+        maturityRating: 'PG',
+        isKids: true,
+        pin: '2468',
+      });
+      assert.equal(createRes.status, 201);
+      const profileId = String(createRes.json.data['profileId']);
+      assert.equal(createRes.json.data['hasPin'], true);
+      assert.equal(createRes.json.data['pinHash'], undefined);
+
+      const verifyRes = await requestJson('POST', `/v1/profiles/acct-wire-1/${profileId}/pin/verify`, { pin: '2468' });
+      assert.equal(verifyRes.status, 200);
+      assert.equal(verifyRes.json.data['verified'], true);
+
+      const blockedRatingRes = await requestJson('POST', `/v1/profiles/acct-wire-1/${profileId}/ratings/check`, {
+        contentRating: 'TV-MA',
+        pin: '2468',
+      });
+      assert.equal(blockedRatingRes.status, 403);
+
+      const syncRes = await requestJson('PUT', `/v1/profiles/acct-wire-1/${profileId}/preferences`, {
+        captionsEnabled: true,
+        captionLanguage: 'es-ES',
+        playbackQuality: '1080p',
+        expectedRevision: 0,
+      });
+      assert.equal(syncRes.status, 200);
+      assert.equal(syncRes.json.data['revision'], 1);
+
+      const delRes = await requestJson('DELETE', `/v1/profiles/acct-wire-1/${profileId}`);
+      assert.equal(delRes.status, 200);
+    });
   });
 });

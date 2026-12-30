@@ -43,5 +43,6 @@ export {
   opsSignalsHandler,
   ottEdgeHandler,
   playbackLeaseHandler,
+  profilePrefsHandler,
   resetLambdaServicesCache,
 } from './lambdaEntrypoints.ts';

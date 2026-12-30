@@ -24,6 +24,7 @@ export interface SecurityPlaneRoles {
   readonly ottEdgeRole: iam.Role;
   readonly opsSignalsRole: iam.Role;
   readonly featureFlagsRole: iam.Role;
+  readonly profilePrefsRole: iam.Role;
 }
 
 /**
@@ -115,5 +116,17 @@ export function createSecurityPlaneRoles(scope: Construct, arns: SecurityPlaneRo
     ],
   });
 
-  return { deviceAuthRole, playbackLeaseRole, oauthVaultRole, oauthRefreshWorkerRole, ottEdgeRole, opsSignalsRole, featureFlagsRole };
+  const profilePrefsRole = createScopedLambdaRole(scope, 'ProfilePrefsRole', {
+    functionName: `${arns.prefix}-profile-prefs`,
+    description: 'Least-privilege role for multi-profile CRUD, parental-ratings PIN, and preference sync.',
+    statements: [
+      buildDynamoPartitionPolicy(
+        arns.tableArn,
+        ['dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:Query', 'dynamodb:DeleteItem'],
+        ['PROFILE#*', 'PREFS#*'],
+      ),
+    ],
+  });
+
+  return { deviceAuthRole, playbackLeaseRole, oauthVaultRole, oauthRefreshWorkerRole, ottEdgeRole, opsSignalsRole, featureFlagsRole, profilePrefsRole };
 }

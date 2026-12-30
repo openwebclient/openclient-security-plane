@@ -21,3 +21,17 @@ export {
   heartbeatLeaseController,
   releaseLeaseController,
 } from './playbackLeaseController.ts';
+export {
+  createProfileController,
+  deleteProfileController,
+  getProfileController,
+  listProfilesController,
+  updateProfileController,
+} from './profileCrudController.ts';
+export {
+  checkContentRatingController,
+  getPreferencesController,
+  setProfilePinController,
+  syncPreferencesController,
+  verifyProfilePinController,
+} from './profileSecurityAndPrefsController.ts';

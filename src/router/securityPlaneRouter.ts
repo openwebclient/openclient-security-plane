@@ -2,6 +2,9 @@ import { createFailedResponse, createSuccessfulResponse } from '#src/constants/e
 import {
   approveDeviceAuthController,
   authorizePlaybackController,
+  checkContentRatingController,
+  createProfileController,
+  deleteProfileController,
   evaluateConfigBundleController,
   exchangeDeviceTokenController,
   getAcceptanceFloorController,
@@ -9,16 +12,23 @@ import {
   getJwksController,
   getOAuthStatusController,
   getOpsSignalsSummaryController,
+  getPreferencesController,
+  getProfileController,
   heartbeatLeaseController,
   ingestOpsSignalsController,
   listFeatureFlagsController,
+  listProfilesController,
   releaseLeaseController,
   rotateRefreshTokenController,
+  setProfilePinController,
   startDeviceAuthController,
   storeOAuthTokenController,
+  syncPreferencesController,
+  updateProfileController,
   upsertFeatureFlagController,
   upsertRemoteConfigController,
   verifyConfigBundleController,
+  verifyProfilePinController,
 } from '#src/controllers/apis/index';
 import { composePipeline } from '#src/middleware/pipeline';
 import type { ControllerHandler } from '#src/middleware/types';
@@ -54,6 +64,16 @@ const ROUTES: ReadonlyArray<RouteEntry> = [
   { method: 'POST', openApiPath: '/v1/config/evaluate', pattern: /^\/v1\/config\/evaluate$/, paramNames: [], handler: evaluateConfigBundleController },
   { method: 'POST', openApiPath: '/v1/config/verify', pattern: /^\/v1\/config\/verify$/, paramNames: [], handler: verifyConfigBundleController },
   { method: 'GET', openApiPath: '/v1/config/audit/{entityKey}', pattern: /^\/v1\/config\/audit\/([^/]+)$/, paramNames: ['entityKey'], handler: getConfigAuditTrailController },
+  { method: 'POST', openApiPath: '/v1/profiles', pattern: /^\/v1\/profiles$/, paramNames: [], handler: createProfileController },
+  { method: 'GET', openApiPath: '/v1/profiles/{accountId}', pattern: /^\/v1\/profiles\/([^/]+)$/, paramNames: ['accountId'], handler: listProfilesController },
+  { method: 'GET', openApiPath: '/v1/profiles/{accountId}/{profileId}', pattern: /^\/v1\/profiles\/([^/]+)\/([^/]+)$/, paramNames: ['accountId', 'profileId'], handler: getProfileController },
+  { method: 'PATCH', openApiPath: '/v1/profiles/{accountId}/{profileId}', pattern: /^\/v1\/profiles\/([^/]+)\/([^/]+)$/, paramNames: ['accountId', 'profileId'], handler: updateProfileController },
+  { method: 'DELETE', openApiPath: '/v1/profiles/{accountId}/{profileId}', pattern: /^\/v1\/profiles\/([^/]+)\/([^/]+)$/, paramNames: ['accountId', 'profileId'], handler: deleteProfileController },
+  { method: 'PUT', openApiPath: '/v1/profiles/{accountId}/{profileId}/pin', pattern: /^\/v1\/profiles\/([^/]+)\/([^/]+)\/pin$/, paramNames: ['accountId', 'profileId'], handler: setProfilePinController },
+  { method: 'POST', openApiPath: '/v1/profiles/{accountId}/{profileId}/pin/verify', pattern: /^\/v1\/profiles\/([^/]+)\/([^/]+)\/pin\/verify$/, paramNames: ['accountId', 'profileId'], handler: verifyProfilePinController },
+  { method: 'POST', openApiPath: '/v1/profiles/{accountId}/{profileId}/ratings/check', pattern: /^\/v1\/profiles\/([^/]+)\/([^/]+)\/ratings\/check$/, paramNames: ['accountId', 'profileId'], handler: checkContentRatingController },
+  { method: 'GET', openApiPath: '/v1/profiles/{accountId}/{profileId}/preferences', pattern: /^\/v1\/profiles\/([^/]+)\/([^/]+)\/preferences$/, paramNames: ['accountId', 'profileId'], handler: getPreferencesController },
+  { method: 'PUT', openApiPath: '/v1/profiles/{accountId}/{profileId}/preferences', pattern: /^\/v1\/profiles\/([^/]+)\/([^/]+)\/preferences$/, paramNames: ['accountId', 'profileId'], handler: syncPreferencesController },
 ];
 
 /**

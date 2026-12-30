@@ -203,3 +203,178 @@ paths:
       responses:
         '200':
           description: Audit trail entries sorted newest-first
+  /v1/profiles:
+    post:
+      summary: Create a new viewer profile under an account with optional salted parental PIN
+      responses:
+        '201':
+          description: Profile created (sensitive PIN hash/salt omitted)
+        '400':
+          description: Schema or PIN format validation failure
+        '409':
+          description: Account reached maximum profile limit
+  /v1/profiles/{accountId}:
+    get:
+      summary: List all profiles for an account in deterministic creation order
+      parameters:
+        - name: accountId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Deterministic list of public profile views
+  /v1/profiles/{accountId}/{profileId}:
+    get:
+      summary: Retrieve a single profile by account and profile identifier
+      parameters:
+        - name: accountId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: profileId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Public profile view
+        '404':
+          description: Profile not found
+    patch:
+      summary: Update profile display name, avatar, locale, maturity rating, or kids flag
+      parameters:
+        - name: accountId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: profileId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Updated public profile view
+        '400':
+          description: Invalid profile update payload
+        '404':
+          description: Profile not found
+    delete:
+      summary: Delete a profile and cascade-delete its synced preferences
+      parameters:
+        - name: accountId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: profileId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Profile and preferences deleted
+        '404':
+          description: Profile not found
+  /v1/profiles/{accountId}/{profileId}/pin:
+    put:
+      summary: Set, rotate, or clear a salted scrypt parental-control PIN
+      parameters:
+        - name: accountId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: profileId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Profile PIN updated
+        '403':
+          description: Current PIN verification failed
+        '404':
+          description: Profile not found
+  /v1/profiles/{accountId}/{profileId}/pin/verify:
+    post:
+      summary: Verify a parental-control PIN in constant time
+      parameters:
+        - name: accountId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: profileId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: PIN verified
+        '403':
+          description: PIN mismatch
+        '400':
+          description: Profile PIN not configured
+  /v1/profiles/{accountId}/{profileId}/ratings/check:
+    post:
+      summary: Enforce profile maturity-rating boundary with optional adult PIN override
+      parameters:
+        - name: accountId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: profileId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Content rating allowed
+        '403':
+          description: Blocked by BEX-MATURED-CONTENT restriction
+  /v1/profiles/{accountId}/{profileId}/preferences:
+    get:
+      summary: Retrieve synced caption and playback preferences merged with safe defaults
+      parameters:
+        - name: accountId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: profileId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Profile preferences with monotonic revision
+    put:
+      summary: Synchronize caption and playback preferences across devices with optional revision check
+      parameters:
+        - name: accountId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: profileId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Preferences synced with incremented revision
+        '409':
+          description: Optimistic concurrency revision conflict
