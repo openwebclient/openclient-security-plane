@@ -108,6 +108,20 @@ export {
   type ChecksummedChannelState,
 } from './channelBroadcastService.ts';
 export { DeviceAuthService } from './deviceAuthService.ts';
+export { ExternalOAuthBrokerService } from './externalOAuthBrokerService.ts';
+export type {
+  ExchangePkceCodeInput,
+  ExternalDeviceCodeStartResult,
+  ExternalDevicePollResult,
+  ExternalDevicePollStatus,
+  ExternalOAuthHttpClient,
+  ExternalOAuthHttpResponse,
+  ExternalOAuthProviderConfig,
+  PkceAuthStartResult,
+  PollExternalDeviceCodeInput,
+  StartExternalDeviceCodeInput,
+  StartPkceAuthInput,
+} from './externalOAuthBrokerTypes.ts';
 export { FeatureFlagService } from './featureFlagService.ts';
 export { OAuthVaultService, type OAuthVaultStatus } from './oauthVaultService.ts';
 export {
@@ -129,3 +143,9 @@ export {
 } from './partnerFanoutService.ts';
 export { PlaybackLeaseService, type PlaybackAuthorizeInput } from './playbackLeaseService.ts';
 export { ProfilePreferencesService } from './profilePreferencesService.ts';
+export {
+  assertAllowedOutboundUrl,
+  validateOutboundUrl,
+  type SsrfAllowlistPolicy,
+  type ValidatedEgressUrl,
+} from './ssrfAllowlist.ts';

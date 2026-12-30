@@ -125,15 +125,20 @@ export {
 export { createSecurityPlaneRouter, SECURITY_PLANE_ROUTE_SPECS } from './router/index.ts';
 export { startLocalWireServer, type LocalWireServerHandle } from './server/index.ts';
 export {
-  ChannelBroadcastService, ChecksumConflictError, computeCanonicalChecksum,
-  createServices, DeviceAuthService, executePartnerFanout, FeatureFlagService,
-  OAuthVaultService, OPS_SIGNALS_LIMITS, OpsSignalsService,
-  PlaybackLeaseService, ProfilePreferencesService,
+  assertAllowedOutboundUrl, ChannelBroadcastService, ChecksumConflictError, computeCanonicalChecksum,
+  createServices, DeviceAuthService, executePartnerFanout, ExternalOAuthBrokerService,
+  FeatureFlagService, OAuthVaultService, OPS_SIGNALS_LIMITS, OpsSignalsService,
+  PlaybackLeaseService, ProfilePreferencesService, validateOutboundUrl,
   type ChannelBroadcastReport, type ChannelSubscriber, type ChecksummedChannelState,
-  type LinkedPartnerAccount, type OAuthVaultStatus, type OpsSignalEvent,
-  type OpsSignalKind, type OpsSignalsBatchInput, type OpsSignalsIngestResult,
+  type ExchangePkceCodeInput, type ExternalDeviceCodeStartResult, type ExternalDevicePollResult,
+  type ExternalDevicePollStatus, type ExternalOAuthHttpClient, type ExternalOAuthHttpResponse,
+  type ExternalOAuthProviderConfig, type LinkedPartnerAccount, type OAuthVaultStatus,
+  type OpsSignalEvent, type OpsSignalKind, type OpsSignalsBatchInput, type OpsSignalsIngestResult,
   type OpsSignalsSummary, type PartnerErrorDisposition, type PartnerFanoutFailure,
-  type PartnerFanoutOptions, type PartnerFanoutReport, type PlaybackAuthorizeInput,
+  type PartnerFanoutOptions, type PartnerFanoutReport, type PkceAuthStartResult,
+  type PlaybackAuthorizeInput, type PollExternalDeviceCodeInput,
+  type SsrfAllowlistPolicy, type StartExternalDeviceCodeInput, type StartPkceAuthInput,
+  type ValidatedEgressUrl,
 } from './services/index.ts';
 export { createInMemoryDynamoStore, DynamoConditionalCheckError, type DynamoDocumentStore, type DynamoRecord } from './storage/index.ts';
 export type {
