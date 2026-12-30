@@ -36,6 +36,17 @@ Every Lambda handler and local wire-server route shares one composition root (`c
 
 ---
 
+## CS, Algorithmic & Systems-Design Foundations
+
+`openclient-security-plane` grounds its zero-trust boundaries in cryptographic and bounded-state primitives:
+
+- **SHA-256 Refresh-Token Family Revocation (`src/services/deviceAuthService.ts`):** Models OAuth 2.1 token rotation as a hash-chained state machine; stores only SHA-256 digests (`O(1)` lookup) and revokes the entire token family immediately if any rotated token is replayed.
+- **TTL-Bounded Concurrency Leases (`src/services/playbackLeaseService.ts`):** Enforces bounded concurrent-stream invariants using DynamoDB conditional writes and automatic Time-To-Live (TTL) expiry, guaranteeing self-healing lease cleanup without background sweepers.
+- **Asymmetric Hardware-Backed Signing (`src/crypto/kmsSigner.ts` & JWKS):** Delegates ES256 (`ECC_NIST_P256`) signing to AWS KMS (`kms:Sign`) and exposes public keys via JWKS so stateless verifiers validate tokens in `O(1)` without holding private key material.
+- **RFC-8628 Device Authorization Broker (`#89`):** Planned OAuth 2.0 Device Authorization Grant broker extending the middleware-DI pipeline to TV and console second-screen pairing with bounded polling intervals.
+
+---
+
 ## Where to Go Next
 
 - **Status:** You understand the zero-trust pipeline and blast-radius boundaries.
