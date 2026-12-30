@@ -7,6 +7,7 @@ export {
   evaluateConfigBundleController,
   exchangeDeviceTokenController,
   getAcceptanceFloorController,
+  getActivationAuditController,
   getConfigAuditTrailController,
   getJwksController,
   getOAuthStatusController,
@@ -18,9 +19,11 @@ export {
   listFeatureFlagsController,
   listProfilesController,
   releaseLeaseController,
+  revokeDeviceActivationController,
   rotateRefreshTokenController,
   setProfilePinController,
   startDeviceAuthController,
+  startHardenedDeviceAuthController,
   storeOAuthTokenController,
   syncPreferencesController,
   updateProfileController,
@@ -28,6 +31,7 @@ export {
   upsertRemoteConfigController,
   verifyConfigBundleController,
   verifyProfilePinController,
+  verifyQrActivationController,
 } from './apis/index.ts';
 export {
   handleTtlRefreshStreamController,

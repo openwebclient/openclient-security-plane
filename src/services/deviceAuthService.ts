@@ -1,11 +1,18 @@
 import { PARTITION_PREFIXES, SECURITY_AUDIT_EVENTS } from '#src/constants/security';
 import type { KmsCryptoProvider } from '#src/crypto/kmsSigner';
-import { generateOpaqueToken, generateUserCode, sha256Hex, signJwt } from '#src/crypto/tokenUtils';
+import { generateOpaqueToken, generateUserCode, sha256Hex } from '#src/crypto/tokenUtils';
+import {
+  listActivationAuditEntries, type ActivationAuditEntry, type HardenedDeviceActivationResult,
+  type QrVerificationResult, type RevokeDeviceActivationInput, type RevokeDeviceActivationResult,
+  type StartHardenedActivationInput, type VerifyQrActivationInput,
+} from '#src/deviceActivation/index';
 import { SecurityDomainError } from '#src/errors/index';
 import type { DynamoDocumentStore } from '#src/storage/dynamoClient';
 import type { SecurityPlaneConfig } from '#src/types/config';
 import type { DeviceAuthorizationRecord, IssuedTokenPair, UserEntitlements } from '#src/types/domain';
 import type { SecurityAuditRecord } from '#src/types/event';
+import { issueTokenGeneration, validateAndConsumeDeviceCode } from './activationCodeExchange.ts';
+import { recordActivationAudit, revokeActivation, startHardenedActivation, verifyQrActivation, type HardeningContext } from './deviceActivationHardening.ts';
 import { parseDeviceCodeLink, parseStoredDeviceRecord, parseStoredTokenFamily } from './deviceRecordParsers.ts';
 import type { StoredDeviceRecord } from './serviceHelpers.ts';
 
@@ -40,15 +47,9 @@ export class DeviceAuthService {
     const userCode = generateUserCode();
 
     const record: DeviceAuthorizationRecord = {
-      deviceCode,
-      userCode,
-      verificationUri: this.config.verificationUri,
+      deviceCode, userCode, verificationUri: this.config.verificationUri,
       verificationUriComplete: `${this.config.verificationUri}?user_code=${encodeURIComponent(userCode)}`,
-      deviceId,
-      clientClass,
-      status: 'PENDING',
-      expiresAtEpochSec,
-      intervalSec: 5,
+      deviceId, clientClass, status: 'PENDING', expiresAtEpochSec, intervalSec: 5,
     };
 
     await this.store.putItem({ pk: `${PARTITION_PREFIXES.DEVICE}${deviceCode}`, sk: 'META', ttl: expiresAtEpochSec, ...record });
@@ -58,18 +59,31 @@ export class DeviceAuthService {
     return record;
   }
 
+  async startHardenedDeviceAuthorization(input: StartHardenedActivationInput, correlationId: string): Promise<HardenedDeviceActivationResult> {
+    return startHardenedActivation(this.hardeningContext(), input, correlationId);
+  }
+
+  async verifyQrActivationToken(input: VerifyQrActivationInput, correlationId: string): Promise<QrVerificationResult> {
+    return verifyQrActivation(this.hardeningContext(), input, correlationId);
+  }
+
+  async revokeDeviceAuthorization(input: RevokeDeviceActivationInput, correlationId: string): Promise<RevokeDeviceActivationResult> {
+    return revokeActivation(this.hardeningContext(), input, correlationId);
+  }
+
+  async getActivationAuditTrail(challengeId: string): Promise<ReadonlyArray<ActivationAuditEntry>> {
+    return listActivationAuditEntries(this.store, challengeId);
+  }
+
   async approveDeviceAuthorization(
-    userCode: string,
-    userId: string,
-    entitlements: UserEntitlements,
-    approve: boolean,
-    correlationId: string,
+    userCode: string, userId: string, entitlements: UserEntitlements, approve: boolean, correlationId: string,
   ): Promise<DeviceAuthorizationRecord> {
     const link = parseDeviceCodeLink(await this.store.getItem(`${PARTITION_PREFIXES.USER_CODE}${userCode.trim().toUpperCase()}`, 'LINK', true));
     if (!link) throw new SecurityDomainError('Not Found', 'DEVICE_CODE_NOT_FOUND', 'Device activation code expired or invalid.', 404);
 
     const existing = parseStoredDeviceRecord(await this.store.getItem(`${PARTITION_PREFIXES.DEVICE}${link.deviceCode}`, 'META', true));
     if (!existing) throw new SecurityDomainError('Not Found', 'DEVICE_CODE_NOT_FOUND', 'Device activation code expired.', 404);
+    if (existing.status === 'REVOKED') throw new SecurityDomainError('Forbidden', 'DEVICE_ACTIVATION_REVOKED', 'Device activation challenge has been revoked.', 403);
 
     const updated: StoredDeviceRecord = { ...existing, status: approve ? 'APPROVED' : 'DENIED', userId, entitlements };
     await this.store.putItem(updated);
@@ -78,21 +92,23 @@ export class DeviceAuthService {
     return updated;
   }
 
-  async exchangeDeviceCode(deviceCode: string, correlationId: string): Promise<IssuedTokenPair> {
-    const pk = `${PARTITION_PREFIXES.DEVICE}${deviceCode}`;
-    const record = parseStoredDeviceRecord(await this.store.getItem(pk, 'META', true));
-    if (!record) throw new SecurityDomainError('Invalid Grant', 'EXPIRED_TOKEN', 'Device code expired or unknown.', 400);
-    if (record.status === 'PENDING') throw new SecurityDomainError('Authorization Pending', 'AUTHORIZATION_PENDING', 'User has not yet approved the device.', 428);
+  async exchangeDeviceCode(
+    deviceCode: string, correlationId: string,
+    options?: { deviceFingerprint?: string | Readonly<Record<string, unknown>> | undefined; clientIp?: string | undefined },
+  ): Promise<IssuedTokenPair> {
+    const ctx = this.hardeningContext();
+    const grant = await validateAndConsumeDeviceCode(ctx, deviceCode, correlationId, options);
+    const pair = await this.issueGeneration(generateOpaqueToken(16), grant.userId, grant.deviceId, grant.entitlements, 1, []);
 
-    if (record.status === 'DENIED' || !record.userId || !record.entitlements) {
-      await this.store.deleteItem(pk, 'META');
-      throw new SecurityDomainError('Access Denied', 'ACCESS_DENIED', 'Device authorization was denied.', 403);
+    if (grant.challengeId) {
+      await recordActivationAudit(ctx, {
+        challengeId: grant.challengeId, deviceId: grant.deviceId, action: 'CODE_EXCHANGED', severity: 'INFO',
+        correlationId, auditEventType: SECURITY_AUDIT_EVENTS.TOKEN_ISSUED,
+        clientIp: options?.clientIp, fingerprintHash: grant.fingerprintHash,
+      });
+    } else {
+      this.audit(correlationId, SECURITY_AUDIT_EVENTS.TOKEN_ISSUED, 'INFO', { userId: grant.userId, deviceId: grant.deviceId, familyId: pair.familyId });
     }
-
-    await this.store.deleteItem(pk, 'META');
-    const pair = await this.issueGeneration(generateOpaqueToken(16), record.userId, record.deviceId, record.entitlements, 1, []);
-
-    this.audit(correlationId, SECURITY_AUDIT_EVENTS.TOKEN_ISSUED, 'INFO', { userId: record.userId, deviceId: record.deviceId, familyId: pair.familyId });
     return pair;
   }
 
@@ -101,7 +117,6 @@ export class DeviceAuthService {
     if (!family) throw new SecurityDomainError('Unauthorized', 'INVALID_REFRESH_TOKEN', 'Refresh token family not found.', 401);
 
     const presentedHash = sha256Hex(refreshToken);
-
     if (family.revoked || family.previousTokenHashes.includes(presentedHash)) {
       await this.store.putItem({ ...family, revoked: true });
       this.audit(correlationId, SECURITY_AUDIT_EVENTS.TOKEN_REUSE_DETECTED, 'HIGH', { familyId, userId: family.userId, deviceId: family.deviceId });
@@ -116,28 +131,15 @@ export class DeviceAuthService {
   }
 
   private async issueGeneration(
-    familyId: string,
-    userId: string,
-    deviceId: string,
-    entitlements: UserEntitlements,
-    generation: number,
-    previousTokenHashes: string[],
+    familyId: string, userId: string, deviceId: string, entitlements: UserEntitlements, generation: number, previousTokenHashes: string[],
   ): Promise<IssuedTokenPair> {
-    const now = this.nowEpochSec();
-    const refreshToken = generateOpaqueToken(32);
-    const accessToken = await signJwt({ iss: this.config.issuer, aud: this.config.audience, sub: userId, deviceId, familyId, entitlements, iat: now, exp: now + this.config.accessTokenTtlSec }, this.crypto);
-
-    await this.store.putItem({
-      pk: `${PARTITION_PREFIXES.TOKEN_FAMILY}${familyId}`,
-      sk: 'FAMILY',
-      ttl: now + this.config.refreshTokenTtlSec,
-      familyId, userId, deviceId, entitlements, generation,
-      activeTokenHash: sha256Hex(refreshToken),
-      previousTokenHashes,
-      revoked: false,
+    return issueTokenGeneration(this.config, this.store, this.crypto, this.nowEpochSec, {
+      familyId, userId, deviceId, entitlements, generation, previousTokenHashes,
     });
+  }
 
-    return { accessToken, refreshToken, tokenType: 'Bearer', expiresInSec: this.config.accessTokenTtlSec, familyId, generation };
+  private hardeningContext(): HardeningContext {
+    return { config: this.config, store: this.store, crypto: this.crypto, nowEpochSec: this.nowEpochSec, emitAudit: this.emitAudit };
   }
 
   private audit(correlationId: string, eventType: string, severity: 'INFO' | 'WARN' | 'HIGH', details: Record<string, unknown>): void {

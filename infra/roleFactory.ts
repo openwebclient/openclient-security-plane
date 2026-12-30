@@ -33,14 +33,14 @@ export interface SecurityPlaneRoles {
 export function createSecurityPlaneRoles(scope: Construct, arns: SecurityPlaneRoleArns): SecurityPlaneRoles {
   const deviceAuthRole = createScopedLambdaRole(scope, 'DeviceAuthRole', {
     functionName: `${arns.prefix}-device-auth`,
-    description: 'Least-privilege role for RFC 8628 device activation and OAuth 2.1 token rotation.',
+    description: 'Least-privilege role for RFC 8628 device activation, hardening, and OAuth 2.1 token rotation.',
     statements: [
       buildDynamoPartitionPolicy(
         arns.tableArn,
-        ['dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:DeleteItem'],
-        ['DEVICE#*', 'USERCODE#*', 'TOKEN#*'],
+        ['dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:Query', 'dynamodb:DeleteItem'],
+        ['DEVICE#*', 'USERCODE#*', 'TOKEN#*', 'RATE_LIMIT#*', 'QR_NONCE#*', 'ACTIVATION_AUDIT#*'],
       ),
-      buildKmsScopedPolicy(arns.signingKeyArn, ['kms:Sign', 'kms:GetPublicKey']),
+      buildKmsScopedPolicy(arns.signingKeyArn, ['kms:Sign', 'kms:Verify', 'kms:GetPublicKey']),
     ],
   });
 

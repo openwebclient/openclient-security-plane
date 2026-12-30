@@ -53,6 +53,52 @@ paths:
           description: Device code and user activation code issued
         '400':
           description: Missing deviceId
+  /v1/device-auth/hardened/start:
+    post:
+      summary: Start hardened device activation challenge with ES256 QR payload, per-IP/device rate limits, and fingerprint binding (schemaVersion 1.0.0)
+      responses:
+        '201':
+          description: Hardened challenge and signed QR activation token issued
+        '400':
+          description: Missing deviceId or invalid fingerprint
+        '429':
+          description: Per-IP or per-device rate limit exceeded (includes retryAfterSeconds)
+  /v1/device-auth/qr/verify:
+    post:
+      summary: Verify ES256 signed QR activation payload with single-use nonce replay protection and fingerprint binding
+      responses:
+        '200':
+          description: QR activation payload verified
+        '401':
+          description: Invalid or expired QR signature
+        '403':
+          description: Device fingerprint mismatch or revoked challenge
+        '409':
+          description: QR payload nonce already consumed (QR_PAYLOAD_REPLAYED)
+        '429':
+          description: Per-IP or per-device rate limit exceeded
+  /v1/device-auth/revoke:
+    post:
+      summary: Explicitly revoke a pending or approved device activation challenge and record audit event
+      responses:
+        '200':
+          description: Device activation challenge revoked
+        '400':
+          description: Missing challengeId, deviceCode, or userCode
+        '404':
+          description: Device activation challenge not found
+  /v1/device-auth/audit/{challengeId}:
+    get:
+      summary: Retrieve sanitized device activation audit trail without raw codes or secrets
+      parameters:
+        - name: challengeId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Ordered activation audit entries for the challenge
   /v1/device-auth/approve:
     post:
       summary: Approve or deny pending device activation code from trusted second-screen session

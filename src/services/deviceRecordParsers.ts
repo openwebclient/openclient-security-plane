@@ -56,13 +56,15 @@ export function parseStoredDeviceRecord(raw: DynamoRecord | null): StoredDeviceR
     || typeof verificationUriComplete !== 'string'
     || typeof deviceId !== 'string'
     || typeof clientClass !== 'string'
-    || (status !== 'PENDING' && status !== 'APPROVED' && status !== 'DENIED')
+    || (status !== 'PENDING' && status !== 'APPROVED' && status !== 'DENIED' && status !== 'REVOKED')
     || typeof expiresAtEpochSec !== 'number'
     || typeof intervalSec !== 'number'
   ) {
     return null;
   }
 
+  const challengeId = typeof raw['challengeId'] === 'string' ? raw['challengeId'] : undefined;
+  const fingerprintHash = typeof raw['fingerprintHash'] === 'string' ? raw['fingerprintHash'] : undefined;
   const userId = typeof raw['userId'] === 'string' ? raw['userId'] : undefined;
   const entitlements = parseEntitlementsRecord(raw['entitlements']) ?? undefined;
 
@@ -77,6 +79,8 @@ export function parseStoredDeviceRecord(raw: DynamoRecord | null): StoredDeviceR
     status,
     expiresAtEpochSec,
     intervalSec,
+    ...(challengeId !== undefined ? { challengeId } : {}),
+    ...(fingerprintHash !== undefined ? { fingerprintHash } : {}),
     ...(userId !== undefined ? { userId } : {}),
     ...(entitlements !== undefined ? { entitlements } : {}),
   };

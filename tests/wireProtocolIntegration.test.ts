@@ -305,5 +305,45 @@ describe('Security Plane Wire-Protocol Integration (Dual-Mode Local / Live)', ()
       const delRes = await requestJson('DELETE', `/v1/profiles/acct-wire-1/${profileId}`);
       assert.equal(delRes.status, 200);
     });
+
+    it('supports hardened device activation with signed QR verify, fingerprint binding, revocation, and audit trail over HTTP', async () => {
+      const startRes = await requestJson('POST', '/v1/device-auth/hardened/start', {
+        deviceId: 'tv-wire-hard-1',
+        clientClass: 'smart-tv',
+        deviceFingerprint: { model: 'Bravia-XR', os: 'GoogleTV' },
+        clientIp: '198.51.100.55',
+      });
+      assert.equal(startRes.status, 201);
+      const challengeId = String(startRes.json.data['challengeId']);
+      const qrToken = startRes.json.data['qrToken'];
+      assert.ok(challengeId);
+      assert.ok(qrToken);
+
+      const verifyRes = await requestJson('POST', '/v1/device-auth/qr/verify', {
+        qrToken,
+        deviceFingerprint: { os: 'googletv', model: 'bravia-xr' },
+        clientIp: '198.51.100.55',
+      });
+      assert.equal(verifyRes.status, 200);
+      assert.equal(verifyRes.json.data['valid'], true);
+
+      const replayRes = await requestJson('POST', '/v1/device-auth/qr/verify', {
+        qrToken,
+        deviceFingerprint: { os: 'googletv', model: 'bravia-xr' },
+        clientIp: '198.51.100.55',
+      });
+      assert.equal(replayRes.status, 409);
+
+      const revokeRes = await requestJson('POST', '/v1/device-auth/revoke', {
+        challengeId,
+        reason: 'WIRE_TEST_REVOKE',
+      });
+      assert.equal(revokeRes.status, 200);
+      assert.equal(revokeRes.json.data['status'], 'REVOKED');
+
+      const auditRes = await requestJson('GET', `/v1/device-auth/audit/${challengeId}`);
+      assert.equal(auditRes.status, 200);
+      assert.ok(Array.isArray(auditRes.json.data['entries']) && auditRes.json.data['entries'].length >= 4);
+    });
   });
 });

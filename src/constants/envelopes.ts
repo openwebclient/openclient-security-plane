@@ -35,14 +35,24 @@ export function createFailedResponse(
   message: string,
   statusCode = 400,
   errorCode?: string,
-): HttpResponse<{ errorCode: string } | undefined> {
-  const body: ApiResponseEnvelope<{ errorCode: string } | undefined> = errorCode
-    ? { code: statusCode, type, message, data: { errorCode } }
+  retryAfterSeconds?: number,
+): HttpResponse<{ errorCode: string; retryAfterSeconds?: number } | undefined> {
+  const data = errorCode
+    ? {
+        errorCode,
+        ...(retryAfterSeconds !== undefined ? { retryAfterSeconds } : {}),
+      }
+    : undefined;
+  const body: ApiResponseEnvelope<{ errorCode: string; retryAfterSeconds?: number } | undefined> = data
+    ? { code: statusCode, type, message, data }
     : { code: statusCode, type, message };
+
+  const extraHeaders: Record<string, string> =
+    retryAfterSeconds !== undefined ? { 'retry-after': String(retryAfterSeconds) } : {};
 
   return {
     statusCode,
-    headers: { ...DEFAULT_SECURITY_HEADERS },
+    headers: { ...DEFAULT_SECURITY_HEADERS, ...extraHeaders },
     body,
   };
 }

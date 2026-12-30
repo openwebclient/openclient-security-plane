@@ -4,6 +4,7 @@ import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations
 import type * as lambda from 'aws-cdk-lib/aws-lambda';
 import type { Construct } from 'constructs';
 import { DEFAULT_ALLOWED_CORS_ORIGINS } from '#src/ports/httpIngressPort';
+import { buildDeviceAuthRoutes } from './deviceAuthRoutes.ts';
 import { buildProfilePrefsRoutes, type RouteBinding } from './profilePrefsRoutes.ts';
 
 /**
@@ -61,12 +62,7 @@ export function createSecurityPlaneHttpApi(
   const oauthVaultIntegration = new HttpLambdaIntegration('OAuthVaultIntegration', targets.oauthVaultFn);
 
   const routes: ReadonlyArray<RouteBinding> = [
-    { path: '/healthz', methods: [apigwv2.HttpMethod.GET], integration: deviceAuthIntegration },
-    { path: '/.well-known/jwks.json', methods: [apigwv2.HttpMethod.GET], integration: deviceAuthIntegration },
-    { path: '/v1/device-auth/start', methods: [apigwv2.HttpMethod.POST], integration: deviceAuthIntegration },
-    { path: '/v1/device-auth/approve', methods: [apigwv2.HttpMethod.POST], integration: deviceAuthIntegration },
-    { path: '/v1/device-auth/token', methods: [apigwv2.HttpMethod.POST], integration: deviceAuthIntegration },
-    { path: '/v1/tokens/refresh', methods: [apigwv2.HttpMethod.POST], integration: deviceAuthIntegration },
+    ...buildDeviceAuthRoutes(deviceAuthIntegration),
     { path: '/v1/playback/authorize', methods: [apigwv2.HttpMethod.POST], integration: playbackLeaseIntegration },
     { path: '/v1/playback/heartbeat', methods: [apigwv2.HttpMethod.POST], integration: playbackLeaseIntegration },
     { path: '/v1/playback/leases/{leaseId}', methods: [apigwv2.HttpMethod.DELETE], integration: playbackLeaseIntegration },
