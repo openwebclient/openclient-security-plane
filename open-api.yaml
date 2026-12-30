@@ -133,3 +133,67 @@ paths:
       responses:
         '200':
           description: Aggregated live telemetry summary
+  /v1/config/flags:
+    get:
+      summary: List all schema-validated feature flags merged with built-in safe defaults
+      responses:
+        '200':
+          description: Deterministic sorted list of feature flag definitions
+  /v1/config/flags/{flagKey}:
+    put:
+      summary: Create or update a schema-validated feature flag with rollout rules and release-channel defaults
+      parameters:
+        - name: flagKey
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Feature flag definition saved with incremented version and audit trail entry
+        '400':
+          description: Schema or secret-hygiene validation failure
+  /v1/config/remote/{configKey}:
+    put:
+      summary: Create or update a release-channel remote configuration entry
+      parameters:
+        - name: configKey
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Remote config entry saved with incremented version and audit trail entry
+        '400':
+          description: Invalid namespace, channel, or secret-bearing payload
+        '413':
+          description: Remote config payload exceeds 16 KB ceiling
+  /v1/config/evaluate:
+    post:
+      summary: Evaluate all feature flags and remote configs for a targeting context into a KMS-signed bundle
+      responses:
+        '200':
+          description: KMS-signed configuration bundle with canonical SHA-256 digest
+        '400':
+          description: Invalid evaluation context
+  /v1/config/verify:
+    post:
+      summary: Verify the KMS signature, expiry, and canonical SHA-256 digest of a signed config bundle
+      responses:
+        '200':
+          description: Signed bundle is authentic and untampered
+        '400':
+          description: Bundle signature, digest, or expiry check failed
+  /v1/config/audit/{entityKey}:
+    get:
+      summary: Return immutable audit trail entries for a feature flag or remote config key
+      parameters:
+        - name: entityKey
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Audit trail entries sorted newest-first

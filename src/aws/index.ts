@@ -35,6 +35,7 @@ export {
 } from './ecdsaEncoding.ts';
 export {
   deviceAuthHandler,
+  featureFlagsHandler,
   getLambdaServices,
   loadConfigFromEnv,
   oauthRefreshWorkerHandler,

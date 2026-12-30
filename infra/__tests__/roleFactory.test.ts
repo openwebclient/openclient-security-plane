@@ -5,7 +5,7 @@ import { Template } from 'aws-cdk-lib/assertions';
 import { createSecurityPlaneRoles } from '../roleFactory.ts';
 
 describe('roleFactory', () => {
-  it('should create six distinct least-privilege Lambda IAM roles', () => {
+  it('should create seven distinct least-privilege Lambda IAM roles', () => {
     const app = new cdk.App();
     const stack = new cdk.Stack(app, 'RoleFactoryStack');
 
@@ -23,8 +23,9 @@ describe('roleFactory', () => {
     assert.ok(roles.oauthRefreshWorkerRole);
     assert.ok(roles.ottEdgeRole);
     assert.ok(roles.opsSignalsRole);
+    assert.ok(roles.featureFlagsRole);
 
     const template = Template.fromStack(stack);
-    template.resourceCountIs('AWS::IAM::Role', 6);
+    template.resourceCountIs('AWS::IAM::Role', 7);
   });
 });

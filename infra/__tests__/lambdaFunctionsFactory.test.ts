@@ -11,7 +11,7 @@ import { createSecurityPlaneRoles } from '../roleFactory.ts';
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
 describe('lambdaFunctionsFactory', () => {
-  it('should provision 6 ARM64 Node 24 Lambda functions and encrypted SQS DLQ', () => {
+  it('should provision 7 ARM64 Node 24 Lambda functions and encrypted SQS DLQ', () => {
     const app = new cdk.App();
     const stack = new cdk.Stack(app, 'LambdaFactoryStack');
     const key = new kms.Key(stack, 'Key');
@@ -37,8 +37,8 @@ describe('lambdaFunctionsFactory', () => {
     });
 
     const template = Template.fromStack(stack);
-    template.resourceCountIs('AWS::Lambda::Function', 6);
+    template.resourceCountIs('AWS::Lambda::Function', 7);
     template.resourceCountIs('AWS::SQS::Queue', 1);
-    template.resourceCountIs('AWS::Logs::LogGroup', 6);
+    template.resourceCountIs('AWS::Logs::LogGroup', 7);
   });
 });
