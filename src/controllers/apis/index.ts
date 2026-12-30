@@ -6,6 +6,14 @@ export {
   rotateRefreshTokenController,
   startDeviceAuthController,
 } from './deviceAuthController.ts';
+export {
+  evaluateConfigBundleController,
+  getConfigAuditTrailController,
+  listFeatureFlagsController,
+  upsertFeatureFlagController,
+  upsertRemoteConfigController,
+  verifyConfigBundleController,
+} from './featureFlagController.ts';
 export { getOAuthStatusController, storeOAuthTokenController } from './oauthVaultController.ts';
 export { getOpsSignalsSummaryController, ingestOpsSignalsController } from './opsSignalsController.ts';
 export {

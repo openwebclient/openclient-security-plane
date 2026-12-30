@@ -2,17 +2,23 @@ import { createFailedResponse, createSuccessfulResponse } from '#src/constants/e
 import {
   approveDeviceAuthController,
   authorizePlaybackController,
+  evaluateConfigBundleController,
   exchangeDeviceTokenController,
   getAcceptanceFloorController,
+  getConfigAuditTrailController,
   getJwksController,
   getOAuthStatusController,
   getOpsSignalsSummaryController,
   heartbeatLeaseController,
   ingestOpsSignalsController,
+  listFeatureFlagsController,
   releaseLeaseController,
   rotateRefreshTokenController,
   startDeviceAuthController,
   storeOAuthTokenController,
+  upsertFeatureFlagController,
+  upsertRemoteConfigController,
+  verifyConfigBundleController,
 } from '#src/controllers/apis/index';
 import { composePipeline } from '#src/middleware/pipeline';
 import type { ControllerHandler } from '#src/middleware/types';
@@ -42,6 +48,12 @@ const ROUTES: ReadonlyArray<RouteEntry> = [
   { method: 'POST', openApiPath: '/v1/ops/signals', pattern: /^\/v1\/ops\/signals$/, paramNames: [], handler: ingestOpsSignalsController },
   { method: 'GET', openApiPath: '/v1/ops/signals/summary', pattern: /^\/v1\/ops\/signals\/summary$/, paramNames: [], handler: getOpsSignalsSummaryController },
   { method: 'GET', openApiPath: '/v1/ops/acceptance/floor', pattern: /^\/v1\/ops\/acceptance\/floor$/, paramNames: [], handler: getAcceptanceFloorController },
+  { method: 'GET', openApiPath: '/v1/config/flags', pattern: /^\/v1\/config\/flags$/, paramNames: [], handler: listFeatureFlagsController },
+  { method: 'PUT', openApiPath: '/v1/config/flags/{flagKey}', pattern: /^\/v1\/config\/flags\/([^/]+)$/, paramNames: ['flagKey'], handler: upsertFeatureFlagController },
+  { method: 'PUT', openApiPath: '/v1/config/remote/{configKey}', pattern: /^\/v1\/config\/remote\/([^/]+)$/, paramNames: ['configKey'], handler: upsertRemoteConfigController },
+  { method: 'POST', openApiPath: '/v1/config/evaluate', pattern: /^\/v1\/config\/evaluate$/, paramNames: [], handler: evaluateConfigBundleController },
+  { method: 'POST', openApiPath: '/v1/config/verify', pattern: /^\/v1\/config\/verify$/, paramNames: [], handler: verifyConfigBundleController },
+  { method: 'GET', openApiPath: '/v1/config/audit/{entityKey}', pattern: /^\/v1\/config\/audit\/([^/]+)$/, paramNames: ['entityKey'], handler: getConfigAuditTrailController },
 ];
 
 /**

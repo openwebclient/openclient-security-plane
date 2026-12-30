@@ -15,6 +15,7 @@ export interface SecurityPlaneHttpApiTargets {
   oauthVaultFn: lambda.IFunction;
   ottEdgeFn?: lambda.IFunction;
   opsSignalsFn?: lambda.IFunction;
+  featureFlagsFn?: lambda.IFunction;
   corsAllowOrigins?: ReadonlyArray<string>;
   throttlingRateLimit?: number;
   throttlingBurstLimit?: number;
@@ -115,6 +116,18 @@ export function createSecurityPlaneHttpApi(
       { path: '/v1/ops/signals', methods: [apigwv2.HttpMethod.POST], integration: opsIntegration },
       { path: '/v1/ops/signals/summary', methods: [apigwv2.HttpMethod.GET], integration: opsIntegration },
       { path: '/v1/ops/acceptance/floor', methods: [apigwv2.HttpMethod.GET], integration: opsIntegration },
+    );
+  }
+
+  if (targets.featureFlagsFn) {
+    const featureFlagsIntegration = new HttpLambdaIntegration('FeatureFlagsIntegration', targets.featureFlagsFn);
+    allRoutes.push(
+      { path: '/v1/config/flags', methods: [apigwv2.HttpMethod.GET], integration: featureFlagsIntegration },
+      { path: '/v1/config/flags/{flagKey}', methods: [apigwv2.HttpMethod.PUT], integration: featureFlagsIntegration },
+      { path: '/v1/config/remote/{configKey}', methods: [apigwv2.HttpMethod.PUT], integration: featureFlagsIntegration },
+      { path: '/v1/config/evaluate', methods: [apigwv2.HttpMethod.POST], integration: featureFlagsIntegration },
+      { path: '/v1/config/verify', methods: [apigwv2.HttpMethod.POST], integration: featureFlagsIntegration },
+      { path: '/v1/config/audit/{entityKey}', methods: [apigwv2.HttpMethod.GET], integration: featureFlagsIntegration },
     );
   }
 

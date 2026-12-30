@@ -6,6 +6,7 @@ import type { CreateServicesOverrides, SecurityPlaneServices } from '#src/types/
 import type { UpstreamOAuthClient } from '#src/types/domain';
 import type { SecurityAuditRecord } from '#src/types/event';
 import { DeviceAuthService } from './deviceAuthService.ts';
+import { FeatureFlagService } from './featureFlagService.ts';
 import { OAuthVaultService } from './oauthVaultService.ts';
 import { OpsSignalsService } from './opsSignalsService.ts';
 import { PlaybackLeaseService } from './playbackLeaseService.ts';
@@ -80,6 +81,7 @@ export function createServices(
   const playbackLeaseService = new PlaybackLeaseService(config, store, crypto, nowEpochSec, emitAudit);
   const oauthVaultService = new OAuthVaultService(config, store, crypto, upstreamOAuth, nowEpochSec, emitAudit);
   const opsSignalsService = new OpsSignalsService(config.stage, overrides.onOpsMetricLog);
+  const featureFlagService = new FeatureFlagService(config, store, crypto, nowEpochSec, emitAudit);
 
   return Object.freeze({
     config,
@@ -89,6 +91,7 @@ export function createServices(
     playbackLeaseService,
     oauthVaultService,
     opsSignalsService,
+    featureFlagService,
     emitAudit,
   });
 }
@@ -102,6 +105,7 @@ export {
   type ChecksummedChannelState,
 } from './channelBroadcastService.ts';
 export { DeviceAuthService } from './deviceAuthService.ts';
+export { FeatureFlagService } from './featureFlagService.ts';
 export { OAuthVaultService, type OAuthVaultStatus } from './oauthVaultService.ts';
 export {
   OPS_SIGNALS_LIMITS,
