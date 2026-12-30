@@ -1,4 +1,12 @@
 export {
+  type HardenedDeviceActivationResult,
+  type QrVerificationResult,
+  type RevokeDeviceActivationInput,
+  type RevokeDeviceActivationResult,
+  type StartHardenedActivationInput,
+  type VerifyQrActivationInput,
+} from './activationContracts.ts';
+export {
   canonicalizeQrPayload,
   constantTimeEqual,
   generateActivationSecret,
@@ -19,15 +27,9 @@ export {
   type ActivationAuditEntry,
   type DeviceActivationPolicy,
   type DeviceFingerprintBinding,
-  type HardenedDeviceActivationResult,
   type QrActivationPayload,
-  type QrVerificationResult,
   type RateLimitDecision,
-  type RevokeDeviceActivationInput,
-  type RevokeDeviceActivationResult,
   type SignedQrActivationToken,
-  type StartHardenedActivationInput,
-  type VerifyQrActivationInput,
 } from './activationTypes.ts';
 export {
   signQrActivationPayload,
