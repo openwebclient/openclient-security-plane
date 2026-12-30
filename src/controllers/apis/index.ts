@@ -1,3 +1,4 @@
+export { getAcceptanceFloorController } from './acceptanceController.ts';
 export {
   approveDeviceAuthController,
   exchangeDeviceTokenController,

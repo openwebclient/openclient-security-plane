@@ -3,6 +3,7 @@ export {
   authorizePlaybackController,
   evaluateConfigBundleController,
   exchangeDeviceTokenController,
+  getAcceptanceFloorController,
   getConfigAuditTrailController,
   getJwksController,
   getOAuthStatusController,

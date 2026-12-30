@@ -5,6 +5,7 @@ import * as kms from 'aws-cdk-lib/aws-kms';
 import * as sns from 'aws-cdk-lib/aws-sns';
 import type { Construct } from 'constructs';
 import { resolveCloudSecurityDefaults } from '#src/ports/index';
+import { createSecurityPlaneAlarms, type SecurityPlaneAlarms } from './alarmsFactory.ts';
 import { createSecurityPlaneHttpApi } from './httpApiFactory.ts';
 import { createSecurityPlaneLambdaFunctions } from './lambdaFunctionsFactory.ts';
 import { createGitHubOidcDeployRole } from './oidcDeployRole.ts';
@@ -48,6 +49,7 @@ export class SecurityPlaneStack extends cdk.Stack {
   readonly vaultEncryptionKey: kms.Key;
   readonly refreshTopic: sns.Topic;
   readonly httpApi: apigwv2.HttpApi;
+  readonly alarms: SecurityPlaneAlarms;
 
   constructor(scope: Construct, id: string, props: SecurityPlaneStackProps) {
     super(scope, id, props);
@@ -104,14 +106,7 @@ export class SecurityPlaneStack extends cdk.Stack {
       refreshTopicArn: this.refreshTopic.topicArn,
     });
 
-    const sharedEnv = buildLambdaEnvFromStackProps(
-      props.stage,
-      this.table.tableName,
-      this.signingKey.keyArn,
-      this.vaultEncryptionKey.keyArn,
-      props,
-    );
-
+    const sharedEnv = buildLambdaEnvFromStackProps(props.stage, this.table.tableName, this.signingKey.keyArn, this.vaultEncryptionKey.keyArn, props);
     const fns = createSecurityPlaneLambdaFunctions(this, {
       prefix,
       assetPath: props.lambdaCodeAssetPath ?? resolveDefaultLambdaAssetPath(import.meta.url),
@@ -126,14 +121,11 @@ export class SecurityPlaneStack extends cdk.Stack {
 
     this.httpApi = createSecurityPlaneHttpApi(this, {
       apiName: `${prefix}-http-api`,
-      deviceAuthFn: fns.deviceAuthFn,
-      playbackLeaseFn: fns.playbackLeaseFn,
-      oauthVaultFn: fns.oauthVaultFn,
-      ottEdgeFn: fns.ottEdgeFn,
-      opsSignalsFn: fns.opsSignalsFn,
-      featureFlagsFn: fns.featureFlagsFn,
+      ...fns,
       ...(props.corsAllowOrigins ? { corsAllowOrigins: props.corsAllowOrigins } : {}),
     });
+
+    this.alarms = createSecurityPlaneAlarms(this, { prefix, httpApi: this.httpApi, table: this.table, ...fns });
 
     const oidc = createGitHubOidcDeployRole(this, 'GitHubOidcDeployRole', {
       githubOrg: props.githubOrg,

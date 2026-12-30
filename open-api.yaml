@@ -133,6 +133,12 @@ paths:
       responses:
         '200':
           description: Aggregated live telemetry summary
+  /v1/ops/acceptance/floor:
+    get:
+      summary: Return canonical service-acceptance verification floor policy and SLA budgets
+      responses:
+        '200':
+          description: Deterministic service-acceptance verification floor contract
   /v1/config/flags:
     get:
       summary: List all schema-validated feature flags merged with built-in safe defaults

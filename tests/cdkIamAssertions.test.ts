@@ -212,7 +212,7 @@ describe('SecurityPlaneStack AWS CDK Least-Privilege IAM Assertions', () => {
         AllowOrigins: [...DEPLOYMENT_DEFAULTS.corsAllowOrigins],
       },
     });
-    template.resourceCountIs('AWS::ApiGatewayV2::Route', 49);
+    template.resourceCountIs('AWS::ApiGatewayV2::Route', 50);
     template.resourceCountIs('AWS::SNS::Subscription', 1);
 
     template.hasResourceProperties('AWS::Lambda::Function', {
