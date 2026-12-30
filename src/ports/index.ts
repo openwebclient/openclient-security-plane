@@ -20,6 +20,15 @@ export {
   type PublicJwk,
 } from './kmsPort.ts';
 export {
+  type RealtimeWssCloseHandler,
+  type RealtimeWssErrorHandler,
+  type RealtimeWssMessageHandler,
+  type RealtimeWssOpenHandler,
+  type RealtimeWssPort,
+  type RealtimeWssReadyState,
+  type RealtimeWssSocket,
+} from './realtimeWssPort.ts';
+export {
   createManagedSecretVault,
   type ManagedSecretVaultOptions,
   type SecretAndConfigVaultPort,

@@ -1,10 +1,11 @@
 import net from 'node:net';
 import { SecurityDomainError } from '#src/errors/index';
 
-/** Explicit hostname and port allowlist policy for fail-closed outbound SSRF validation. */
+/** Explicit hostname, port, and scheme allowlist policy for fail-closed outbound SSRF validation. */
 export interface SsrfAllowlistPolicy {
   readonly allowedHosts: ReadonlyArray<string>;
   readonly allowedPorts?: ReadonlyArray<number> | undefined;
+  readonly allowedSchemes?: ReadonlyArray<'https:' | 'wss:'> | undefined;
 }
 
 /** Validated outbound HTTPS URL normalized for downstream HTTP client dispatch. */
@@ -72,8 +73,14 @@ export function validateOutboundUrl(rawUrl: string, policy: SsrfAllowlistPolicy)
     throw new SecurityDomainError('Forbidden', 'SSRF_INVALID_URL', 'Malformed outbound URL.', 403);
   }
 
-  if (parsed.protocol !== 'https:') {
-    throw new SecurityDomainError('Forbidden', 'SSRF_SCHEME_BLOCKED', 'Only HTTPS outbound URLs are permitted.', 403);
+  const allowedSchemes: ReadonlyArray<string> = policy.allowedSchemes ?? ['https:'];
+  if (!allowedSchemes.includes(parsed.protocol)) {
+    throw new SecurityDomainError(
+      'Forbidden',
+      'SSRF_SCHEME_BLOCKED',
+      `Only ${allowedSchemes.join(', ')} outbound URLs are permitted.`,
+      403,
+    );
   }
   if (parsed.username !== '' || parsed.password !== '') {
     throw new SecurityDomainError('Forbidden', 'SSRF_CREDENTIALS_BLOCKED', 'URL userinfo credentials are not permitted.', 403);

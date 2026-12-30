@@ -74,4 +74,13 @@ describe('ssrfAllowlist', () => {
       (err: unknown) => err instanceof SecurityDomainError && err.errorCode === 'SSRF_PORT_BLOCKED',
     );
   });
+
+  it('validates wss:// when allowedSchemes includes wss: and blocks ws://', () => {
+    const wss = validateOutboundUrl('wss://api.example-live.net/ws', { ...POLICY, allowedSchemes: ['wss:'] });
+    assert.equal(wss.href, 'wss://api.example-live.net/ws');
+    assert.throws(
+      () => validateOutboundUrl('ws://api.example-live.net/ws', { ...POLICY, allowedSchemes: ['wss:'] }),
+      (err: unknown) => err instanceof SecurityDomainError && err.errorCode === 'SSRF_SCHEME_BLOCKED',
+    );
+  });
 });
