@@ -89,7 +89,28 @@ export async function exchangeDeviceTokenController(event: RequestWithDependenci
     return createFailedResponse('Invalid Request', 'Field "deviceCode" is required.', 400);
   }
 
-  const tokens = await event.dependencies.deviceAuthService.exchangeDeviceCode(deviceCode, event.correlationId);
+  const rawFingerprint = event.body?.['deviceFingerprint'];
+  const deviceFingerprint =
+    typeof rawFingerprint === 'string'
+      ? rawFingerprint.trim()
+      : typeof rawFingerprint === 'object' && rawFingerprint !== null && !Array.isArray(rawFingerprint)
+        ? (rawFingerprint as Readonly<Record<string, unknown>>)
+        : undefined;
+
+  const forwarded = event.headers['x-forwarded-for'];
+  const bodyIp = event.body?.['clientIp'];
+  const clientIp =
+    typeof forwarded === 'string' && forwarded.trim()
+      ? forwarded.split(',')[0]?.trim()
+      : typeof bodyIp === 'string' && bodyIp.trim()
+        ? bodyIp.trim()
+        : undefined;
+
+  const tokens = await event.dependencies.deviceAuthService.exchangeDeviceCode(
+    deviceCode,
+    event.correlationId,
+    { deviceFingerprint, clientIp },
+  );
 
   return createSuccessfulResponse('Device tokens issued', tokens, 200);
 }

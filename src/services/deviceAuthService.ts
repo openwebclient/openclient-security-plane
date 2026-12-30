@@ -1,11 +1,31 @@
 import { PARTITION_PREFIXES, SECURITY_AUDIT_EVENTS } from '#src/constants/security';
 import type { KmsCryptoProvider } from '#src/crypto/kmsSigner';
 import { generateOpaqueToken, generateUserCode, sha256Hex, signJwt } from '#src/crypto/tokenUtils';
+import {
+  constantTimeEqual,
+  listActivationAuditEntries,
+  normalizeAndHashFingerprint,
+  type ActivationAuditEntry,
+  type HardenedDeviceActivationResult,
+  type QrVerificationResult,
+  type RevokeDeviceActivationInput,
+  type RevokeDeviceActivationResult,
+  type StartHardenedActivationInput,
+  type VerifyQrActivationInput,
+} from '#src/deviceActivation/index';
 import { SecurityDomainError } from '#src/errors/index';
 import type { DynamoDocumentStore } from '#src/storage/dynamoClient';
 import type { SecurityPlaneConfig } from '#src/types/config';
 import type { DeviceAuthorizationRecord, IssuedTokenPair, UserEntitlements } from '#src/types/domain';
 import type { SecurityAuditRecord } from '#src/types/event';
+import {
+  enforceActivationRateLimits,
+  recordActivationAudit,
+  revokeActivation,
+  startHardenedActivation,
+  verifyQrActivation,
+  type HardeningContext,
+} from './deviceActivationHardening.ts';
 import { parseDeviceCodeLink, parseStoredDeviceRecord, parseStoredTokenFamily } from './deviceRecordParsers.ts';
 import type { StoredDeviceRecord } from './serviceHelpers.ts';
 
@@ -58,6 +78,31 @@ export class DeviceAuthService {
     return record;
   }
 
+  async startHardenedDeviceAuthorization(
+    input: StartHardenedActivationInput,
+    correlationId: string,
+  ): Promise<HardenedDeviceActivationResult> {
+    return startHardenedActivation(this.hardeningContext(), input, correlationId);
+  }
+
+  async verifyQrActivationToken(
+    input: VerifyQrActivationInput,
+    correlationId: string,
+  ): Promise<QrVerificationResult> {
+    return verifyQrActivation(this.hardeningContext(), input, correlationId);
+  }
+
+  async revokeDeviceAuthorization(
+    input: RevokeDeviceActivationInput,
+    correlationId: string,
+  ): Promise<RevokeDeviceActivationResult> {
+    return revokeActivation(this.hardeningContext(), input, correlationId);
+  }
+
+  async getActivationAuditTrail(challengeId: string): Promise<ReadonlyArray<ActivationAuditEntry>> {
+    return listActivationAuditEntries(this.store, challengeId);
+  }
+
   async approveDeviceAuthorization(
     userCode: string,
     userId: string,
@@ -70,6 +115,7 @@ export class DeviceAuthService {
 
     const existing = parseStoredDeviceRecord(await this.store.getItem(`${PARTITION_PREFIXES.DEVICE}${link.deviceCode}`, 'META', true));
     if (!existing) throw new SecurityDomainError('Not Found', 'DEVICE_CODE_NOT_FOUND', 'Device activation code expired.', 404);
+    if (existing.status === 'REVOKED') throw new SecurityDomainError('Forbidden', 'DEVICE_ACTIVATION_REVOKED', 'Device activation challenge has been revoked.', 403);
 
     const updated: StoredDeviceRecord = { ...existing, status: approve ? 'APPROVED' : 'DENIED', userId, entitlements };
     await this.store.putItem(updated);
@@ -78,10 +124,30 @@ export class DeviceAuthService {
     return updated;
   }
 
-  async exchangeDeviceCode(deviceCode: string, correlationId: string): Promise<IssuedTokenPair> {
+  async exchangeDeviceCode(
+    deviceCode: string,
+    correlationId: string,
+    options?: { deviceFingerprint?: string | Readonly<Record<string, unknown>> | undefined; clientIp?: string | undefined },
+  ): Promise<IssuedTokenPair> {
     const pk = `${PARTITION_PREFIXES.DEVICE}${deviceCode}`;
     const record = parseStoredDeviceRecord(await this.store.getItem(pk, 'META', true));
-    if (!record) throw new SecurityDomainError('Invalid Grant', 'EXPIRED_TOKEN', 'Device code expired or unknown.', 400);
+    if (!record || !constantTimeEqual(record.deviceCode, deviceCode)) {
+      throw new SecurityDomainError('Invalid Grant', 'EXPIRED_TOKEN', 'Device code expired or unknown.', 400);
+    }
+
+    if (options?.clientIp) {
+      await enforceActivationRateLimits(this.hardeningContext(), {
+        deviceId: record.deviceId,
+        clientIp: options.clientIp,
+        challengeId: record.challengeId,
+        correlationId,
+      });
+    }
+
+    if (record.status === 'REVOKED') {
+      throw new SecurityDomainError('Forbidden', 'DEVICE_ACTIVATION_REVOKED', 'Device activation challenge has been revoked.', 403);
+    }
+
     if (record.status === 'PENDING') throw new SecurityDomainError('Authorization Pending', 'AUTHORIZATION_PENDING', 'User has not yet approved the device.', 428);
 
     if (record.status === 'DENIED' || !record.userId || !record.entitlements) {
@@ -89,10 +155,42 @@ export class DeviceAuthService {
       throw new SecurityDomainError('Access Denied', 'ACCESS_DENIED', 'Device authorization was denied.', 403);
     }
 
+    if (record.fingerprintHash) {
+      const presented = options?.deviceFingerprint ? normalizeAndHashFingerprint(options.deviceFingerprint) : null;
+      if (!presented || !constantTimeEqual(record.fingerprintHash, presented.fingerprintHash)) {
+        await recordActivationAudit(this.hardeningContext(), {
+          challengeId: record.challengeId ?? deviceCode,
+          deviceId: record.deviceId,
+          action: 'FINGERPRINT_MISMATCH',
+          severity: 'HIGH',
+          correlationId,
+          auditEventType: SECURITY_AUDIT_EVENTS.DEVICE_AUTH_FINGERPRINT_MISMATCH,
+          clientIp: options?.clientIp,
+          fingerprintHash: presented?.fingerprintHash,
+          reason: presented ? 'FINGERPRINT_HASH_MISMATCH' : 'MISSING_FINGERPRINT',
+        });
+        throw new SecurityDomainError('Forbidden', 'DEVICE_FINGERPRINT_MISMATCH', 'Device fingerprint does not match the activation challenge.', 403);
+      }
+    }
+
     await this.store.deleteItem(pk, 'META');
+    await this.store.deleteItem(`${PARTITION_PREFIXES.USER_CODE}${record.userCode}`, 'LINK');
     const pair = await this.issueGeneration(generateOpaqueToken(16), record.userId, record.deviceId, record.entitlements, 1, []);
 
-    this.audit(correlationId, SECURITY_AUDIT_EVENTS.TOKEN_ISSUED, 'INFO', { userId: record.userId, deviceId: record.deviceId, familyId: pair.familyId });
+    if (record.challengeId) {
+      await recordActivationAudit(this.hardeningContext(), {
+        challengeId: record.challengeId,
+        deviceId: record.deviceId,
+        action: 'CODE_EXCHANGED',
+        severity: 'INFO',
+        correlationId,
+        auditEventType: SECURITY_AUDIT_EVENTS.TOKEN_ISSUED,
+        clientIp: options?.clientIp,
+        fingerprintHash: record.fingerprintHash,
+      });
+    } else {
+      this.audit(correlationId, SECURITY_AUDIT_EVENTS.TOKEN_ISSUED, 'INFO', { userId: record.userId, deviceId: record.deviceId, familyId: pair.familyId });
+    }
     return pair;
   }
 
@@ -138,6 +236,16 @@ export class DeviceAuthService {
     });
 
     return { accessToken, refreshToken, tokenType: 'Bearer', expiresInSec: this.config.accessTokenTtlSec, familyId, generation };
+  }
+
+  private hardeningContext(): HardeningContext {
+    return {
+      config: this.config,
+      store: this.store,
+      crypto: this.crypto,
+      nowEpochSec: this.nowEpochSec,
+      emitAudit: this.emitAudit,
+    };
   }
 
   private audit(correlationId: string, eventType: string, severity: 'INFO' | 'WARN' | 'HIGH', details: Record<string, unknown>): void {

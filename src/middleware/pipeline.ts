@@ -33,7 +33,13 @@ export function errorEnvelopeMiddleware(): Middleware {
       return await next(event);
     } catch (err: unknown) {
       if (err instanceof SecurityDomainError) {
-        return createFailedResponse(err.errorType, err.message, err.statusCode, err.errorCode);
+        return createFailedResponse(
+          err.errorType,
+          err.message,
+          err.statusCode,
+          err.errorCode,
+          err.retryAfterSeconds,
+        );
       }
 
       throw err;

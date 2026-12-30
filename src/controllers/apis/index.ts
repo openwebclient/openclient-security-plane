@@ -1,5 +1,11 @@
 export { getAcceptanceFloorController } from './acceptanceController.ts';
 export {
+  getActivationAuditController,
+  revokeDeviceActivationController,
+  startHardenedDeviceAuthController,
+  verifyQrActivationController,
+} from './deviceActivationHardeningController.ts';
+export {
   approveDeviceAuthController,
   exchangeDeviceTokenController,
   getJwksController,

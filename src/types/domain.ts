@@ -2,13 +2,15 @@
  * RFC 8628 device activation challenge displayed on Smart TVs and consoles.
  */
 export interface DeviceAuthorizationRecord {
+  challengeId?: string | undefined;
   deviceCode: string;
   userCode: string;
   verificationUri: string;
   verificationUriComplete: string;
   deviceId: string;
   clientClass: string;
-  status: 'PENDING' | 'APPROVED' | 'DENIED';
+  fingerprintHash?: string | undefined;
+  status: 'PENDING' | 'APPROVED' | 'DENIED' | 'REVOKED';
   userId?: string | undefined;
   entitlements?: UserEntitlements | undefined;
   expiresAtEpochSec: number;

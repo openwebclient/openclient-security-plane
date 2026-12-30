@@ -147,7 +147,7 @@ describe('SecurityPlaneStack AWS CDK Least-Privilege IAM Assertions', () => {
           s.Condition?.Null?.['dynamodb:LeadingKeys'] === 'false',
       );
 
-    assert.ok(hasLeadingKeys(deviceAuthPolicy, ['DEVICE#*', 'USERCODE#*', 'TOKEN#*']));
+    assert.ok(hasLeadingKeys(deviceAuthPolicy, ['DEVICE#*', 'USERCODE#*', 'TOKEN#*', 'RATE_LIMIT#*', 'QR_NONCE#*', 'ACTIVATION_AUDIT#*']));
     assert.ok(hasLeadingKeys(playbackLeasePolicy, ['LEASE#*']));
     assert.ok(hasLeadingKeys(oauthVaultPolicy, ['VAULT#*']));
     assert.ok(hasLeadingKeys(refreshWorkerPolicy, ['VAULT#*']));
@@ -216,7 +216,7 @@ describe('SecurityPlaneStack AWS CDK Least-Privilege IAM Assertions', () => {
         AllowOrigins: [...DEPLOYMENT_DEFAULTS.corsAllowOrigins],
       },
     });
-    template.resourceCountIs('AWS::ApiGatewayV2::Route', 60);
+    template.resourceCountIs('AWS::ApiGatewayV2::Route', 64);
     template.resourceCountIs('AWS::SNS::Subscription', 1);
 
     template.hasResourceProperties('AWS::Lambda::Function', {

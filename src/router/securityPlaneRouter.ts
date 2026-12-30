@@ -8,6 +8,7 @@ import {
   evaluateConfigBundleController,
   exchangeDeviceTokenController,
   getAcceptanceFloorController,
+  getActivationAuditController,
   getConfigAuditTrailController,
   getJwksController,
   getOAuthStatusController,
@@ -19,9 +20,11 @@ import {
   listFeatureFlagsController,
   listProfilesController,
   releaseLeaseController,
+  revokeDeviceActivationController,
   rotateRefreshTokenController,
   setProfilePinController,
   startDeviceAuthController,
+  startHardenedDeviceAuthController,
   storeOAuthTokenController,
   syncPreferencesController,
   updateProfileController,
@@ -29,6 +32,7 @@ import {
   upsertRemoteConfigController,
   verifyConfigBundleController,
   verifyProfilePinController,
+  verifyQrActivationController,
 } from '#src/controllers/apis/index';
 import { composePipeline } from '#src/middleware/pipeline';
 import type { ControllerHandler } from '#src/middleware/types';
@@ -47,6 +51,10 @@ const ROUTES: ReadonlyArray<RouteEntry> = [
   { method: 'GET', openApiPath: '/healthz', pattern: /^\/healthz$/, paramNames: [], handler: async () => createSuccessfulResponse('ok', { status: 'healthy' }) },
   { method: 'GET', openApiPath: '/.well-known/jwks.json', pattern: /^\/\.well-known\/jwks\.json$/, paramNames: [], handler: getJwksController },
   { method: 'POST', openApiPath: '/v1/device-auth/start', pattern: /^\/v1\/device-auth\/start$/, paramNames: [], handler: startDeviceAuthController },
+  { method: 'POST', openApiPath: '/v1/device-auth/hardened/start', pattern: /^\/v1\/device-auth\/hardened\/start$/, paramNames: [], handler: startHardenedDeviceAuthController },
+  { method: 'POST', openApiPath: '/v1/device-auth/qr/verify', pattern: /^\/v1\/device-auth\/qr\/verify$/, paramNames: [], handler: verifyQrActivationController },
+  { method: 'POST', openApiPath: '/v1/device-auth/revoke', pattern: /^\/v1\/device-auth\/revoke$/, paramNames: [], handler: revokeDeviceActivationController },
+  { method: 'GET', openApiPath: '/v1/device-auth/audit/{challengeId}', pattern: /^\/v1\/device-auth\/audit\/([^/]+)$/, paramNames: ['challengeId'], handler: getActivationAuditController },
   { method: 'POST', openApiPath: '/v1/device-auth/approve', pattern: /^\/v1\/device-auth\/approve$/, paramNames: [], handler: approveDeviceAuthController },
   { method: 'POST', openApiPath: '/v1/device-auth/token', pattern: /^\/v1\/device-auth\/token$/, paramNames: [], handler: exchangeDeviceTokenController },
   { method: 'POST', openApiPath: '/v1/tokens/refresh', pattern: /^\/v1\/tokens\/refresh$/, paramNames: [], handler: rotateRefreshTokenController },
