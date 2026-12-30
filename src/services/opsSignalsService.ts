@@ -92,12 +92,17 @@ export class OpsSignalsService {
     };
 
     const routeViews: Record<string, number> = {};
+    const errorCountsByCode: Record<string, number> = {};
     const lcpValues: number[] = [];
     const startupValues: number[] = [];
     let latestMemory: OpsSignalsSummary['latestMemory'] = null;
 
     for (const ev of this.retained) {
       countsByKind[ev.kind] += 1;
+
+      if (ev.kind === 'runtime_error' && ev.errorCode) {
+        errorCountsByCode[ev.errorCode] = (errorCountsByCode[ev.errorCode] ?? 0) + 1;
+      }
 
       if (ev.kind === 'route_view' && ev.route) {
         routeViews[ev.route] = (routeViews[ev.route] ?? 0) + 1;
@@ -122,6 +127,7 @@ export class OpsSignalsService {
       countsByKind: Object.freeze(countsByKind),
       routeViews: Object.freeze(routeViews),
       errorCount: countsByKind.runtime_error,
+      errorCountsByCode: Object.freeze(errorCountsByCode),
       lcpP95Ms: computeOpsP95(lcpValues),
       playbackStartupP95Ms: computeOpsP95(startupValues),
       latestMemory,

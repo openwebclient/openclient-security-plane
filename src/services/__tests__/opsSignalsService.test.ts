@@ -30,7 +30,7 @@ describe('OpsSignalsService', () => {
         { kind: 'web_vital', name: 'LCP', value: 1120, route: '/' },
         { kind: 'playback_qoe', name: 'startup_ms', value: 340, route: '/player' },
         { kind: 'route_view', name: 'navigate', route: '/player' },
-        { kind: 'runtime_error', name: 'TypeError', attrs: { accessToken: 'secret-123', detail: 'boom' } },
+        { kind: 'runtime_error', name: 'TypeError', errorCode: 'ERR-NET-001', correlationId: 'corr-1', attrs: { accessToken: 'secret-123', detail: 'boom' } },
         { kind: 'memory_snapshot', name: 'residency', attrs: { mountedComponents: 14, reclaimedRegions: 3, jsHeapUsedMb: 42.5 } },
         { kind: 'disallowed_kind', name: 'ignored' },
       ],
@@ -45,6 +45,7 @@ describe('OpsSignalsService', () => {
     const summary = svc.getSummary();
     assert.equal(summary.totalIngested, 5);
     assert.equal(summary.errorCount, 1);
+    assert.deepEqual(summary.errorCountsByCode, { 'ERR-NET-001': 1 });
     assert.equal(summary.lcpP95Ms, 1120);
     assert.equal(summary.playbackStartupP95Ms, 340);
     assert.equal(summary.routeViews['/player'], 1);
