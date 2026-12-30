@@ -2,46 +2,18 @@ import { createFailedResponse, createSuccessfulResponse } from '#src/constants/e
 import {
   isValidReleaseChannel,
   isValidValueType,
-  type EvaluationContext,
   type FeatureFlagValue,
   type ReleaseChannel,
   type RolloutRule,
-  type SignedConfigBundle,
 } from '#src/featureFlags/index';
 import type { RequestWithDependencies } from '#src/middleware/types';
 import type { HttpResponse } from '#src/types/event';
-
-function isRecord(val: unknown): val is Record<string, unknown> {
-  return typeof val === 'object' && val !== null && !Array.isArray(val);
-}
-
-function readOptionalString(body: Record<string, unknown>, key: string): string | undefined {
-  const val = body[key];
-  return typeof val === 'string' && val.trim().length > 0 ? val : undefined;
-}
-
-function buildEvaluationContext(body: Record<string, unknown> | undefined): EvaluationContext | null {
-  if (!body) return {};
-  const rawChannel = body['releaseChannel'];
-  if (rawChannel !== undefined && !isValidReleaseChannel(rawChannel)) {
-    return null;
-  }
-
-  const userId = readOptionalString(body, 'userId');
-  const deviceId = readOptionalString(body, 'deviceId');
-  const deviceClass = readOptionalString(body, 'deviceClass');
-  const countryCode = readOptionalString(body, 'countryCode');
-  const appVersion = readOptionalString(body, 'appVersion');
-
-  return {
-    ...(userId !== undefined ? { userId } : {}),
-    ...(deviceId !== undefined ? { deviceId } : {}),
-    ...(deviceClass !== undefined ? { deviceClass } : {}),
-    ...(countryCode !== undefined ? { countryCode } : {}),
-    ...(rawChannel !== undefined ? { releaseChannel: rawChannel } : {}),
-    ...(appVersion !== undefined ? { appVersion } : {}),
-  };
-}
+import {
+  buildEvaluationContext,
+  isRecord,
+  isSignedConfigBundle,
+  readOptionalString,
+} from './featureFlagControllerHelpers.ts';
 
 /** Creates or updates a schema-validated feature flag (`PUT /v1/config/flags/{flagKey}`). */
 export async function upsertFeatureFlagController(event: RequestWithDependencies): Promise<HttpResponse> {
@@ -122,16 +94,6 @@ export async function evaluateConfigBundleController(event: RequestWithDependenc
   const bundle = await event.dependencies.featureFlagService.evaluateAndSignBundle(context);
 
   return createSuccessfulResponse('Signed config bundle evaluated', bundle, 200, { 'cache-control': 'no-store' });
-}
-
-function isSignedConfigBundle(val: Record<string, unknown>): val is Record<string, unknown> & SignedConfigBundle {
-  return (
-    typeof val['signatureJwt'] === 'string' &&
-    typeof val['digestSha256'] === 'string' &&
-    isValidReleaseChannel(val['releaseChannel']) &&
-    isRecord(val['flags']) &&
-    isRecord(val['configs'])
-  );
 }
 
 /** Verifies a KMS-signed feature-flag & remote-config bundle (`POST /v1/config/verify`). */
