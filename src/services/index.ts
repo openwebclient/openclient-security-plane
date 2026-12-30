@@ -143,6 +143,14 @@ export {
 } from './partnerFanoutService.ts';
 export { PlaybackLeaseService, type PlaybackAuthorizeInput } from './playbackLeaseService.ts';
 export { ProfilePreferencesService } from './profilePreferencesService.ts';
+export { RealtimeWssBridge } from './realtimeWssBridge.ts';
+export { normalizeRealtimeFrame, TokenBucketLimiter } from './realtimeWssNormalize.ts';
+export type {
+  NormalizedRealtimeEvent,
+  RealtimeEventKind,
+  RealtimeWssBridgeOptions,
+  RealtimeWssBridgeState,
+} from './realtimeWssTypes.ts';
 export {
   assertAllowedOutboundUrl,
   validateOutboundUrl,
