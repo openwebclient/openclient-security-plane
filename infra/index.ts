@@ -1,3 +1,8 @@
+export {
+  createSecurityPlaneAlarms,
+  type AlarmsFactoryOptions,
+  type SecurityPlaneAlarms,
+} from './alarmsFactory.ts';
 export { DEPLOYMENT_DEFAULTS } from './deploymentDefaults.ts';
 export {
   createSecurityPlaneHttpApi,

@@ -114,6 +114,7 @@ export function createSecurityPlaneHttpApi(
     allRoutes.push(
       { path: '/v1/ops/signals', methods: [apigwv2.HttpMethod.POST], integration: opsIntegration },
       { path: '/v1/ops/signals/summary', methods: [apigwv2.HttpMethod.GET], integration: opsIntegration },
+      { path: '/v1/ops/acceptance/floor', methods: [apigwv2.HttpMethod.GET], integration: opsIntegration },
     );
   }
 

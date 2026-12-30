@@ -2,6 +2,7 @@ export {
   approveDeviceAuthController,
   authorizePlaybackController,
   exchangeDeviceTokenController,
+  getAcceptanceFloorController,
   getJwksController,
   getOAuthStatusController,
   getOpsSignalsSummaryController,

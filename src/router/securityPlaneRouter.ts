@@ -3,6 +3,7 @@ import {
   approveDeviceAuthController,
   authorizePlaybackController,
   exchangeDeviceTokenController,
+  getAcceptanceFloorController,
   getJwksController,
   getOAuthStatusController,
   getOpsSignalsSummaryController,
@@ -40,6 +41,7 @@ const ROUTES: ReadonlyArray<RouteEntry> = [
   { method: 'GET', openApiPath: '/v1/vault/tokens/{provider}/status', pattern: /^\/v1\/vault\/tokens\/([^/]+)\/status$/, paramNames: ['provider'], handler: getOAuthStatusController },
   { method: 'POST', openApiPath: '/v1/ops/signals', pattern: /^\/v1\/ops\/signals$/, paramNames: [], handler: ingestOpsSignalsController },
   { method: 'GET', openApiPath: '/v1/ops/signals/summary', pattern: /^\/v1\/ops\/signals\/summary$/, paramNames: [], handler: getOpsSignalsSummaryController },
+  { method: 'GET', openApiPath: '/v1/ops/acceptance/floor', pattern: /^\/v1\/ops\/acceptance\/floor$/, paramNames: [], handler: getAcceptanceFloorController },
 ];
 
 /**

@@ -5,6 +5,7 @@ import * as kms from 'aws-cdk-lib/aws-kms';
 import * as sns from 'aws-cdk-lib/aws-sns';
 import type { Construct } from 'constructs';
 import { resolveCloudSecurityDefaults } from '#src/ports/index';
+import { createSecurityPlaneAlarms, type SecurityPlaneAlarms } from './alarmsFactory.ts';
 import { createSecurityPlaneHttpApi } from './httpApiFactory.ts';
 import { createSecurityPlaneLambdaFunctions } from './lambdaFunctionsFactory.ts';
 import { createGitHubOidcDeployRole } from './oidcDeployRole.ts';
@@ -48,6 +49,7 @@ export class SecurityPlaneStack extends cdk.Stack {
   readonly vaultEncryptionKey: kms.Key;
   readonly refreshTopic: sns.Topic;
   readonly httpApi: apigwv2.HttpApi;
+  readonly alarms: SecurityPlaneAlarms;
 
   constructor(scope: Construct, id: string, props: SecurityPlaneStackProps) {
     super(scope, id, props);
@@ -132,6 +134,16 @@ export class SecurityPlaneStack extends cdk.Stack {
       ottEdgeFn: fns.ottEdgeFn,
       opsSignalsFn: fns.opsSignalsFn,
       ...(props.corsAllowOrigins ? { corsAllowOrigins: props.corsAllowOrigins } : {}),
+    });
+
+    this.alarms = createSecurityPlaneAlarms(this, {
+      prefix,
+      httpApi: this.httpApi,
+      table: this.table,
+      deviceAuthFn: fns.deviceAuthFn,
+      playbackLeaseFn: fns.playbackLeaseFn,
+      oauthVaultFn: fns.oauthVaultFn,
+      refreshDlq: fns.refreshDlq,
     });
 
     const oidc = createGitHubOidcDeployRole(this, 'GitHubOidcDeployRole', {
