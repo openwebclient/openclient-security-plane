@@ -1,0 +1,50 @@
+export { hashProfilePin, verifyProfilePinHash } from './pinCrypto.ts';
+export {
+  buildDefaultPreferences,
+  parsePreferencesRecord,
+  parseProfileRecord,
+  toPrefsPk,
+  toPrefsSk,
+  toProfilePk,
+  toProfileSk,
+  toPublicProfileView,
+} from './profileParsers.ts';
+export {
+  deleteProfileAndPrefs,
+  listAccountProfiles,
+  loadPreferences,
+  loadProfile,
+  savePreferences,
+  saveProfile,
+} from './profileStore.ts';
+export {
+  DEFAULT_PROFILE_PREFERENCES,
+  PROFILE_LIMITS,
+  PROFILE_SCHEMA_VERSION,
+  SUPPORTED_CAPTION_SIZES,
+  SUPPORTED_MATURITY_RATINGS,
+  SUPPORTED_PLAYBACK_QUALITIES,
+  type CaptionSize,
+  type ContentRatingCheckResult,
+  type CreateProfileInput,
+  type MaturityRating,
+  type PlaybackQuality,
+  type ProfilePreferences,
+  type ProfilePublicView,
+  type ProfileRecord,
+  type SetProfilePinInput,
+  type SyncPreferencesInput,
+  type UpdateProfileInput,
+} from './profileTypes.ts';
+export {
+  assertValidIdentifier,
+  isValidCaptionSize,
+  isValidMaturityRating,
+  isValidPlaybackQuality,
+  validateCreateProfileInput,
+  validateDisplayName,
+  validateLocale,
+  validatePinFormat,
+  validateSyncPreferencesInput,
+  validateUpdateProfileInput,
+} from './profileValidation.ts';

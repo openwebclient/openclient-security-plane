@@ -10,6 +10,7 @@ import { FeatureFlagService } from './featureFlagService.ts';
 import { OAuthVaultService } from './oauthVaultService.ts';
 import { OpsSignalsService } from './opsSignalsService.ts';
 import { PlaybackLeaseService } from './playbackLeaseService.ts';
+import { ProfilePreferencesService } from './profilePreferencesService.ts';
 
 const REQUIRED_CONFIG_KEYS: ReadonlyArray<keyof SecurityPlaneConfig> = [
   'stage',
@@ -82,6 +83,7 @@ export function createServices(
   const oauthVaultService = new OAuthVaultService(config, store, crypto, upstreamOAuth, nowEpochSec, emitAudit);
   const opsSignalsService = new OpsSignalsService(config.stage, overrides.onOpsMetricLog);
   const featureFlagService = new FeatureFlagService(config, store, crypto, nowEpochSec, emitAudit);
+  const profilePreferencesService = new ProfilePreferencesService(store, nowEpochSec, emitAudit);
 
   return Object.freeze({
     config,
@@ -92,6 +94,7 @@ export function createServices(
     oauthVaultService,
     opsSignalsService,
     featureFlagService,
+    profilePreferencesService,
     emitAudit,
   });
 }
@@ -125,3 +128,4 @@ export {
   type PartnerFanoutReport,
 } from './partnerFanoutService.ts';
 export { PlaybackLeaseService, type PlaybackAuthorizeInput } from './playbackLeaseService.ts';
+export { ProfilePreferencesService } from './profilePreferencesService.ts';

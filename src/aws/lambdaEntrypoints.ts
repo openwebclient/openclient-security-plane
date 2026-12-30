@@ -144,3 +144,10 @@ export async function featureFlagsHandler(event: ApiGatewayHttpV2Event): Promise
 
   return createHttpApiLambdaHandler(services)(event);
 }
+
+/** AWS Lambda entrypoint for multi-profile CRUD, parental-ratings PIN, and cross-device preference sync. */
+export async function profilePrefsHandler(event: ApiGatewayHttpV2Event): Promise<ApiGatewayHttpV2Result> {
+  const services = await getLambdaServices(process.env);
+
+  return createHttpApiLambdaHandler(services)(event);
+}

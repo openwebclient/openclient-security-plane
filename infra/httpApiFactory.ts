@@ -4,6 +4,7 @@ import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations
 import type * as lambda from 'aws-cdk-lib/aws-lambda';
 import type { Construct } from 'constructs';
 import { DEFAULT_ALLOWED_CORS_ORIGINS } from '#src/ports/httpIngressPort';
+import { buildProfilePrefsRoutes, type RouteBinding } from './profilePrefsRoutes.ts';
 
 /**
  * Least-privilege HTTP Lambda targets wired behind the Security Plane API Gateway HTTP API.
@@ -16,18 +17,13 @@ export interface SecurityPlaneHttpApiTargets {
   ottEdgeFn?: lambda.IFunction;
   opsSignalsFn?: lambda.IFunction;
   featureFlagsFn?: lambda.IFunction;
+  profilePrefsFn?: lambda.IFunction;
   corsAllowOrigins?: ReadonlyArray<string>;
   throttlingRateLimit?: number;
   throttlingBurstLimit?: number;
 }
 
 const DEFAULT_CORS_ALLOW_ORIGINS: ReadonlyArray<string> = DEFAULT_ALLOWED_CORS_ORIGINS;
-
-interface RouteBinding {
-  path: string;
-  methods: apigwv2.HttpMethod[];
-  integration: HttpLambdaIntegration;
-}
 
 /**
  * Provisions a pay-per-request AWS API Gateway HTTP API v2 routing each path exclusively
@@ -129,6 +125,10 @@ export function createSecurityPlaneHttpApi(
       { path: '/v1/config/verify', methods: [apigwv2.HttpMethod.POST], integration: featureFlagsIntegration },
       { path: '/v1/config/audit/{entityKey}', methods: [apigwv2.HttpMethod.GET], integration: featureFlagsIntegration },
     );
+  }
+
+  if (targets.profilePrefsFn) {
+    allRoutes.push(...buildProfilePrefsRoutes(targets.profilePrefsFn));
   }
 
   for (const route of allRoutes) {

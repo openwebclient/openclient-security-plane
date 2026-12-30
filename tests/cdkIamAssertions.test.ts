@@ -136,8 +136,9 @@ describe('SecurityPlaneStack AWS CDK Least-Privilege IAM Assertions', () => {
     const refreshWorkerPolicy = findPolicy('OAuthRefreshWorkerRole');
     const ottEdgePolicy = findPolicy('OttEdgeRole');
     const featureFlagsPolicy = findPolicy('FeatureFlagsRole');
+    const profilePrefsPolicy = findPolicy('ProfilePrefsRole');
 
-    assert.ok(deviceAuthPolicy && playbackLeasePolicy && oauthVaultPolicy && refreshWorkerPolicy && ottEdgePolicy && featureFlagsPolicy);
+    assert.ok(deviceAuthPolicy && playbackLeasePolicy && oauthVaultPolicy && refreshWorkerPolicy && ottEdgePolicy && featureFlagsPolicy && profilePrefsPolicy);
 
     const hasLeadingKeys = (policy: CfnIamPolicyResource, expected: string[]): boolean =>
       policy.Properties.PolicyDocument.Statement.some(
@@ -152,10 +153,13 @@ describe('SecurityPlaneStack AWS CDK Least-Privilege IAM Assertions', () => {
     assert.ok(hasLeadingKeys(refreshWorkerPolicy, ['VAULT#*']));
     assert.ok(hasLeadingKeys(ottEdgePolicy, ['OTT_CATALOG#*', 'OTT_USER#*']));
     assert.ok(hasLeadingKeys(featureFlagsPolicy, ['FEATURE_FLAG#*', 'REMOTE_CONFIG#*', 'FEATURE_AUDIT#*']));
+    assert.ok(hasLeadingKeys(profilePrefsPolicy, ['PROFILE#*', 'PREFS#*']));
 
     assert.ok(!JSON.stringify(playbackLeasePolicy).includes('kms:Decrypt'));
     assert.ok(!JSON.stringify(ottEdgePolicy).includes('kms:Decrypt'));
     assert.ok(!JSON.stringify(featureFlagsPolicy).includes('kms:Decrypt'));
+    assert.ok(!JSON.stringify(profilePrefsPolicy).includes('kms:Decrypt'));
+    assert.ok(!JSON.stringify(profilePrefsPolicy).includes('VAULT#*'));
     assert.ok(!JSON.stringify(featureFlagsPolicy).includes('VAULT#*'));
     assert.ok(!JSON.stringify(ottEdgePolicy).includes('VAULT#*'));
     assert.ok(!JSON.stringify(oauthVaultPolicy).includes('kms:Decrypt'));
@@ -212,7 +216,7 @@ describe('SecurityPlaneStack AWS CDK Least-Privilege IAM Assertions', () => {
         AllowOrigins: [...DEPLOYMENT_DEFAULTS.corsAllowOrigins],
       },
     });
-    template.resourceCountIs('AWS::ApiGatewayV2::Route', 50);
+    template.resourceCountIs('AWS::ApiGatewayV2::Route', 60);
     template.resourceCountIs('AWS::SNS::Subscription', 1);
 
     template.hasResourceProperties('AWS::Lambda::Function', {
@@ -245,6 +249,11 @@ describe('SecurityPlaneStack AWS CDK Least-Privilege IAM Assertions', () => {
       Architectures: ['arm64'],
       Handler: 'src/aws/lambdaEntrypoints.featureFlagsHandler',
     });
+    template.hasResourceProperties('AWS::Lambda::Function', {
+      Runtime: 'nodejs24.x',
+      Architectures: ['arm64'],
+      Handler: 'src/aws/lambdaEntrypoints.profilePrefsHandler',
+    });
 
     const outputs = template.findOutputs('*');
     assert.ok(outputs['SecurityPlaneApiUrl'], 'Expected SecurityPlaneApiUrl CloudFormation output');
@@ -268,7 +277,7 @@ describe('SecurityPlaneStack AWS CDK Least-Privilege IAM Assertions', () => {
     devTemplate.hasResourceProperties('AWS::DynamoDB::Table', {
       PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: false },
     });
-    devTemplate.resourceCountIs('AWS::Logs::LogGroup', 7);
+    devTemplate.resourceCountIs('AWS::Logs::LogGroup', 8);
     devTemplate.hasResourceProperties('AWS::Logs::LogGroup', {
       RetentionInDays: 7,
     });

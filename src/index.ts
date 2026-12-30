@@ -34,11 +34,8 @@ export {
   oauthVaultHandler,
   opsSignalsHandler,
   ottEdgeHandler,
-  parseApiGatewayBody,
-  PAYLOAD_TOO_LARGE_CODE,
-  playbackLeaseHandler,
-  resetLambdaServicesCache,
-  spkiDerToPublicJwk,
+  parseApiGatewayBody, PAYLOAD_TOO_LARGE_CODE, playbackLeaseHandler, profilePrefsHandler,
+  resetLambdaServicesCache, spkiDerToPublicJwk,
   type ApiGatewayHttpV2Event,
   type ApiGatewayHttpV2Result,
   type AwsDynamoTransport,
@@ -53,13 +50,17 @@ export {
   PARTITION_PREFIXES, REDACTED_AUDIT_FIELDS, SECURITY_AUDIT_EVENTS,
 } from './constants/index.ts';
 export {
-  approveDeviceAuthController, authorizePlaybackController, evaluateConfigBundleController,
+  approveDeviceAuthController, authorizePlaybackController, checkContentRatingController,
+  createProfileController, deleteProfileController, evaluateConfigBundleController,
   exchangeDeviceTokenController, getAcceptanceFloorController, getConfigAuditTrailController,
   getJwksController, getOAuthStatusController, getOpsSignalsSummaryController,
-  handleTtlRefreshStreamController, heartbeatLeaseController, ingestOpsSignalsController,
-  listFeatureFlagsController, releaseLeaseController, rotateRefreshTokenController,
-  startDeviceAuthController, storeOAuthTokenController, upsertFeatureFlagController,
-  upsertRemoteConfigController, verifyConfigBundleController, type TtlRefreshBatchResult,
+  getPreferencesController, getProfileController, handleTtlRefreshStreamController,
+  heartbeatLeaseController, ingestOpsSignalsController, listFeatureFlagsController,
+  listProfilesController, releaseLeaseController, rotateRefreshTokenController,
+  setProfilePinController, startDeviceAuthController, storeOAuthTokenController,
+  syncPreferencesController, updateProfileController, upsertFeatureFlagController,
+  upsertRemoteConfigController, verifyConfigBundleController, verifyProfilePinController,
+  type TtlRefreshBatchResult,
 } from './controllers/index.ts';
 export {
   assertNoSecretsInObject, canonicalizeConfigJson, compareSemver, computeBundleDigest, computeRolloutBucket,
@@ -190,6 +191,15 @@ export {
   type ResolvedCloudSecurityPolicy,
   type SecretAndConfigVaultPort,
 } from './ports/index.ts';
+export {
+  DEFAULT_PROFILE_PREFERENCES, PROFILE_LIMITS, PROFILE_SCHEMA_VERSION,
+  SUPPORTED_CAPTION_SIZES, SUPPORTED_MATURITY_RATINGS, SUPPORTED_PLAYBACK_QUALITIES,
+  hashProfilePin, toPublicProfileView, verifyProfilePinHash,
+  type CaptionSize, type ContentRatingCheckResult, type CreateProfileInput,
+  type MaturityRating, type PlaybackQuality, type ProfilePreferences,
+  type ProfilePublicView, type ProfileRecord, type SetProfilePinInput,
+  type SyncPreferencesInput, type UpdateProfileInput,
+} from './profilePreferences/index.ts';
 export { createSecurityPlaneRouter, SECURITY_PLANE_ROUTE_SPECS } from './router/index.ts';
 export { startLocalWireServer, type LocalWireServerHandle } from './server/index.ts';
 export {
@@ -204,6 +214,7 @@ export {
   OPS_SIGNALS_LIMITS,
   OpsSignalsService,
   PlaybackLeaseService,
+  ProfilePreferencesService,
   type ChannelBroadcastReport,
   type ChannelSubscriber,
   type ChecksummedChannelState,

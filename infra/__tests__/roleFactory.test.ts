@@ -24,8 +24,9 @@ describe('roleFactory', () => {
     assert.ok(roles.ottEdgeRole);
     assert.ok(roles.opsSignalsRole);
     assert.ok(roles.featureFlagsRole);
+    assert.ok(roles.profilePrefsRole);
 
     const template = Template.fromStack(stack);
-    template.resourceCountIs('AWS::IAM::Role', 7);
+    template.resourceCountIs('AWS::IAM::Role', 8);
   });
 });

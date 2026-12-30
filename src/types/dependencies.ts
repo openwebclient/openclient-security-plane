@@ -4,6 +4,7 @@ import type { FeatureFlagService } from '#src/services/featureFlagService';
 import type { OAuthVaultService } from '#src/services/oauthVaultService';
 import type { OpsSignalsService } from '#src/services/opsSignalsService';
 import type { PlaybackLeaseService } from '#src/services/playbackLeaseService';
+import type { ProfilePreferencesService } from '#src/services/profilePreferencesService';
 import type { DynamoDocumentStore } from '#src/storage/dynamoClient';
 import type { SecurityPlaneConfig } from './config.ts';
 import type { UpstreamOAuthClient } from './domain.ts';
@@ -21,6 +22,7 @@ export interface SecurityPlaneServices {
   oauthVaultService: OAuthVaultService;
   opsSignalsService: OpsSignalsService;
   featureFlagService: FeatureFlagService;
+  profilePreferencesService: ProfilePreferencesService;
   emitAudit(record: SecurityAuditRecord): void;
 }
 
