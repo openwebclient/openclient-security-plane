@@ -33,6 +33,7 @@ describe('Service Acceptance Template & Verification Floor Integration (#50)', (
       githubRepo: DEPLOYMENT_DEFAULTS.githubRepo,
       githubOwnerId: DEPLOYMENT_DEFAULTS.githubOwnerId,
       githubRepoId: DEPLOYMENT_DEFAULTS.githubRepoId,
+      lambdaCodeAssetPath: path.join(ROOT, 'src'),
     });
     const template = Template.fromStack(stack);
     const alarmCount = Object.keys(template.findResources('AWS::CloudWatch::Alarm')).length;

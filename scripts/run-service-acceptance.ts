@@ -84,7 +84,9 @@ export async function runServiceAcceptanceVerification(
     githubRepo: DEPLOYMENT_DEFAULTS.githubRepo,
     githubOwnerId: DEPLOYMENT_DEFAULTS.githubOwnerId,
     githubRepoId: DEPLOYMENT_DEFAULTS.githubRepoId,
+    lambdaCodeAssetPath: path.join(rootDir, 'src'),
   });
+
   const template = Template.fromStack(stack);
   const alarmCount = Object.keys(template.findResources('AWS::CloudWatch::Alarm')).length;
 

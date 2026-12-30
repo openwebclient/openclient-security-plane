@@ -106,14 +106,7 @@ export class SecurityPlaneStack extends cdk.Stack {
       refreshTopicArn: this.refreshTopic.topicArn,
     });
 
-    const sharedEnv = buildLambdaEnvFromStackProps(
-      props.stage,
-      this.table.tableName,
-      this.signingKey.keyArn,
-      this.vaultEncryptionKey.keyArn,
-      props,
-    );
-
+    const sharedEnv = buildLambdaEnvFromStackProps(props.stage, this.table.tableName, this.signingKey.keyArn, this.vaultEncryptionKey.keyArn, props);
     const fns = createSecurityPlaneLambdaFunctions(this, {
       prefix,
       assetPath: props.lambdaCodeAssetPath ?? resolveDefaultLambdaAssetPath(import.meta.url),
@@ -128,23 +121,11 @@ export class SecurityPlaneStack extends cdk.Stack {
 
     this.httpApi = createSecurityPlaneHttpApi(this, {
       apiName: `${prefix}-http-api`,
-      deviceAuthFn: fns.deviceAuthFn,
-      playbackLeaseFn: fns.playbackLeaseFn,
-      oauthVaultFn: fns.oauthVaultFn,
-      ottEdgeFn: fns.ottEdgeFn,
-      opsSignalsFn: fns.opsSignalsFn,
+      ...fns,
       ...(props.corsAllowOrigins ? { corsAllowOrigins: props.corsAllowOrigins } : {}),
     });
 
-    this.alarms = createSecurityPlaneAlarms(this, {
-      prefix,
-      httpApi: this.httpApi,
-      table: this.table,
-      deviceAuthFn: fns.deviceAuthFn,
-      playbackLeaseFn: fns.playbackLeaseFn,
-      oauthVaultFn: fns.oauthVaultFn,
-      refreshDlq: fns.refreshDlq,
-    });
+    this.alarms = createSecurityPlaneAlarms(this, { prefix, httpApi: this.httpApi, table: this.table, ...fns });
 
     const oidc = createGitHubOidcDeployRole(this, 'GitHubOidcDeployRole', {
       githubOrg: props.githubOrg,
