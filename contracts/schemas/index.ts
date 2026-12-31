@@ -33,3 +33,4 @@ export {
   type L0OpenApiOptions,
 } from './l0Schemas.ts';
 export { L1_ADMIN_INGEST_SCHEMAS } from './l1AdminIngestSchemas.ts';
+export { INGEST_ACCEPTANCE_REPORT_SCHEMA } from './ingestAcceptanceSchema.ts';

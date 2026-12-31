@@ -146,6 +146,16 @@ export {
   type SsrfAllowlistPolicy, type StartExternalDeviceCodeInput, type StartPkceAuthInput,
   type ValidatedEgressUrl,
 } from './services/index.ts';
+export {
+  compareGoldenArtifacts, DEFAULT_1080P_CORPUS_SPEC, DEFAULT_INGEST_ACCEPTANCE_CONFIG,
+  formatIngestAcceptanceCsv, generateCorpusFixture, INGEST_PIPELINE_STAGES,
+  IngestAcceptanceError, LocalIngestionPipeline, resolveIngestAcceptanceConfig,
+  runIngestLocalAcceptance, serializeIngestAcceptanceReport,
+  validateIngestAcceptanceReportStructure,
+  type ActualPackagedArtifacts, type DlqMessageRecord, type ExpectedGoldenArtifacts,
+  type IngestAcceptanceErrorOptions, type IngestAcceptanceValidationIssue,
+  type PipelineSubmissionResult, type RunIngestLocalAcceptanceOptions,
+} from './ingestAcceptance/index.ts';
 export { createInMemoryDynamoStore, DynamoConditionalCheckError, type DynamoDocumentStore, type DynamoRecord } from './storage/index.ts';
 export type {
   ApiResponseEnvelope, CreateServicesOverrides, DeviceAuthorizationRecord,
