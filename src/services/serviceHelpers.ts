@@ -1,3 +1,4 @@
+import type { BexErrorCode } from '#contracts/index';
 import {
   BEX_CODES,
   CORRUPT_TOKEN_PROVIDER_CODES,
@@ -101,7 +102,7 @@ export function isRateLimitedError(err: unknown): boolean {
 export function evaluatePlaybackPolicyGates(
   input: PlaybackAuthorizeInput,
   entitlements: UserEntitlements,
-): { code: string; message: string } | null {
+): { code: BexErrorCode; message: string } | null {
   if (input.requiresPremium && !entitlements.isPremium) {
     return { code: BEX_CODES.PREMIUM_REQUIRED, message: 'Active premium subscription required.' };
   }

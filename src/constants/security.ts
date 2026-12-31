@@ -1,14 +1,10 @@
+import { BEX_ERROR_CODES } from '#contracts/index';
+
 /**
  * Five-tier business restriction error codes aligned with RFC-001 §8.3.
  * Business restrictions never trigger technical P0 incident alerts.
  */
-export const BEX_CODES = Object.freeze({
-  PREMIUM_REQUIRED: 'BEX-PREMIUM-REQUIRED',
-  MATURED_CONTENT: 'BEX-MATURED-CONTENT',
-  GEO_LOCATION: 'BEX-GEO-LOCATION',
-  STREAM_LIMIT_REACHED: 'BEX-STREAM-LIMIT-REACHED',
-  DEVICE_NOT_ENTITLED: 'BEX-DEVICE-NOT-ENTITLED',
-} as const);
+export const BEX_CODES = BEX_ERROR_CODES;
 
 /**
  * Structured security audit event identifiers emitted for anomaly detection.

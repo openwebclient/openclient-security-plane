@@ -1,4 +1,14 @@
 export {
+  BEX_ERROR_CODES,
+  BEX_ERROR_CODE_LIST,
+  BEX_ERROR_REGISTRY,
+  isBexErrorCode,
+  type BexErrorCode,
+  type BexErrorMetadata,
+  type BexGateAction,
+  type BexHttpStatus,
+} from './bexErrorCodes.ts';
+export {
   INGEST_CONTRACT_NAMES,
   INGEST_SCHEMA_VERSION,
   type ContractValidationErrorCode,

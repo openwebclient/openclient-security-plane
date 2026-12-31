@@ -14,8 +14,16 @@ export {
   TRANSCODE_JOB_SCHEMA,
 } from './schemas/index.ts';
 export {
+  BEX_ERROR_CODES,
+  BEX_ERROR_CODE_LIST,
+  BEX_ERROR_REGISTRY,
   INGEST_CONTRACT_NAMES,
   INGEST_SCHEMA_VERSION,
+  isBexErrorCode,
+  type BexErrorCode,
+  type BexErrorMetadata,
+  type BexGateAction,
+  type BexHttpStatus,
   type ContractValidationErrorCode,
   type DrmPackagingConfig,
   type DrmSystem,

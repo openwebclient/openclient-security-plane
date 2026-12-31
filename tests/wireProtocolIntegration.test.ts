@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
+import { BEX_ERROR_CODES, BEX_ERROR_REGISTRY, isBexErrorCode } from '#contracts/index';
 import {
   BEX_CODES,
   createServices,
@@ -344,6 +345,90 @@ describe('Security Plane Wire-Protocol Integration (Dual-Mode Local / Live)', ()
       const auditRes = await requestJson('GET', `/v1/device-auth/audit/${challengeId}`);
       assert.equal(auditRes.status, 200);
       assert.ok(Array.isArray(auditRes.json.data['entries']) && auditRes.json.data['entries'].length >= 4);
+    });
+
+    it('emits every canonical BEX_ERROR_CODES restriction with matching HTTP status over HTTP wire', async () => {
+      const start = await requestJson('POST', '/v1/device-auth/start', {
+        deviceId: 'tv-bex-span-1',
+        clientClass: 'smart-tv',
+      });
+      assert.equal(start.status, 201);
+      const userCode = String(start.json.data['userCode']);
+      const deviceCode = String(start.json.data['deviceCode']);
+
+      const approve = await requestJson('POST', '/v1/device-auth/approve', {
+        userCode,
+        userId: 'usr-bex-span',
+        entitlements: {
+          isPremium: false,
+          maxMaturityRating: 'PG',
+          countryCode: 'US',
+          maxConcurrentStreams: 1,
+        },
+      });
+      assert.equal(approve.status, 200);
+
+      const tokenRes = await requestJson('POST', '/v1/device-auth/token', { deviceCode });
+      assert.equal(tokenRes.status, 200);
+      const accessToken = String(tokenRes.json.data['accessToken']);
+
+      const cases = [
+        {
+          expectedCode: BEX_ERROR_CODES.PREMIUM_REQUIRED,
+          payload: { mediaId: 'mov-prem', requiresPremium: true },
+        },
+        {
+          expectedCode: BEX_ERROR_CODES.MATURED_CONTENT,
+          payload: { mediaId: 'mov-ma', maturityRating: 'TV-MA' },
+        },
+        {
+          expectedCode: BEX_ERROR_CODES.GEO_LOCATION,
+          payload: { mediaId: 'mov-geo', allowedCountries: ['JP'] },
+        },
+        {
+          expectedCode: BEX_ERROR_CODES.DEVICE_NOT_ENTITLED,
+          payload: { mediaId: 'mov-dev', deviceClass: 'web', allowedDeviceClasses: ['tv'] },
+        },
+      ] as const;
+
+      for (const testCase of cases) {
+        const res = await requestJson('POST', '/v1/playback/authorize', testCase.payload, {
+          authorization: `Bearer ${accessToken}`,
+        });
+        const errorCode = res.json.data['errorCode'];
+        assert.ok(isBexErrorCode(errorCode));
+        assert.equal(errorCode, testCase.expectedCode);
+        assert.equal(res.status, BEX_ERROR_REGISTRY[testCase.expectedCode].httpStatus);
+      }
+
+      const firstLease = await requestJson(
+        'POST',
+        '/v1/playback/authorize',
+        { mediaId: 'mov-ok' },
+        { authorization: `Bearer ${accessToken}` },
+      );
+      assert.equal(firstLease.status, 200);
+
+      const tv2Start = await requestJson('POST', '/v1/device-auth/start', {
+        deviceId: 'tv-bex-span-2',
+        clientClass: 'smart-tv',
+      });
+      await requestJson('POST', '/v1/device-auth/approve', {
+        userCode: String(tv2Start.json.data['userCode']),
+        userId: 'usr-bex-span',
+        entitlements: { isPremium: false, maxMaturityRating: 'PG', countryCode: 'US', maxConcurrentStreams: 1 },
+      });
+      const tv2Token = await requestJson('POST', '/v1/device-auth/token', {
+        deviceCode: String(tv2Start.json.data['deviceCode']),
+      });
+      const limitRes = await requestJson(
+        'POST',
+        '/v1/playback/authorize',
+        { mediaId: 'mov-ok' },
+        { authorization: `Bearer ${String(tv2Token.json.data['accessToken'])}` },
+      );
+      assert.equal(limitRes.json.data['errorCode'], BEX_ERROR_CODES.STREAM_LIMIT_REACHED);
+      assert.equal(limitRes.status, BEX_ERROR_REGISTRY[BEX_ERROR_CODES.STREAM_LIMIT_REACHED].httpStatus);
     });
   });
 });
