@@ -25,14 +25,14 @@ export {
   approveDeviceAuthController, authorizePlaybackController, checkContentRatingController,
   createProfileController, deleteProfileController, evaluateConfigBundleController,
   exchangeDeviceTokenController, finalizeIngestIntakeController, getAcceptanceFloorController, getActivationAuditController,
-  getConfigAuditTrailController, getIngestManifestController, getJwksController, getOAuthStatusController,
+  getConfigAuditTrailController, getIngestManifestController, getIngestProbeController, getJwksController, getOAuthStatusController,
   getOpsSignalsSummaryController, getPreferencesController, getProfileController,
   handleTtlRefreshStreamController, heartbeatLeaseController, ingestOpsSignalsController,
   listFeatureFlagsController, listProfilesController, releaseLeaseController,
   revokeDeviceActivationController, rotateRefreshTokenController, setProfilePinController,
   startDeviceAuthController, startHardenedDeviceAuthController, storeOAuthTokenController,
   submitIngestIntakeController, syncPreferencesController, updateProfileController, upsertFeatureFlagController,
-  upsertRemoteConfigController, verifyConfigBundleController, verifyProfilePinController,
+  upsertRemoteConfigController, validateIngestProbeController, verifyConfigBundleController, verifyProfilePinController,
   verifyQrActivationController, type TtlRefreshBatchResult,
 } from './controllers/index.ts';
 export {
@@ -115,7 +115,7 @@ export { createSecurityPlaneRouter, SECURITY_PLANE_ROUTE_SPECS } from './router/
 export { startLocalWireServer, type LocalWireServerHandle } from './server/index.ts';
 export {
   assertAllowedOutboundUrl, ChannelBroadcastService, ChecksumConflictError, computeCanonicalChecksum, createServices,
-  DeviceAuthService, executePartnerFanout, ExternalOAuthBrokerService, FeatureFlagService, IngestIntakeService, OAuthVaultService,
+  DeviceAuthService, executePartnerFanout, ExternalOAuthBrokerService, FeatureFlagService, IngestIntakeService, IngestProbeService, OAuthVaultService,
   OPS_SIGNALS_LIMITS, OpsSignalsService, PlaybackLeaseService, ProfilePreferencesService, RealtimeWssBridge,
   normalizeRealtimeFrame, TokenBucketLimiter, validateOutboundUrl, type ChannelBroadcastReport,
   type ChannelSubscriber, type ChecksummedChannelState, type ExchangePkceCodeInput,
@@ -129,22 +129,20 @@ export {
   type SsrfAllowlistPolicy, type StartExternalDeviceCodeInput, type StartPkceAuthInput, type ValidatedEgressUrl,
 } from './services/index.ts';
 export {
-  compareGoldenArtifacts, DEFAULT_1080P_CORPUS_SPEC, DEFAULT_INGEST_ACCEPTANCE_CONFIG, formatIngestAcceptanceCsv,
-  generateCorpusFixture, INGEST_PIPELINE_STAGES, IngestAcceptanceError, LocalIngestionPipeline,
-  resolveIngestAcceptanceConfig, runIngestLocalAcceptance, serializeIngestAcceptanceReport,
-  validateIngestAcceptanceReportStructure, type ActualPackagedArtifacts, type DlqMessageRecord,
-  type ExpectedGoldenArtifacts, type IngestAcceptanceErrorOptions, type IngestAcceptanceValidationIssue,
-  type PipelineSubmissionResult, type RunIngestLocalAcceptanceOptions,
+  compareGoldenArtifacts, DEFAULT_1080P_CORPUS_SPEC, DEFAULT_INGEST_ACCEPTANCE_CONFIG, formatIngestAcceptanceCsv, generateCorpusFixture,
+  INGEST_PIPELINE_STAGES, IngestAcceptanceError, LocalIngestionPipeline, resolveIngestAcceptanceConfig, runIngestLocalAcceptance,
+  serializeIngestAcceptanceReport, validateIngestAcceptanceReportStructure, type ActualPackagedArtifacts, type DlqMessageRecord,
+  type ExpectedGoldenArtifacts, type IngestAcceptanceErrorOptions, type IngestAcceptanceValidationIssue, type PipelineSubmissionResult, type RunIngestLocalAcceptanceOptions,
 } from './ingestAcceptance/index.ts';
 export {
   ALLOWED_INGEST_CONTENT_TYPES, buildContentAddressedObjectKey, computeDeterministicAssetId, computeSubmitRequestDigest, CONTENT_TYPE_MAGIC_PREFIXES,
-  createDeterministicPresigner, INGEST_INTAKE_LIMITS, INGEST_INTAKE_PARTITION_PREFIX, INGEST_INTAKE_POLICY_DEFAULTS, IngestIntakeError,
-  validateIngestFinalizeInput, validateIngestSubmitInput, validateMagicBytesForContentType, verifyContentAddressedObjectKey,
-  type IngestIntakeErrorOptions, type IngestIntakePolicy, type PresignUploadRequest, type UploadPresignerPort,
+  createDeterministicPresigner, INGEST_INTAKE_LIMITS, INGEST_INTAKE_PARTITION_PREFIX, INGEST_INTAKE_POLICY_DEFAULTS, IngestIntakeError, validateIngestFinalizeInput,
+  validateIngestSubmitInput, validateMagicBytesForContentType, verifyContentAddressedObjectKey, type IngestIntakeErrorOptions, type IngestIntakePolicy, type PresignUploadRequest, type UploadPresignerPort,
 } from './ingestIntake/index.ts';
+export {
+  ALLOWED_PROBE_AUDIO_CODECS, ALLOWED_PROBE_CONTAINERS, ALLOWED_PROBE_SUBTITLE_CODECS, ALLOWED_PROBE_VIDEO_CODECS, buildProbeIngestError,
+  DEFAULT_INGEST_PROBE_POLICY, HDR_TRANSFER_CHARACTERISTICS, INGEST_PROBE_LIMITS, INGEST_PROBE_SORT_KEYS, IngestProbeError, parseFfprobeOutput,
+  resolveIngestProbePolicy, validateProbeAgainstPolicy, type IngestProbeErrorOptions, type ParsedProbeExtraction,
+} from './ingestProbe/index.ts';
 export { createInMemoryDynamoStore, DynamoConditionalCheckError, type DynamoDocumentStore, type DynamoRecord } from './storage/index.ts';
-export type {
-  ApiResponseEnvelope, CreateServicesOverrides, DeviceAuthorizationRecord, HttpRequestEvent, HttpResponse,
-  IssuedTokenPair, OAuthPartnerCredential, PlaybackAuthorizationGrant, SecurityAuditRecord, SecurityPlaneConfig,
-  SecurityPlaneServices, TtlRefreshStreamEvent, UpstreamOAuthClient, UserEntitlements,
-} from './types/index.ts';
+export type { ApiResponseEnvelope, CreateServicesOverrides, DeviceAuthorizationRecord, HttpRequestEvent, HttpResponse, IssuedTokenPair, OAuthPartnerCredential, PlaybackAuthorizationGrant, SecurityAuditRecord, SecurityPlaneConfig, SecurityPlaneServices, TtlRefreshStreamEvent, UpstreamOAuthClient, UserEntitlements } from './types/index.ts';

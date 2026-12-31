@@ -5,6 +5,10 @@ export {
   submitIngestIntakeController,
 } from './ingestIntakeController.ts';
 export {
+  getIngestProbeController,
+  validateIngestProbeController,
+} from './ingestProbeController.ts';
+export {
   getActivationAuditController,
   revokeDeviceActivationController,
   startHardenedDeviceAuthController,

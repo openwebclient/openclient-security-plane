@@ -131,3 +131,30 @@ export {
   isIngestManifestRecord,
   isIngestUploadFinalizeInput,
 } from './ingestIntakeGuards.ts';
+export {
+  INGEST_PROBE_DECISIONS,
+  INGEST_PROBE_ERROR_CODES,
+  INGEST_PROBE_SCHEMA_VERSION,
+  type FfprobeRawFormat,
+  type FfprobeRawOutput,
+  type FfprobeRawStream,
+  type IngestProbeDecision,
+  type IngestProbeErrorCode,
+  type IngestProbeHdrInfo,
+  type IngestProbeLoudnessInfo,
+  type IngestProbePolicy,
+  type IngestProbePolicyViolation,
+  type IngestProbeRecord,
+  type IngestProbeValidateInput,
+  type IngestProbeValidateResult,
+} from './ingestProbe.ts';
+export {
+  isFfprobeRawFormat,
+  isFfprobeRawOutput,
+  isFfprobeRawStream,
+  isIngestProbeDecision,
+  isIngestProbeErrorCode,
+  isIngestProbeLoudnessInfo,
+  isIngestProbeRecord,
+  isIngestProbeValidateInput,
+} from './ingestProbeGuards.ts';
