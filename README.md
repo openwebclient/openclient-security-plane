@@ -61,22 +61,22 @@ Browser, Smart TV, and game console media clients cannot safely enforce five ser
 ```mermaid
 flowchart LR
     CLIENT["Browser / Smart TV / Console Client"] --> APIGW["API Gateway HTTP API v2 / Local Wire Server"]
-    APIGW --> MW["Middleware DI (injectDependencies -> errorEnvelopeMiddleware)"]
-    MW --> C1["DeviceAuthFn (RFC 8628 + OAuth 2.1)"]
-    MW --> C2["PlaybackLeaseFn (BEX-* + Leases + Edge Signer)"]
-    MW --> C3["OAuthVaultApiFn (KMS Vault Write/Status)"]
-    MW --> C4["OttEdgeApiFn (30 OTT Discovery/Profile/History Routes)"]
-    C1 -->|"LeadingKeys: DEVICE# / TOKEN#"| DDB["DynamoDB Single-Table (TTL + Stream + PITR)"]
-    C2 -->|"LeadingKeys: LEASE#"| DDB
-    C3 -->|"LeadingKeys: VAULT#"| DDB
-    C4 -->|"LeadingKeys: OTT_CATALOG# / OTT_USER#"| DDB
-    C1 -->|"kms:Sign Only"| KMS1["KMS Asymmetric Signing Key (P-256)"]
-    C2 -->|"kms:Sign + kms:Verify"| KMS1
-    C4 -->|"kms:Sign + kms:Verify"| KMS1
-    C3 -->|"kms:Encrypt Only"| KMS2["KMS Symmetric Vault Key (Rotated)"]
-    DDB -.->|"TTL Expiry -> Stream"| SNS["SNS OAuthRefreshTopic"]
-    SNS --> W1["OAuthRefreshWorkerFn (Encrypt/Decrypt + Remediate)"]
-    W1 -->|"LeadingKeys: VAULT#"| DDB
+    APIGW --> MW["Middleware DI (injectDependencies to errorEnvelopeMiddleware)"]
+    MW --> C1["DeviceAuthFn (RFC 8628 and OAuth 2.1)"]
+    MW --> C2["PlaybackLeaseFn (BEX Gates, Leases, Edge Signer)"]
+    MW --> C3["OAuthVaultApiFn (KMS Vault Write and Status)"]
+    MW --> C4["OttEdgeApiFn (30 OTT Discovery, Profile, History Routes)"]
+    C1 -->|"LeadingKeys DEVICE and TOKEN"| DDB["DynamoDB Single-Table (TTL, Stream, PITR)"]
+    C2 -->|"LeadingKeys LEASE"| DDB
+    C3 -->|"LeadingKeys VAULT"| DDB
+    C4 -->|"LeadingKeys OTT_CATALOG and OTT_USER"| DDB
+    C1 -->|"kms Sign Only"| KMS1["KMS Asymmetric Signing Key (P-256)"]
+    C2 -->|"kms Sign and Verify"| KMS1
+    C4 -->|"kms Sign and Verify"| KMS1
+    C3 -->|"kms Encrypt Only"| KMS2["KMS Symmetric Vault Key (Rotated)"]
+    DDB -.->|"TTL Expiry to Stream"| SNS["SNS OAuthRefreshTopic"]
+    SNS --> W1["OAuthRefreshWorkerFn (Encrypt, Decrypt, Remediate)"]
+    W1 -->|"LeadingKeys VAULT"| DDB
     W1 --> KMS2
 ```
 
