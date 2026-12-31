@@ -54,3 +54,11 @@ const parsed = deserializeContract(registry, 'MediaAsset', wireJson, { hop: 'pro
 
 - **Opt-in boundary:** Exported under `./contracts` (`openclient-security-plane/contracts`) without altering existing `src/` routes or handlers.
 - **Rollback:** Consumers can revert to pre-registry parsing by removing the `SchemaRegistry` hop call; no database or IAM state is mutated by this module.
+
+## L0 / L1 OpenAPI & Multipart Ingest Alignment
+
+`contracts/types/l0Contracts.ts`, `contracts/types/l1AdminIngest.ts`, `contracts/schemas/l0Schemas.ts`, `contracts/schemas/l1AdminIngestSchemas.ts`, and `contracts/mappers/ottContractMappers.ts` align `openclient-security-plane` with `@openwebclient/backend-contract` L0/L1 schemas:
+
+- **L0 Contracts (`1.0`):** `L0PaginationMeta`, `L0ResourceEnvelope`, `ContractError`, and `PlaybackSourceDescriptor`, plus `buildL0OpenApiDocument()` and runtime guards.
+- **L1 `AdminIngestStorage` & Multipart Container Contracts:** `MultipartUploadInitInput`, `MultipartUploadInitResult`, `MultipartPartSignInput`, `MultipartPartSignResult`, `MultipartCompletedPart`, `MultipartUploadCompleteInput`, `MultipartUploadCompleteResult`, `MultipartUploadAbortInput`, `MultipartUploadAbortResult`, `ScheduledTaskSummary`, and `LibraryScanTriggerResult`.
+- **Automated Drift Gate:** `contracts/__tests__/l0l1OpenApiParity.test.ts` verifies exact schema and `$ref` parity between `ott-open-api.yaml` and the canonical L0/L1 definitions.

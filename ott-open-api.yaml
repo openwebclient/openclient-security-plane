@@ -40,6 +40,282 @@ components:
           example: AUTH_ERROR
         message:
           type: string
+    L0PaginationMeta:
+      type: object
+      properties:
+        cursor:
+          type: ['string', 'null']
+        nextCursor:
+          type: ['string', 'null']
+        prevCursor:
+          type: ['string', 'null']
+        limit:
+          type: integer
+          minimum: 1
+        offset:
+          type: integer
+          minimum: 0
+        totalCount:
+          type: integer
+          minimum: 0
+        hasMore:
+          type: boolean
+    L0ResourceEnvelope:
+      type: object
+      required: [contractVersion, providerId, resourceType, id, title, capabilities, payload, meta]
+      properties:
+        contractVersion:
+          const: '1.0'
+        providerId:
+          type: string
+          minLength: 1
+        resourceType:
+          type: string
+          minLength: 1
+        id:
+          type: string
+          minLength: 1
+        title:
+          type: string
+        capabilities:
+          type: object
+          additionalProperties:
+            type: boolean
+        payload: {}
+        meta:
+          type: object
+          properties:
+            requestId:
+              type: string
+            correlationId:
+              type: string
+            timestamp:
+              type: string
+            etag:
+              type: string
+            cacheTtlSec:
+              type: integer
+              minimum: 0
+            pagination:
+              $ref: '#/components/schemas/L0PaginationMeta'
+    ContractError:
+      type: object
+      required: [code, status, retryable, providerId, correlationId, message]
+      properties:
+        code:
+          type: string
+          minLength: 1
+        status:
+          type: integer
+          minimum: 100
+          maximum: 599
+        retryable:
+          type: boolean
+        providerId:
+          type: string
+          minLength: 1
+        correlationId:
+          type: string
+          minLength: 1
+        message:
+          type: string
+    PlaybackSourceDescriptor:
+      type: object
+      required: [url, protocol, container, videoCodec, audioCodec, bitrateBps, drmScheme, subtitles, trickplay]
+      properties:
+        url:
+          type: string
+          minLength: 1
+        protocol:
+          type: string
+          minLength: 1
+        container:
+          type: string
+          minLength: 1
+        videoCodec:
+          type: ['string', 'null']
+        audioCodec:
+          type: ['string', 'null']
+        bitrateBps:
+          type: ['integer', 'null']
+          minimum: 0
+        drmScheme:
+          type: string
+          minLength: 1
+        subtitles:
+          type: array
+          items:
+            type: object
+        trickplay:
+          type: ['object', 'null']
+    MultipartUploadInitInput:
+      type: object
+      required: [filename, contentType, sizeBytes]
+      properties:
+        filename:
+          type: string
+          minLength: 1
+        contentType:
+          type: string
+          minLength: 1
+        sizeBytes:
+          type: integer
+          minimum: 0
+        libraryId:
+          type: string
+          minLength: 1
+        partSizeBytes:
+          type: integer
+          minimum: 1
+        checksumSha256:
+          type: string
+          minLength: 1
+    MultipartUploadInitResult:
+      type: object
+      required: [uploadId, objectKey, partSizeBytes, totalParts, expiresAt]
+      properties:
+        uploadId:
+          type: string
+          minLength: 1
+        objectKey:
+          type: string
+          minLength: 1
+        partSizeBytes:
+          type: integer
+          minimum: 1
+        totalParts:
+          type: integer
+          minimum: 1
+        expiresAt:
+          type: string
+          format: date-time
+    MultipartPartSignInput:
+      type: object
+      required: [uploadId, partNumber]
+      properties:
+        uploadId:
+          type: string
+          minLength: 1
+        partNumber:
+          type: integer
+          minimum: 1
+        contentMd5:
+          type: string
+          minLength: 1
+        contentSha256:
+          type: string
+          minLength: 1
+    MultipartPartSignResult:
+      type: object
+      required: [uploadId, partNumber, signedUrl, expiresAt]
+      properties:
+        uploadId:
+          type: string
+          minLength: 1
+        partNumber:
+          type: integer
+          minimum: 1
+        signedUrl:
+          type: string
+          format: uri
+        headers:
+          type: object
+          additionalProperties:
+            type: string
+        expiresAt:
+          type: string
+          format: date-time
+    MultipartCompletedPart:
+      type: object
+      required: [partNumber, etag]
+      properties:
+        partNumber:
+          type: integer
+          minimum: 1
+        etag:
+          type: string
+          minLength: 1
+    MultipartUploadCompleteInput:
+      type: object
+      required: [uploadId, parts]
+      properties:
+        uploadId:
+          type: string
+          minLength: 1
+        parts:
+          type: array
+          items:
+            $ref: '#/components/schemas/MultipartCompletedPart'
+    MultipartUploadCompleteResult:
+      type: object
+      required: [uploadId, objectKey, assetId, status]
+      properties:
+        uploadId:
+          type: string
+          minLength: 1
+        objectKey:
+          type: string
+          minLength: 1
+        assetId:
+          type: string
+          minLength: 1
+        status:
+          type: string
+          enum:
+            - completed
+            - processing
+    MultipartUploadAbortInput:
+      type: object
+      required: [uploadId]
+      properties:
+        uploadId:
+          type: string
+          minLength: 1
+        reason:
+          type: string
+    MultipartUploadAbortResult:
+      type: object
+      required: [uploadId, aborted]
+      properties:
+        uploadId:
+          type: string
+          minLength: 1
+        aborted:
+          type: boolean
+    ScheduledTaskSummary:
+      type: object
+      required: [id, name, state]
+      properties:
+        id:
+          type: string
+          minLength: 1
+        name:
+          type: string
+          minLength: 1
+        state:
+          type: string
+          enum:
+            - idle
+            - running
+            - completed
+            - failed
+        lastRunAt:
+          type: string
+          format: date-time
+        nextRunAt:
+          type: string
+          format: date-time
+    LibraryScanTriggerResult:
+      type: object
+      required: [libraryId, scanId, queued]
+      properties:
+        libraryId:
+          type: ['string', 'null']
+        scanId:
+          type: string
+          minLength: 1
+        queued:
+          type: boolean
 paths:
   /auth/v1/device/code:
     post:
@@ -94,7 +370,11 @@ paths:
       summary: Fetch hero item, continue-watching history, next-up, and curated rails
       responses:
         '200':
-          description: Home feed payload
+          description: Home feed payload (L0ResourceEnvelope-compatible)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/L0ResourceEnvelope'
   /content/v2/discover/browse:
     get:
       summary: Filter, sort, and paginate catalog items by genre or category
@@ -118,9 +398,17 @@ paths:
       summary: Retrieve full metadata for a single catalog item
       responses:
         '200':
-          description: Item details
+          description: Item details (L0ResourceEnvelope-compatible)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/L0ResourceEnvelope'
         '404':
           description: Item not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractError'
   /content/v2/cms/series/{seriesId}/seasons:
     get:
       summary: List seasons belonging to a series
@@ -211,13 +499,29 @@ paths:
       summary: Enforce BEX-* entitlements, acquire concurrent-stream lease, and issue short-TTL KMS-signed playback JWT
       responses:
         '200':
-          description: Playback info payload with KMS-signed playback JWT and lease metadata
+          description: Playback info payload with KMS-signed playback JWT, lease metadata, and L0 PlaybackSourceDescriptor alignment
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaybackSourceDescriptor'
         '403':
           description: Business restriction (BEX-PREMIUM-REQUIRED, BEX-MATURED-CONTENT, BEX-GEO-LOCATION, BEX-DEVICE-NOT-ENTITLED)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
         '404':
           description: Item not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContractError'
         '429':
           description: Concurrent stream limit reached (BEX-STREAM-LIMIT-REACHED)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
   /playback/v2/{itemId}/heartbeat:
     post:
       summary: Extend active stream lease TTL and record live playback position in DynamoDB OTT_USER partition
