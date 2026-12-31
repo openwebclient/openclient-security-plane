@@ -96,3 +96,8 @@ export async function featureFlagsHandler(event: ApiGatewayHttpV2Event): Promise
 export async function profilePrefsHandler(event: ApiGatewayHttpV2Event): Promise<ApiGatewayHttpV2Result> {
   return createHttpApiLambdaHandler(await getLambdaServices(process.env))(event);
 }
+
+/** AWS Lambda entrypoint for idempotent media ingestion intake, presigned upload, and verification. */
+export async function ingestIntakeHandler(event: ApiGatewayHttpV2Event): Promise<ApiGatewayHttpV2Result> {
+  return createHttpApiLambdaHandler(await getLambdaServices(process.env))(event);
+}

@@ -5,6 +5,7 @@ import type * as lambda from 'aws-cdk-lib/aws-lambda';
 import type { Construct } from 'constructs';
 import { DEFAULT_ALLOWED_CORS_ORIGINS } from '#src/ports/httpIngressPort';
 import { buildDeviceAuthRoutes } from './deviceAuthRoutes.ts';
+import { buildIngestIntakeRoutes } from './ingestIntakeRoutes.ts';
 import { buildProfilePrefsRoutes, type RouteBinding } from './profilePrefsRoutes.ts';
 
 /**
@@ -19,6 +20,7 @@ export interface SecurityPlaneHttpApiTargets {
   opsSignalsFn?: lambda.IFunction;
   featureFlagsFn?: lambda.IFunction;
   profilePrefsFn?: lambda.IFunction;
+  ingestIntakeFn?: lambda.IFunction;
   corsAllowOrigins?: ReadonlyArray<string>;
   throttlingRateLimit?: number;
   throttlingBurstLimit?: number;
@@ -125,6 +127,10 @@ export function createSecurityPlaneHttpApi(
 
   if (targets.profilePrefsFn) {
     allRoutes.push(...buildProfilePrefsRoutes(targets.profilePrefsFn));
+  }
+
+  if (targets.ingestIntakeFn) {
+    allRoutes.push(...buildIngestIntakeRoutes(targets.ingestIntakeFn));
   }
 
   for (const route of allRoutes) {

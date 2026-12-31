@@ -25,6 +25,7 @@ export interface SecurityPlaneRoles {
   readonly opsSignalsRole: iam.Role;
   readonly featureFlagsRole: iam.Role;
   readonly profilePrefsRole: iam.Role;
+  readonly ingestIntakeRole: iam.Role;
 }
 
 /**
@@ -128,5 +129,17 @@ export function createSecurityPlaneRoles(scope: Construct, arns: SecurityPlaneRo
     ],
   });
 
-  return { deviceAuthRole, playbackLeaseRole, oauthVaultRole, oauthRefreshWorkerRole, ottEdgeRole, opsSignalsRole, featureFlagsRole, profilePrefsRole };
+  const ingestIntakeRole = createScopedLambdaRole(scope, 'IngestIntakeRole', {
+    functionName: `${arns.prefix}-ingest-intake`,
+    description: 'Least-privilege role for idempotent ingestion intake, presigned upload, and manifest verification.',
+    statements: [
+      buildDynamoPartitionPolicy(
+        arns.tableArn,
+        ['dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:UpdateItem'],
+        ['INGEST_IDEM#*', 'INGEST_ASSET#*'],
+      ),
+    ],
+  });
+
+  return { deviceAuthRole, playbackLeaseRole, oauthVaultRole, oauthRefreshWorkerRole, ottEdgeRole, opsSignalsRole, featureFlagsRole, profilePrefsRole, ingestIntakeRole };
 }

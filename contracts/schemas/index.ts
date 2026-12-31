@@ -34,3 +34,4 @@ export {
 } from './l0Schemas.ts';
 export { L1_ADMIN_INGEST_SCHEMAS } from './l1AdminIngestSchemas.ts';
 export { INGEST_ACCEPTANCE_REPORT_SCHEMA } from './ingestAcceptanceSchema.ts';
+export { INGEST_INTAKE_MANIFEST_SCHEMA } from './ingestIntakeSchema.ts';
