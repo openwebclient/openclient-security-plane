@@ -26,9 +26,11 @@ export {
   type SnsLambdaEvent,
 } from './aws/index.ts';
 export {
-  BEX_CODES, CORRUPT_TOKEN_PROVIDER_CODES, createFailedResponse, createSuccessfulResponse,
-  DEFAULT_SECURITY_HEADERS, INSUFFICIENT_SCOPE_PROVIDER_CODES, MATURITY_RANK,
-  PARTITION_PREFIXES, REDACTED_AUDIT_FIELDS, SECURITY_AUDIT_EVENTS,
+  BEX_CODES, BEX_ERROR_CODES, BEX_ERROR_CODE_LIST, BEX_ERROR_REGISTRY,
+  CORRUPT_TOKEN_PROVIDER_CODES, createFailedResponse, createSuccessfulResponse,
+  DEFAULT_SECURITY_HEADERS, INSUFFICIENT_SCOPE_PROVIDER_CODES, isBexErrorCode,
+  MATURITY_RANK, PARTITION_PREFIXES, REDACTED_AUDIT_FIELDS, SECURITY_AUDIT_EVENTS,
+  type BexErrorCode, type BexErrorMetadata, type BexGateAction, type BexHttpStatus,
 } from './constants/index.ts';
 export {
   approveDeviceAuthController, authorizePlaybackController, checkContentRatingController,

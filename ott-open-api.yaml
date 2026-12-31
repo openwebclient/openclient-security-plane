@@ -19,6 +19,15 @@ components:
       bearerFormat: JWT
       description: Short-lived ES256 Bearer JWT issued by `POST /auth/v1/token`.
   schemas:
+    BexErrorCode:
+      type: string
+      description: Canonical five-tier business-restriction error codes (RFC-001 §8.3).
+      enum:
+        - BEX-PREMIUM-REQUIRED
+        - BEX-MATURED-CONTENT
+        - BEX-GEO-LOCATION
+        - BEX-STREAM-LIMIT-REACHED
+        - BEX-DEVICE-NOT-ENTITLED
     ErrorEnvelope:
       type: object
       required: [code, type, message]

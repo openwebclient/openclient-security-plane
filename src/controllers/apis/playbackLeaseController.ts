@@ -15,11 +15,17 @@ function parseMaturityRating(val: unknown): 'G' | 'PG' | 'PG-13' | 'TV-MA' | und
   return undefined;
 }
 
-function parseAllowedCountries(val: unknown): string[] | undefined {
+function parseStringArray(val: unknown): string[] | undefined {
   if (!Array.isArray(val)) return undefined;
 
   return val.filter((entry): entry is string => typeof entry === 'string');
 }
+
+const parseOptionalString = (val: unknown): string | undefined => {
+  if (typeof val !== 'string') return undefined;
+  const trimmed = val.trim();
+  return trimmed ? trimmed : undefined;
+};
 
 /** Authorizes media playback, enforces policy and stream concurrency, and issues signed edge cookies. */
 export async function authorizePlaybackController(event: RequestWithDependencies): Promise<HttpResponse> {
@@ -36,7 +42,9 @@ export async function authorizePlaybackController(event: RequestWithDependencies
   }
 
   const maturityRating = parseMaturityRating(event.body?.['maturityRating']);
-  const allowedCountries = parseAllowedCountries(event.body?.['allowedCountries']);
+  const allowedCountries = parseStringArray(event.body?.['allowedCountries']);
+  const deviceClass = parseOptionalString(event.body?.['deviceClass']);
+  const allowedDeviceClasses = parseStringArray(event.body?.['allowedDeviceClasses']);
 
   const grant = await event.dependencies.playbackLeaseService.authorizePlayback(
     {
@@ -45,6 +53,8 @@ export async function authorizePlaybackController(event: RequestWithDependencies
       requiresPremium: Boolean(event.body?.['requiresPremium']),
       ...(maturityRating !== undefined ? { maturityRating } : {}),
       ...(allowedCountries !== undefined ? { allowedCountries } : {}),
+      ...(deviceClass !== undefined ? { deviceClass } : {}),
+      ...(allowedDeviceClasses !== undefined ? { allowedDeviceClasses } : {}),
     },
     event.correlationId,
   );

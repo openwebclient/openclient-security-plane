@@ -4,9 +4,42 @@ import path from 'node:path';
 import { describe, it } from 'node:test';
 import * as cdk from 'aws-cdk-lib';
 import { Template } from 'aws-cdk-lib/assertions';
+import { BEX_ERROR_CODE_LIST } from '#contracts/index';
 import { DEPLOYMENT_DEFAULTS, SecurityPlaneStack } from '#infra/index';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
+
+function extractBexErrorCodeEnum(yamlText: string): string[] {
+  const lines = yamlText.split('\n');
+  const codes: string[] = [];
+  let inBexSchema = false;
+  let inEnum = false;
+
+  for (const line of lines) {
+    if (/^    BexErrorCode:\s*$/.test(line)) {
+      inBexSchema = true;
+      continue;
+    }
+    if (inBexSchema && /^    [A-Za-z0-9_-]+:\s*$/.test(line)) {
+      break;
+    }
+    if (!inBexSchema) continue;
+    if (/^      enum:\s*$/.test(line)) {
+      inEnum = true;
+      continue;
+    }
+    if (inEnum) {
+      const match = line.match(/^        - ([A-Z0-9-]+)\s*$/);
+      if (match?.[1]) {
+        codes.push(match[1]);
+      } else if (/^\s{0,6}\S/.test(line)) {
+        break;
+      }
+    }
+  }
+
+  return codes;
+}
 
 function extractOpenApiRouteKeys(yamlText: string): Set<string> {
   const keys = new Set<string>();
@@ -86,5 +119,14 @@ describe('OpenAPI 3.1 Contract Parity (RFC-003 §2.6)', () => {
     assert.deepEqual(missingInOpenApi, [], `Routes deployed in CDK but missing from OpenAPI specs: ${missingInOpenApi.join(', ')}`);
     assert.deepEqual(missingInCdk, [], `Routes in OpenAPI specs but missing from CDK stack: ${missingInCdk.join(', ')}`);
     assert.equal(documentedKeys.size, 64);
+  });
+
+  it('should declare exhaustive BexErrorCode enum parity in both open-api.yaml and ott-open-api.yaml', () => {
+    const expected = [...BEX_ERROR_CODE_LIST].sort();
+    for (const fileName of ['open-api.yaml', 'ott-open-api.yaml']) {
+      const yamlText = fs.readFileSync(path.join(ROOT, fileName), 'utf8');
+      const actual = extractBexErrorCodeEnum(yamlText).sort();
+      assert.deepEqual(actual, expected, `${fileName} BexErrorCode enum drifted from Wave-0 BEX_ERROR_CODES`);
+    }
   });
 });
