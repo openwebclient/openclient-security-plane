@@ -11,5 +11,7 @@ export function buildIngestIntakeRoutes(ingestIntakeFn: lambda.IFunction): Reado
     { path: '/v1/ingest/intake', methods: [apigwv2.HttpMethod.POST], integration },
     { path: '/v1/ingest/intake/{tenantId}/{assetId}/finalize', methods: [apigwv2.HttpMethod.POST], integration },
     { path: '/v1/ingest/intake/{tenantId}/{assetId}', methods: [apigwv2.HttpMethod.GET], integration },
+    { path: '/v1/ingest/probe/validate', methods: [apigwv2.HttpMethod.POST], integration },
+    { path: '/v1/ingest/probe/{tenantId}/{assetId}', methods: [apigwv2.HttpMethod.GET], integration },
   ];
 }

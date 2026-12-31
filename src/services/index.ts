@@ -24,6 +24,7 @@ export type {
 } from './externalOAuthBrokerTypes.ts';
 export { FeatureFlagService } from './featureFlagService.ts';
 export { IngestIntakeService } from './ingestIntakeService.ts';
+export { IngestProbeService } from './ingestProbeService.ts';
 export { OAuthVaultService, type OAuthVaultStatus } from './oauthVaultService.ts';
 export {
   OPS_SIGNALS_LIMITS,

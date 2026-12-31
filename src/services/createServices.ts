@@ -8,6 +8,7 @@ import type { SecurityAuditRecord } from '#src/types/event';
 import { DeviceAuthService } from './deviceAuthService.ts';
 import { FeatureFlagService } from './featureFlagService.ts';
 import { IngestIntakeService } from './ingestIntakeService.ts';
+import { IngestProbeService } from './ingestProbeService.ts';
 import { OAuthVaultService } from './oauthVaultService.ts';
 import { OpsSignalsService } from './opsSignalsService.ts';
 import { PlaybackLeaseService } from './playbackLeaseService.ts';
@@ -86,6 +87,8 @@ export function createServices(
   const featureFlagService = new FeatureFlagService(config, store, crypto, nowEpochSec, emitAudit);
   const ingestIntakeService = new IngestIntakeService(config, store, nowEpochSec, emitAudit);
 
+  const ingestProbeService = new IngestProbeService(store, nowEpochSec, emitAudit);
+
   const profilePreferencesService = new ProfilePreferencesService(store, nowEpochSec, emitAudit);
 
   return Object.freeze({
@@ -98,6 +101,7 @@ export function createServices(
     opsSignalsService,
     featureFlagService,
     ingestIntakeService,
+    ingestProbeService,
     profilePreferencesService,
     emitAudit,
   });

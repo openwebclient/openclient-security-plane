@@ -489,3 +489,38 @@ paths:
           description: Ingestion manifest retrieved
         '404':
           description: Ingestion manifest not found
+  /v1/ingest/probe/validate:
+    post:
+      summary: Probe ffprobe JSON metadata and validate container, codec, bitrate, loudness, and caption policy
+      responses:
+        '200':
+          description: Media probe and policy validation passed
+        '400':
+          description: Invalid request payload or malformed ffprobe output
+        '404':
+          description: Ingestion asset manifest not found
+        '409':
+          description: Ingestion asset is not in a probe-ready lifecycle state
+        '415':
+          description: Unsupported media container format
+        '422':
+          description: Unsupported codec, corrupt media, or policy violation (quarantined and routed to DLQ)
+  /v1/ingest/probe/{tenantId}/{assetId}:
+    get:
+      summary: Retrieve a persisted media probe and policy validation record
+      parameters:
+        - name: tenantId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: assetId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Media probe record retrieved
+        '404':
+          description: Media probe record not found

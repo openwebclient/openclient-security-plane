@@ -52,7 +52,7 @@ describe('httpApiFactory', () => {
     });
 
     const template = Template.fromStack(stack);
-    template.resourceCountIs('AWS::ApiGatewayV2::Route', 67);
+    template.resourceCountIs('AWS::ApiGatewayV2::Route', 69);
     template.hasResourceProperties('AWS::ApiGatewayV2::Stage', {
       DefaultRouteSettings: { ThrottlingRateLimit: 50, ThrottlingBurstLimit: 100 },
     });

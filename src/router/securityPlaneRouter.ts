@@ -12,6 +12,7 @@ import {
   getActivationAuditController,
   getConfigAuditTrailController,
   getIngestManifestController,
+  getIngestProbeController,
   getJwksController,
   getOAuthStatusController,
   getOpsSignalsSummaryController,
@@ -33,6 +34,7 @@ import {
   updateProfileController,
   upsertFeatureFlagController,
   upsertRemoteConfigController,
+  validateIngestProbeController,
   verifyConfigBundleController,
   verifyProfilePinController,
   verifyQrActivationController,
@@ -88,6 +90,8 @@ const ROUTES: ReadonlyArray<RouteEntry> = [
   { method: 'POST', openApiPath: '/v1/ingest/intake', pattern: /^\/v1\/ingest\/intake$/, paramNames: [], handler: submitIngestIntakeController },
   { method: 'POST', openApiPath: '/v1/ingest/intake/{tenantId}/{assetId}/finalize', pattern: /^\/v1\/ingest\/intake\/([^/]+)\/([^/]+)\/finalize$/, paramNames: ['tenantId', 'assetId'], handler: finalizeIngestIntakeController },
   { method: 'GET', openApiPath: '/v1/ingest/intake/{tenantId}/{assetId}', pattern: /^\/v1\/ingest\/intake\/([^/]+)\/([^/]+)$/, paramNames: ['tenantId', 'assetId'], handler: getIngestManifestController },
+  { method: 'POST', openApiPath: '/v1/ingest/probe/validate', pattern: /^\/v1\/ingest\/probe\/validate$/, paramNames: [], handler: validateIngestProbeController },
+  { method: 'GET', openApiPath: '/v1/ingest/probe/{tenantId}/{assetId}', pattern: /^\/v1\/ingest\/probe\/([^/]+)\/([^/]+)$/, paramNames: ['tenantId', 'assetId'], handler: getIngestProbeController },
 ];
 
 /**
