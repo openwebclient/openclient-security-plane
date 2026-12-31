@@ -46,12 +46,13 @@ describe('httpApiFactory', () => {
       opsSignalsFn: fn,
       featureFlagsFn: fn,
       profilePrefsFn: fn,
+      ingestIntakeFn: fn,
       throttlingRateLimit: 50,
       throttlingBurstLimit: 100,
     });
 
     const template = Template.fromStack(stack);
-    template.resourceCountIs('AWS::ApiGatewayV2::Route', 64);
+    template.resourceCountIs('AWS::ApiGatewayV2::Route', 67);
     template.hasResourceProperties('AWS::ApiGatewayV2::Stage', {
       DefaultRouteSettings: { ThrottlingRateLimit: 50, ThrottlingBurstLimit: 100 },
     });

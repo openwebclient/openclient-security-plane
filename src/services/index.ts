@@ -7,6 +7,7 @@ import type { UpstreamOAuthClient } from '#src/types/domain';
 import type { SecurityAuditRecord } from '#src/types/event';
 import { DeviceAuthService } from './deviceAuthService.ts';
 import { FeatureFlagService } from './featureFlagService.ts';
+import { IngestIntakeService } from './ingestIntakeService.ts';
 import { OAuthVaultService } from './oauthVaultService.ts';
 import { OpsSignalsService } from './opsSignalsService.ts';
 import { PlaybackLeaseService } from './playbackLeaseService.ts';
@@ -83,6 +84,8 @@ export function createServices(
   const oauthVaultService = new OAuthVaultService(config, store, crypto, upstreamOAuth, nowEpochSec, emitAudit);
   const opsSignalsService = new OpsSignalsService(config.stage, overrides.onOpsMetricLog);
   const featureFlagService = new FeatureFlagService(config, store, crypto, nowEpochSec, emitAudit);
+  const ingestIntakeService = new IngestIntakeService(config, store, nowEpochSec, emitAudit);
+
   const profilePreferencesService = new ProfilePreferencesService(store, nowEpochSec, emitAudit);
 
   return Object.freeze({
@@ -94,6 +97,7 @@ export function createServices(
     oauthVaultService,
     opsSignalsService,
     featureFlagService,
+    ingestIntakeService,
     profilePreferencesService,
     emitAudit,
   });
@@ -123,6 +127,7 @@ export type {
   StartPkceAuthInput,
 } from './externalOAuthBrokerTypes.ts';
 export { FeatureFlagService } from './featureFlagService.ts';
+export { IngestIntakeService } from './ingestIntakeService.ts';
 export { OAuthVaultService, type OAuthVaultStatus } from './oauthVaultService.ts';
 export {
   OPS_SIGNALS_LIMITS,

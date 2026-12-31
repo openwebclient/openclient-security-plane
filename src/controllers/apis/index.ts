@@ -1,5 +1,10 @@
 export { getAcceptanceFloorController } from './acceptanceController.ts';
 export {
+  finalizeIngestIntakeController,
+  getIngestManifestController,
+  submitIngestIntakeController,
+} from './ingestIntakeController.ts';
+export {
   getActivationAuditController,
   revokeDeviceActivationController,
   startHardenedDeviceAuthController,

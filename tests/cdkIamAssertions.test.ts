@@ -216,7 +216,7 @@ describe('SecurityPlaneStack AWS CDK Least-Privilege IAM Assertions', () => {
         AllowOrigins: [...DEPLOYMENT_DEFAULTS.corsAllowOrigins],
       },
     });
-    template.resourceCountIs('AWS::ApiGatewayV2::Route', 64);
+    template.resourceCountIs('AWS::ApiGatewayV2::Route', 67);
     template.resourceCountIs('AWS::SNS::Subscription', 1);
 
     template.hasResourceProperties('AWS::Lambda::Function', {
@@ -254,6 +254,11 @@ describe('SecurityPlaneStack AWS CDK Least-Privilege IAM Assertions', () => {
       Architectures: ['arm64'],
       Handler: 'src/aws/lambdaEntrypoints.profilePrefsHandler',
     });
+    template.hasResourceProperties('AWS::Lambda::Function', {
+      Runtime: 'nodejs24.x',
+      Architectures: ['arm64'],
+      Handler: 'src/aws/lambdaEntrypoints.ingestIntakeHandler',
+    });
 
     const outputs = template.findOutputs('*');
     assert.ok(outputs['SecurityPlaneApiUrl'], 'Expected SecurityPlaneApiUrl CloudFormation output');
@@ -277,7 +282,7 @@ describe('SecurityPlaneStack AWS CDK Least-Privilege IAM Assertions', () => {
     devTemplate.hasResourceProperties('AWS::DynamoDB::Table', {
       PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: false },
     });
-    devTemplate.resourceCountIs('AWS::Logs::LogGroup', 8);
+    devTemplate.resourceCountIs('AWS::Logs::LogGroup', 9);
     devTemplate.hasResourceProperties('AWS::Logs::LogGroup', {
       RetentionInDays: 7,
     });

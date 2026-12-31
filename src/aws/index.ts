@@ -37,6 +37,7 @@ export {
   deviceAuthHandler,
   featureFlagsHandler,
   getLambdaServices,
+  ingestIntakeHandler,
   loadConfigFromEnv,
   oauthRefreshWorkerHandler,
   oauthVaultHandler,

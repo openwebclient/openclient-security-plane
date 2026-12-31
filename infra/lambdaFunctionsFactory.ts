@@ -32,6 +32,7 @@ export interface SecurityPlaneLambdaFunctions {
   readonly opsSignalsFn: lambda.Function;
   readonly featureFlagsFn: lambda.Function;
   readonly profilePrefsFn: lambda.Function;
+  readonly ingestIntakeFn: lambda.Function;
   readonly refreshDlq: sqs.Queue;
 }
 
@@ -74,6 +75,7 @@ export function createSecurityPlaneLambdaFunctions(
 
   const featureFlagsFn = makeFn('FeatureFlagsFn', `${opts.prefix}-feature-flags`, 'src/aws/lambdaEntrypoints.featureFlagsHandler', opts.roles.featureFlagsRole);
   const profilePrefsFn = makeFn('ProfilePrefsFn', `${opts.prefix}-profile-prefs`, 'src/aws/lambdaEntrypoints.profilePrefsHandler', opts.roles.profilePrefsRole);
+  const ingestIntakeFn = makeFn('IngestIntakeFn', `${opts.prefix}-ingest-intake`, 'src/aws/lambdaEntrypoints.ingestIntakeHandler', opts.roles.ingestIntakeRole);
 
   const refreshDlq = new sqs.Queue(scope, 'OAuthRefreshDlq', {
     queueName: `${opts.prefix}-oauth-refresh-dlq`,
@@ -84,5 +86,5 @@ export function createSecurityPlaneLambdaFunctions(
 
   refreshWorkerFn.addEventSource(new SnsEventSource(opts.refreshTopic, { deadLetterQueue: refreshDlq }));
 
-  return { deviceAuthFn, playbackLeaseFn, oauthVaultFn, refreshWorkerFn, ottEdgeFn, opsSignalsFn, featureFlagsFn, profilePrefsFn, refreshDlq };
+  return { deviceAuthFn, playbackLeaseFn, oauthVaultFn, refreshWorkerFn, ottEdgeFn, opsSignalsFn, featureFlagsFn, profilePrefsFn, ingestIntakeFn, refreshDlq };
 }

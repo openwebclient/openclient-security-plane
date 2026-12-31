@@ -108,3 +108,26 @@ export {
   type IngestAcceptanceSummary,
   type PerformanceBenchmarkResult,
 } from './ingestAcceptance.ts';
+export {
+  INGEST_INTAKE_ERROR_CODES,
+  INGEST_INTAKE_SCHEMA_VERSION,
+  INGEST_INTAKE_STATUSES,
+  INGEST_MALWARE_SCAN_STATUSES,
+  type IngestIntakeErrorCode,
+  type IngestIntakeStatus,
+  type IngestIntakeSubmitInput,
+  type IngestIntakeSubmitResult,
+  type IngestMalwareScanStatus,
+  type IngestManifestRecord,
+  type IngestUploadFinalizeInput,
+  type IngestUploadFinalizeResult,
+  type PresignedUploadGrant,
+} from './ingestIntake.ts';
+export {
+  isIngestIntakeErrorCode,
+  isIngestIntakeStatus,
+  isIngestIntakeSubmitInput,
+  isIngestMalwareScanStatus,
+  isIngestManifestRecord,
+  isIngestUploadFinalizeInput,
+} from './ingestIntakeGuards.ts';

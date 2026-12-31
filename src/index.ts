@@ -13,7 +13,7 @@ export {
   adaptApiGatewayV2Event, createAwsSdkDynamoStore, createAwsSdkKmsProvider, createHttpApiLambdaHandler,
   createLiveAwsDynamoTransport, createLiveAwsKmsTransport, createSnsRefreshLambdaHandler, derToIeeeP1363,
   deviceAuthHandler, featureFlagsHandler, getLambdaServices, ieeeP1363ToDer, importValidatedSdkModule,
-  isPlainJsonObject, loadConfigFromEnv, MAX_HTTP_BODY_BYTES, normalizeApiGatewayHeaders, oauthRefreshWorkerHandler,
+  ingestIntakeHandler, isPlainJsonObject, loadConfigFromEnv, MAX_HTTP_BODY_BYTES, normalizeApiGatewayHeaders, oauthRefreshWorkerHandler,
   oauthVaultHandler, opsSignalsHandler, ottEdgeHandler, parseApiGatewayBody, PAYLOAD_TOO_LARGE_CODE,
   playbackLeaseHandler, profilePrefsHandler, resetLambdaServicesCache, spkiDerToPublicJwk,
   type ApiGatewayHttpV2Event, type ApiGatewayHttpV2Result, type AwsDynamoTransport, type AwsKmsTransport,
@@ -28,14 +28,14 @@ export {
 export {
   approveDeviceAuthController, authorizePlaybackController, checkContentRatingController,
   createProfileController, deleteProfileController, evaluateConfigBundleController,
-  exchangeDeviceTokenController, getAcceptanceFloorController, getActivationAuditController,
-  getConfigAuditTrailController, getJwksController, getOAuthStatusController,
+  exchangeDeviceTokenController, finalizeIngestIntakeController, getAcceptanceFloorController, getActivationAuditController,
+  getConfigAuditTrailController, getIngestManifestController, getJwksController, getOAuthStatusController,
   getOpsSignalsSummaryController, getPreferencesController, getProfileController,
   handleTtlRefreshStreamController, heartbeatLeaseController, ingestOpsSignalsController,
   listFeatureFlagsController, listProfilesController, releaseLeaseController,
   revokeDeviceActivationController, rotateRefreshTokenController, setProfilePinController,
   startDeviceAuthController, startHardenedDeviceAuthController, storeOAuthTokenController,
-  syncPreferencesController, updateProfileController, upsertFeatureFlagController,
+  submitIngestIntakeController, syncPreferencesController, updateProfileController, upsertFeatureFlagController,
   upsertRemoteConfigController, verifyConfigBundleController, verifyProfilePinController,
   verifyQrActivationController, type TtlRefreshBatchResult,
 } from './controllers/index.ts';
@@ -119,7 +119,7 @@ export { createSecurityPlaneRouter, SECURITY_PLANE_ROUTE_SPECS } from './router/
 export { startLocalWireServer, type LocalWireServerHandle } from './server/index.ts';
 export {
   assertAllowedOutboundUrl, ChannelBroadcastService, ChecksumConflictError, computeCanonicalChecksum, createServices,
-  DeviceAuthService, executePartnerFanout, ExternalOAuthBrokerService, FeatureFlagService, OAuthVaultService,
+  DeviceAuthService, executePartnerFanout, ExternalOAuthBrokerService, FeatureFlagService, IngestIntakeService, OAuthVaultService,
   OPS_SIGNALS_LIMITS, OpsSignalsService, PlaybackLeaseService, ProfilePreferencesService, RealtimeWssBridge,
   normalizeRealtimeFrame, TokenBucketLimiter, validateOutboundUrl, type ChannelBroadcastReport,
   type ChannelSubscriber, type ChecksummedChannelState, type ExchangePkceCodeInput,
@@ -140,6 +140,15 @@ export {
   type ExpectedGoldenArtifacts, type IngestAcceptanceErrorOptions, type IngestAcceptanceValidationIssue,
   type PipelineSubmissionResult, type RunIngestLocalAcceptanceOptions,
 } from './ingestAcceptance/index.ts';
+export {
+  ALLOWED_INGEST_CONTENT_TYPES, buildContentAddressedObjectKey, computeDeterministicAssetId,
+  computeSubmitRequestDigest, CONTENT_TYPE_MAGIC_PREFIXES, createDeterministicPresigner,
+  INGEST_INTAKE_LIMITS, INGEST_INTAKE_PARTITION_PREFIX, INGEST_INTAKE_POLICY_DEFAULTS,
+  IngestIntakeError, validateIngestFinalizeInput, validateIngestSubmitInput,
+  validateMagicBytesForContentType, verifyContentAddressedObjectKey,
+  type IngestIntakeErrorOptions, type IngestIntakePolicy,
+  type PresignUploadRequest, type UploadPresignerPort,
+} from './ingestIntake/index.ts';
 export { createInMemoryDynamoStore, DynamoConditionalCheckError, type DynamoDocumentStore, type DynamoRecord } from './storage/index.ts';
 export type {
   ApiResponseEnvelope, CreateServicesOverrides, DeviceAuthorizationRecord, HttpRequestEvent, HttpResponse,

@@ -7,9 +7,11 @@ import {
   deleteProfileController,
   evaluateConfigBundleController,
   exchangeDeviceTokenController,
+  finalizeIngestIntakeController,
   getAcceptanceFloorController,
   getActivationAuditController,
   getConfigAuditTrailController,
+  getIngestManifestController,
   getJwksController,
   getOAuthStatusController,
   getOpsSignalsSummaryController,
@@ -26,6 +28,7 @@ import {
   startDeviceAuthController,
   startHardenedDeviceAuthController,
   storeOAuthTokenController,
+  submitIngestIntakeController,
   syncPreferencesController,
   updateProfileController,
   upsertFeatureFlagController,
@@ -82,6 +85,9 @@ const ROUTES: ReadonlyArray<RouteEntry> = [
   { method: 'POST', openApiPath: '/v1/profiles/{accountId}/{profileId}/ratings/check', pattern: /^\/v1\/profiles\/([^/]+)\/([^/]+)\/ratings\/check$/, paramNames: ['accountId', 'profileId'], handler: checkContentRatingController },
   { method: 'GET', openApiPath: '/v1/profiles/{accountId}/{profileId}/preferences', pattern: /^\/v1\/profiles\/([^/]+)\/([^/]+)\/preferences$/, paramNames: ['accountId', 'profileId'], handler: getPreferencesController },
   { method: 'PUT', openApiPath: '/v1/profiles/{accountId}/{profileId}/preferences', pattern: /^\/v1\/profiles\/([^/]+)\/([^/]+)\/preferences$/, paramNames: ['accountId', 'profileId'], handler: syncPreferencesController },
+  { method: 'POST', openApiPath: '/v1/ingest/intake', pattern: /^\/v1\/ingest\/intake$/, paramNames: [], handler: submitIngestIntakeController },
+  { method: 'POST', openApiPath: '/v1/ingest/intake/{tenantId}/{assetId}/finalize', pattern: /^\/v1\/ingest\/intake\/([^/]+)\/([^/]+)\/finalize$/, paramNames: ['tenantId', 'assetId'], handler: finalizeIngestIntakeController },
+  { method: 'GET', openApiPath: '/v1/ingest/intake/{tenantId}/{assetId}', pattern: /^\/v1\/ingest\/intake\/([^/]+)\/([^/]+)$/, paramNames: ['tenantId', 'assetId'], handler: getIngestManifestController },
 ];
 
 /**

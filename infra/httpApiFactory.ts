@@ -19,6 +19,7 @@ export interface SecurityPlaneHttpApiTargets {
   opsSignalsFn?: lambda.IFunction;
   featureFlagsFn?: lambda.IFunction;
   profilePrefsFn?: lambda.IFunction;
+  ingestIntakeFn?: lambda.IFunction;
   corsAllowOrigins?: ReadonlyArray<string>;
   throttlingRateLimit?: number;
   throttlingBurstLimit?: number;
@@ -125,6 +126,15 @@ export function createSecurityPlaneHttpApi(
 
   if (targets.profilePrefsFn) {
     allRoutes.push(...buildProfilePrefsRoutes(targets.profilePrefsFn));
+  }
+
+  if (targets.ingestIntakeFn) {
+    const ingestIntakeIntegration = new HttpLambdaIntegration('IngestIntakeIntegration', targets.ingestIntakeFn);
+    allRoutes.push(
+      { path: '/v1/ingest/intake', methods: [apigwv2.HttpMethod.POST], integration: ingestIntakeIntegration },
+      { path: '/v1/ingest/intake/{tenantId}/{assetId}/finalize', methods: [apigwv2.HttpMethod.POST], integration: ingestIntakeIntegration },
+      { path: '/v1/ingest/intake/{tenantId}/{assetId}', methods: [apigwv2.HttpMethod.GET], integration: ingestIntakeIntegration },
+    );
   }
 
   for (const route of allRoutes) {

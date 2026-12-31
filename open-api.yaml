@@ -433,3 +433,59 @@ paths:
           description: Preferences synced with incremented revision
         '409':
           description: Optimistic concurrency revision conflict
+  /v1/ingest/intake:
+    post:
+      summary: Initiate an idempotent ingestion upload and issue a content-addressed presigned PUT grant
+      responses:
+        '201':
+          description: Ingestion intake accepted and presigned upload grant issued
+        '200':
+          description: Idempotent duplicate submission returned existing manifest and upload grant
+        '400':
+          description: Invalid payload or checksum format
+        '409':
+          description: Idempotency key conflict or immutable key violation
+        '413':
+          description: File size exceeds policy ceiling
+        '415':
+          description: Unsupported media content type
+  /v1/ingest/intake/{tenantId}/{assetId}/finalize:
+    post:
+      summary: Verify uploaded object checksum, magic bytes, and malware scan outcome
+      parameters:
+        - name: tenantId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: assetId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Upload verified and manifest transitioned to ready or validated
+        '404':
+          description: Ingestion manifest not found
+        '422':
+          description: Upload rejected by malware scan or magic-bytes type verification
+  /v1/ingest/intake/{tenantId}/{assetId}:
+    get:
+      summary: Retrieve an ingestion intake manifest record
+      parameters:
+        - name: tenantId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: assetId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Ingestion manifest retrieved
+        '404':
+          description: Ingestion manifest not found
