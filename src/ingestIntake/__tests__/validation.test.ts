@@ -6,10 +6,12 @@ import {
   buildContentAddressedObjectKey,
   computeDeterministicAssetId,
   computeSubmitRequestDigest,
-  validateIngestFinalizeInput,
-  validateIngestSubmitInput,
   validateMagicBytesForContentType,
   verifyContentAddressedObjectKey,
+} from '../keyAndDigest.ts';
+import {
+  validateIngestFinalizeInput,
+  validateIngestSubmitInput,
 } from '../validation.ts';
 
 const SHA_A = 'a'.repeat(64);

@@ -11,16 +11,18 @@ export {
   type IngestIntakeErrorOptions,
 } from './IngestIntakeError.ts';
 export {
+  buildContentAddressedObjectKey,
+  computeDeterministicAssetId,
+  computeSubmitRequestDigest,
+  validateMagicBytesForContentType,
+  verifyContentAddressedObjectKey,
+} from './keyAndDigest.ts';
+export {
   createDeterministicPresigner,
   type PresignUploadRequest,
   type UploadPresignerPort,
 } from './presigner.ts';
 export {
-  buildContentAddressedObjectKey,
-  computeDeterministicAssetId,
-  computeSubmitRequestDigest,
   validateIngestFinalizeInput,
   validateIngestSubmitInput,
-  validateMagicBytesForContentType,
-  verifyContentAddressedObjectKey,
 } from './validation.ts';

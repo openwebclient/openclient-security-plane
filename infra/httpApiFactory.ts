@@ -5,6 +5,7 @@ import type * as lambda from 'aws-cdk-lib/aws-lambda';
 import type { Construct } from 'constructs';
 import { DEFAULT_ALLOWED_CORS_ORIGINS } from '#src/ports/httpIngressPort';
 import { buildDeviceAuthRoutes } from './deviceAuthRoutes.ts';
+import { buildIngestIntakeRoutes } from './ingestIntakeRoutes.ts';
 import { buildProfilePrefsRoutes, type RouteBinding } from './profilePrefsRoutes.ts';
 
 /**
@@ -129,12 +130,7 @@ export function createSecurityPlaneHttpApi(
   }
 
   if (targets.ingestIntakeFn) {
-    const ingestIntakeIntegration = new HttpLambdaIntegration('IngestIntakeIntegration', targets.ingestIntakeFn);
-    allRoutes.push(
-      { path: '/v1/ingest/intake', methods: [apigwv2.HttpMethod.POST], integration: ingestIntakeIntegration },
-      { path: '/v1/ingest/intake/{tenantId}/{assetId}/finalize', methods: [apigwv2.HttpMethod.POST], integration: ingestIntakeIntegration },
-      { path: '/v1/ingest/intake/{tenantId}/{assetId}', methods: [apigwv2.HttpMethod.GET], integration: ingestIntakeIntegration },
-    );
+    allRoutes.push(...buildIngestIntakeRoutes(targets.ingestIntakeFn));
   }
 
   for (const route of allRoutes) {
