@@ -51,7 +51,7 @@
   "scripts": {
     "typecheck": "tsc -p tsconfig.test.json --noEmit",
     "lint": "npx build-once-gov lint --no-frameworks --root .",
-    "rfc:score": "npx build-once-gov rfc-score --root . --ref v2.55 --base origin/main --format markdown",
+    "rfc:score": "npx build-once-gov rfc-score --root . --ref v2.86 --base origin/main --format markdown",
     "build": "tsc && node -e \"require('node:fs').writeFileSync('dist/package.json', JSON.stringify({ type: 'module', imports: { '#src/*': './src/*.js', '#infra/*': './infra/*.js', '#contracts/*': './contracts/*.js' } }) + '\\n')\"",
     "quality:check": "npx build-once-gov check-quality --root .",
     "dev:server": "npm run build && node scripts/run-local-server.ts",
@@ -67,7 +67,7 @@
   },
   "devDependencies": {
     "@build-once-spa/deploy-cli": "^0.6.11",
-    "@build-once-spa/governance": "^0.34.0",
+    "@build-once-spa/governance": "^0.47.1",
     "@types/node": "^22.10.2",
     "aws-cdk-lib": "^2.279.0",
     "constructs": "^10.8.1",

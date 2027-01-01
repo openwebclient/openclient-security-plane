@@ -6,6 +6,10 @@
 - [ ] **Unit, CDK IAM Assertion & Wire-Protocol Tests Updated** (`npm test`)
 - [ ] **RFC-001 v2.1 AST Lint & Publish-Safety Gate Passed**
 
+## Linked Issue / Ticket
+
+Closes #<number>
+
 ## Overview
 
 <!-- Concise summary of the security, IAM, or control-plane change. -->
