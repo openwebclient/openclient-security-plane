@@ -3,78 +3,35 @@ import {
   buildOpsEmfPayload,
   clampOpsText,
   computeOpsP95,
+  isOpsSignalKind,
+  OPS_SIGNAL_KINDS,
   OPS_SIGNALS_LIMITS,
+  type OpsSignalAttrs,
+  type OpsSignalEvent,
+  type OpsSignalKind,
+  type OpsSignalsBatchInput,
+  type OpsSignalsIngestResult,
+  type OpsSignalsSummary,
+  type RawOpsSignalInput,
 } from './opsSignalsEmf.ts';
 
-export { buildOpsEmfPayload, clampOpsText, computeOpsP95, OPS_SIGNALS_LIMITS };
+export {
+  buildOpsEmfPayload,
+  clampOpsText,
+  computeOpsP95,
+  isOpsSignalKind,
+  OPS_SIGNAL_KINDS,
+  OPS_SIGNALS_LIMITS,
+  type OpsSignalAttrs,
+  type OpsSignalEvent,
+  type OpsSignalKind,
+  type OpsSignalsBatchInput,
+  type OpsSignalsIngestResult,
+  type OpsSignalsSummary,
+  type RawOpsSignalInput,
+};
 
-/** Permitted client operational signal categories accepted by `POST /v1/ops/signals`. */
-export const OPS_SIGNAL_KINDS = Object.freeze({
-  WEB_VITAL: 'web_vital',
-  PLAYBACK_QOE: 'playback_qoe',
-  ROUTE_VIEW: 'route_view',
-  RUNTIME_ERROR: 'runtime_error',
-  MEMORY_SNAPSHOT: 'memory_snapshot',
-  CUSTOM: 'custom',
-} as const);
-
-/** Permitted client operational signal categories accepted by `POST /v1/ops/signals`. */
-export type OpsSignalKind = (typeof OPS_SIGNAL_KINDS)[keyof typeof OPS_SIGNAL_KINDS];
-
-const OPS_SIGNAL_KIND_SET: ReadonlySet<unknown> = new Set(Object.values(OPS_SIGNAL_KINDS));
-
-/** Runtime type guard for `OpsSignalKind`. */
-export const isOpsSignalKind = (value: unknown): value is OpsSignalKind =>
-  OPS_SIGNAL_KIND_SET.has(value);
-
-/** Single sanitized operational signal event emitted by a browser or Smart TV client. */
-export interface OpsSignalEvent {
-  readonly kind: OpsSignalKind;
-  readonly name: string;
-  readonly timestamp: number;
-  readonly value?: number;
-  readonly route?: string;
-  readonly targetId?: string;
-  readonly sessionId?: string;
-  readonly errorCode?: string;
-  readonly correlationId?: string;
-  readonly attrs?: Readonly<Record<string, unknown>>;
-}
-
-/** Batched ingest payload accepted at `POST /v1/ops/signals`. */
-export interface OpsSignalsBatchInput {
-  readonly app?: string;
-  readonly targetId?: string;
-  readonly sessionId?: string;
-  readonly events: ReadonlyArray<Record<string, unknown>>;
-}
-
-/** Result returned to the client after sanitizing and recording a batch. */
-export interface OpsSignalsIngestResult {
-  readonly accepted: number;
-  readonly dropped: number;
-  readonly emfEmitted: boolean;
-}
-
-/** Aggregated live operational metrics snapshot served by `GET /v1/ops/signals/summary`. */
-export interface OpsSignalsSummary {
-  readonly totalIngested: number;
-  readonly totalDropped: number;
-  readonly retainedCount: number;
-  readonly countsByKind: Readonly<Record<OpsSignalKind, number>>;
-  readonly routeViews: Readonly<Record<string, number>>;
-  readonly errorCount: number;
-  readonly errorCountsByCode: Readonly<Record<string, number>>;
-  readonly lcpP95Ms: number | null;
-  readonly playbackStartupP95Ms: number | null;
-  readonly latestMemory: {
-    readonly mountedComponents: number;
-    readonly reclaimedRegions: number;
-    readonly jsHeapUsedMb: number | null;
-  } | null;
-}
-
-function isPlainRecord(val: unknown): val is Record<string, unknown> {
+function isPlainRecord(val: unknown): val is RawOpsSignalInput {
   return typeof val === 'object' && val !== null && !Array.isArray(val);
 }
 
@@ -92,31 +49,32 @@ export function scrubOpsPiiText(val: unknown): string {
   return clampOpsText(scrubbed);
 }
 
+function scrubAttrRecord(record: RawOpsSignalInput): OpsSignalAttrs {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(record)) {
+    out[k] = scrubAttrValue(v);
+  }
+  return Object.freeze(out);
+}
+
 function scrubAttrValue(val: unknown): unknown {
   if (typeof val === 'string') return scrubOpsPiiText(val);
   if (Array.isArray(val)) return val.slice(0, 20).map(scrubAttrValue);
-  if (isPlainRecord(val)) {
-    const out: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(val)) {
-      out[k] = scrubAttrValue(v);
-    }
-    return Object.freeze(out);
-  }
+  if (isPlainRecord(val)) return scrubAttrRecord(val);
   return val;
 }
 
-function extractIndexedErrorCode(raw: Record<string, unknown>, rawAttrs: unknown): string | undefined {
-  const candidate = raw['errorCode'] ?? (isPlainRecord(rawAttrs) ? rawAttrs['errorCode'] : undefined);
+function extractIndexedField(
+  raw: RawOpsSignalInput,
+  rawAttrs: unknown,
+  field: 'errorCode' | 'correlationId',
+  pattern: RegExp,
+  uppercase: boolean,
+): string | undefined {
+  const candidate = raw[field] ?? (isPlainRecord(rawAttrs) ? rawAttrs[field] : undefined);
   if (typeof candidate !== 'string') return undefined;
-  const normalized = candidate.trim().toUpperCase();
-  return ERR_CODE_RE.test(normalized) ? normalized : undefined;
-}
-
-function extractIndexedCorrelationId(raw: Record<string, unknown>, rawAttrs: unknown): string | undefined {
-  const candidate = raw['correlationId'] ?? (isPlainRecord(rawAttrs) ? rawAttrs['correlationId'] : undefined);
-  if (typeof candidate !== 'string') return undefined;
-  const trimmed = candidate.trim();
-  return CORR_ID_RE.test(trimmed) ? trimmed : undefined;
+  const normalized = uppercase ? candidate.trim().toUpperCase() : candidate.trim();
+  return pattern.test(normalized) ? normalized : undefined;
 }
 
 /** Validates and narrows a raw operational signal kind string. */
@@ -126,37 +84,29 @@ export function parseOpsSignalKind(val: unknown): OpsSignalKind | null {
 
 /** Sanitizes one untrusted operational signal payload into a frozen `OpsSignalEvent`. */
 export function sanitizeOpsSignalEvent(
-  raw: Record<string, unknown>,
+  raw: RawOpsSignalInput,
   defaultTarget: string,
   defaultSession: string,
 ): OpsSignalEvent | null {
-  const kind = parseOpsSignalKind(raw['kind']);
+  const kind = parseOpsSignalKind(raw.kind);
   if (!kind) return null;
 
-  const name = scrubOpsPiiText(raw['name'] || kind);
-  const rawValue = raw['value'];
-  const value = typeof rawValue === 'number' && Number.isFinite(rawValue) ? rawValue : undefined;
-  const rawAttrs = raw['attrs'];
-  const attrs = isPlainRecord(rawAttrs)
-    ? (scrubAttrValue(redactSensitiveFields(rawAttrs)) as Record<string, unknown>)
+  const name = scrubOpsPiiText(raw.name || kind);
+  const value = typeof raw.value === 'number' && Number.isFinite(raw.value) ? raw.value : undefined;
+  const attrs = isPlainRecord(raw.attrs) ? scrubAttrRecord(redactSensitiveFields(raw.attrs)) : undefined;
+  const sessionVal = typeof raw.sessionId === 'string' ? scrubOpsPiiText(raw.sessionId) : defaultSession || undefined;
+  const errorCode = kind === OPS_SIGNAL_KINDS.RUNTIME_ERROR
+    ? extractIndexedField(raw, raw.attrs, 'errorCode', ERR_CODE_RE, true)
     : undefined;
-
-  const rawTs = raw['timestamp'];
-  const rawRoute = raw['route'];
-  const rawTarget = raw['targetId'];
-  const rawSession = raw['sessionId'];
-
-  const sessionVal = typeof rawSession === 'string' ? scrubOpsPiiText(rawSession) : defaultSession || undefined;
-  const errorCode = kind === OPS_SIGNAL_KINDS.RUNTIME_ERROR ? extractIndexedErrorCode(raw, rawAttrs) : undefined;
-  const correlationId = extractIndexedCorrelationId(raw, rawAttrs);
+  const correlationId = extractIndexedField(raw, raw.attrs, 'correlationId', CORR_ID_RE, false);
 
   return Object.freeze({
     kind,
     name,
-    timestamp: typeof rawTs === 'number' && rawTs > 0 ? rawTs : Date.now(),
+    timestamp: typeof raw.timestamp === 'number' && raw.timestamp > 0 ? raw.timestamp : Date.now(),
     ...(value !== undefined ? { value } : {}),
-    ...(typeof rawRoute === 'string' ? { route: scrubOpsPiiText(rawRoute) } : {}),
-    targetId: typeof rawTarget === 'string' ? scrubOpsPiiText(rawTarget) : defaultTarget,
+    ...(typeof raw.route === 'string' ? { route: scrubOpsPiiText(raw.route) } : {}),
+    targetId: typeof raw.targetId === 'string' ? scrubOpsPiiText(raw.targetId) : defaultTarget,
     ...(sessionVal !== undefined ? { sessionId: sessionVal } : {}),
     ...(errorCode !== undefined ? { errorCode } : {}),
     ...(correlationId !== undefined ? { correlationId } : {}),
