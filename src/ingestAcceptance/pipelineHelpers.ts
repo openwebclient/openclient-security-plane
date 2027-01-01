@@ -1,5 +1,6 @@
 import {
   INGEST_SCHEMA_VERSION,
+  INGEST_STAGES,
   type DlqStageRecoveryResult,
   type GeneratedCorpusFixture,
   type IdempotencyCheckResult,
@@ -12,11 +13,11 @@ import type { ActualPackagedArtifacts } from './goldenComparator.ts';
 
 /** Pipeline stages ordered from ingress to publish. */
 export const INGEST_PIPELINE_STAGES: readonly IngestStage[] = /*#__PURE__*/ Object.freeze([
-  'upload',
-  'probe',
-  'transcode',
-  'package',
-  'publish',
+  INGEST_STAGES.UPLOAD,
+  INGEST_STAGES.PROBE,
+  INGEST_STAGES.TRANSCODE,
+  INGEST_STAGES.PACKAGE,
+  INGEST_STAGES.PUBLISH,
 ] as const);
 
 /** Result of submitting an asset to the local ingestion pipeline. */

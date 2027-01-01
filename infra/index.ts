@@ -3,7 +3,12 @@ export {
   type AlarmsFactoryOptions,
   type SecurityPlaneAlarms,
 } from './alarmsFactory.ts';
-export { DEPLOYMENT_DEFAULTS } from './deploymentDefaults.ts';
+export {
+  DEPLOYMENT_DEFAULTS,
+  HTTP_API_DEFAULTS,
+  LAMBDA_FUNCTION_DEFAULTS,
+  SHARED_LAMBDA_ENV_DEFAULTS,
+} from './deploymentDefaults.ts';
 export {
   createSecurityPlaneHttpApi,
   type SecurityPlaneHttpApiTargets,

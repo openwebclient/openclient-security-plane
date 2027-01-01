@@ -1,3 +1,9 @@
+import {
+  DRM_SYSTEM_LIST,
+  JSON_SCHEMA_TYPES,
+  PACKAGING_FORMAT_LIST,
+} from '#contracts/index';
+
 /** JSON Schema for `TranscodeFanoutInput`. */
 export const TRANSCODE_FANOUT_INPUT_SCHEMA = Object.freeze({
   $schema: 'https://json-schema.org/draft/2020-12/schema',
@@ -11,7 +17,7 @@ export const TRANSCODE_FANOUT_INPUT_SCHEMA = Object.freeze({
     assetId: { type: 'string', minLength: 1 },
     probeResult: { type: 'object' },
     mode: { type: 'string', enum: ['ci', 'prod'] },
-    packagingFormat: { type: 'string', enum: ['hls', 'dash', 'cmaf'] },
+    packagingFormat: { type: JSON_SCHEMA_TYPES.STRING, enum: PACKAGING_FORMAT_LIST },
     complexityTier: { type: 'string', enum: ['low', 'medium', 'high'] },
     complexityScore: { type: 'number', minimum: 0.1, maximum: 2.0 },
     isHdr: { type: 'boolean' },
@@ -27,7 +33,7 @@ export const TRANSCODE_FANOUT_INPUT_SCHEMA = Object.freeze({
         encryptionRequired: { type: 'boolean' },
         systems: {
           type: 'array',
-          items: { type: 'string', enum: ['widevine', 'fairplay', 'playready', 'clearkey'] },
+          items: { type: JSON_SCHEMA_TYPES.STRING, enum: DRM_SYSTEM_LIST },
         },
         keyId: { type: 'string', minLength: 1 },
         keyRotationIntervalSeconds: { type: 'integer', minimum: 60 },
@@ -69,7 +75,7 @@ export const TRANSCODE_AUDIT_DECISION_SCHEMA = Object.freeze({
     subtitleTrackIds: { type: 'array', items: { type: 'string', minLength: 1 } },
     drmSystems: {
       type: 'array',
-      items: { type: 'string', enum: ['widevine', 'fairplay', 'playready', 'clearkey'] },
+      items: { type: JSON_SCHEMA_TYPES.STRING, enum: DRM_SYSTEM_LIST },
     },
     decidedAt: { type: 'string', format: 'date-time' },
   },

@@ -5,6 +5,7 @@ import * as cdk from 'aws-cdk-lib';
 import type * as apigwv2 from 'aws-cdk-lib/aws-apigatewayv2';
 import type * as iam from 'aws-cdk-lib/aws-iam';
 import type { Construct } from 'constructs';
+import { SHARED_LAMBDA_ENV_DEFAULTS } from './deploymentDefaults.ts';
 
 /** Parameters for building the shared Lambda environment dictionary. */
 export interface SharedLambdaEnvInput {
@@ -39,10 +40,10 @@ export function buildSharedLambdaEnv(input: SharedLambdaEnvInput): Record<string
     SIGNING_KEY_ID: input.signingKeyArn,
     VAULT_KEY_ID: input.vaultKeyArn,
     ISSUER: input.issuer ?? `https://auth.${input.stage}.openclient.local`,
-    AUDIENCE: input.audience ?? 'openclient-media',
+    AUDIENCE: input.audience ?? SHARED_LAMBDA_ENV_DEFAULTS.audience,
     VERIFICATION_URI: input.verificationUri ?? `https://app.${input.stage}.openclient.local/activate`,
     CLOUDFRONT_DOMAIN: input.cloudfrontDomain ?? `media.${input.stage}.openclient.local`,
-    CLOUDFRONT_KEY_PAIR_ID: input.cloudfrontKeyPairId ?? 'KOPENCLIENTDEV',
+    CLOUDFRONT_KEY_PAIR_ID: input.cloudfrontKeyPairId ?? SHARED_LAMBDA_ENV_DEFAULTS.cloudfrontKeyPairId,
     ...(input.corsAllowOrigins?.length ? { CORS_ALLOW_ORIGINS: input.corsAllowOrigins.join(',') } : {}),
   };
 }

@@ -1,4 +1,10 @@
-import { JSON_SCHEMA_TYPES, isJsonSchemaType, type JsonSchemaProperty, type JsonSchemaType } from '../types/index.ts';
+import {
+  JSON_SCHEMA_TYPES,
+  PACKAGING_FORMAT_LIST,
+  isJsonSchemaType,
+  type JsonSchemaProperty,
+  type JsonSchemaType,
+} from '../types/index.ts';
 
 export { JSON_SCHEMA_TYPES, isJsonSchemaType, type JsonSchemaType };
 
@@ -52,5 +58,5 @@ export const SHA256_HEX_PROPERTY: JsonSchemaProperty = {
 /** JSON Schema property for supported adaptive streaming packaging formats. */
 export const PACKAGING_FORMAT_PROPERTY: JsonSchemaProperty = {
   type: JSON_SCHEMA_TYPES.STRING,
-  enum: ['hls', 'dash', 'cmaf'],
+  enum: PACKAGING_FORMAT_LIST,
 };

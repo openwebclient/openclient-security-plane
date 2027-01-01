@@ -3,6 +3,7 @@ import * as apigwv2 from 'aws-cdk-lib/aws-apigatewayv2';
 import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations';
 import type * as lambda from 'aws-cdk-lib/aws-lambda';
 import type { Construct } from 'constructs';
+import { HTTP_API_DEFAULTS } from './deploymentDefaults.ts';
 import { DEFAULT_ALLOWED_CORS_ORIGINS } from '#src/ports/httpIngressPort';
 import { buildDeviceAuthRoutes } from './deviceAuthRoutes.ts';
 import { buildIngestIntakeRoutes } from './ingestIntakeRoutes.ts';
@@ -140,8 +141,8 @@ export function createSecurityPlaneHttpApi(
   const cfnStage = httpApi.defaultStage?.node.defaultChild;
   if (cfnStage instanceof apigwv2.CfnStage) {
     cfnStage.defaultRouteSettings = {
-      throttlingRateLimit: targets.throttlingRateLimit ?? 100,
-      throttlingBurstLimit: targets.throttlingBurstLimit ?? 200,
+      throttlingRateLimit: targets.throttlingRateLimit ?? HTTP_API_DEFAULTS.throttlingRateLimit,
+      throttlingBurstLimit: targets.throttlingBurstLimit ?? HTTP_API_DEFAULTS.throttlingBurstLimit,
     };
   }
 

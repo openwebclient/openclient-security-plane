@@ -18,13 +18,23 @@ export const BEX_ERROR_CODE_LIST: readonly BexErrorCode[] = Object.freeze(
 /** HTTP status codes permitted for `BEX-*` business restrictions. */
 export type BexHttpStatus = 403 | 429;
 
+/** Canonical UI remediation action identifiers mapped by client `mapBexUiGate`. */
+export const BEX_GATE_ACTIONS = Object.freeze({
+  UPGRADE_PLAN: 'upgrade-plan',
+  ENTER_MATURITY_PIN: 'enter-maturity-pin',
+  DISMISS_GEO_NOTICE: 'dismiss-geo-notice',
+  RELEASE_OTHER_STREAM: 'release-other-stream',
+  SWITCH_DEVICE: 'switch-device',
+} as const);
+
 /** UI remediation action identifiers mapped by client `mapBexUiGate`. */
-export type BexGateAction =
-  | 'upgrade-plan'
-  | 'enter-maturity-pin'
-  | 'dismiss-geo-notice'
-  | 'release-other-stream'
-  | 'switch-device';
+export type BexGateAction = (typeof BEX_GATE_ACTIONS)[keyof typeof BEX_GATE_ACTIONS];
+
+const BEX_GATE_ACTION_SET: ReadonlySet<unknown> = new Set(Object.values(BEX_GATE_ACTIONS));
+
+/** Runtime type guard for `BexGateAction`. */
+export const isBexGateAction = (value: unknown): value is BexGateAction =>
+  typeof value === 'string' && BEX_GATE_ACTION_SET.has(value);
 
 /** Exhaustive metadata descriptor for a single `BEX-*` business-restriction code. */
 export interface BexErrorMetadata {
@@ -44,7 +54,7 @@ export const BEX_ERROR_REGISTRY: Readonly<Record<BexErrorCode, BexErrorMetadata>
     httpStatus: 403,
     title: 'Premium Required',
     defaultMessage: 'Active premium subscription required.',
-    ctaAction: 'upgrade-plan',
+    ctaAction: BEX_GATE_ACTIONS.UPGRADE_PLAN,
     ctaLabel: 'Upgrade Plan',
   }),
   [BEX_ERROR_CODES.MATURED_CONTENT]: Object.freeze({
@@ -52,7 +62,7 @@ export const BEX_ERROR_REGISTRY: Readonly<Record<BexErrorCode, BexErrorMetadata>
     httpStatus: 403,
     title: 'Maturity PIN Required',
     defaultMessage: 'Title exceeds profile maturity rating.',
-    ctaAction: 'enter-maturity-pin',
+    ctaAction: BEX_GATE_ACTIONS.ENTER_MATURITY_PIN,
     ctaLabel: 'Enter PIN',
     pinLength: 4,
   }),
@@ -61,7 +71,7 @@ export const BEX_ERROR_REGISTRY: Readonly<Record<BexErrorCode, BexErrorMetadata>
     httpStatus: 403,
     title: 'Region Restricted',
     defaultMessage: 'Title is unavailable in this territory.',
-    ctaAction: 'dismiss-geo-notice',
+    ctaAction: BEX_GATE_ACTIONS.DISMISS_GEO_NOTICE,
     ctaLabel: 'Region Info',
   }),
   [BEX_ERROR_CODES.STREAM_LIMIT_REACHED]: Object.freeze({
@@ -69,7 +79,7 @@ export const BEX_ERROR_REGISTRY: Readonly<Record<BexErrorCode, BexErrorMetadata>
     httpStatus: 429,
     title: 'Stream Limit Reached',
     defaultMessage: 'Concurrent stream limit reached.',
-    ctaAction: 'release-other-stream',
+    ctaAction: BEX_GATE_ACTIONS.RELEASE_OTHER_STREAM,
     ctaLabel: 'Release Stream',
   }),
   [BEX_ERROR_CODES.DEVICE_NOT_ENTITLED]: Object.freeze({
@@ -77,7 +87,7 @@ export const BEX_ERROR_REGISTRY: Readonly<Record<BexErrorCode, BexErrorMetadata>
     httpStatus: 403,
     title: 'Device Not Entitled',
     defaultMessage: 'Device class is not entitled for this title.',
-    ctaAction: 'switch-device',
+    ctaAction: BEX_GATE_ACTIONS.SWITCH_DEVICE,
     ctaLabel: 'Switch Device',
   }),
 });

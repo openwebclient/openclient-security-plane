@@ -16,9 +16,9 @@ export {
   type ApiGatewayHttpV2Event, type ApiGatewayHttpV2Result, type AwsDynamoTransport, type AwsKmsTransport, type AwsSdkDynamoStoreOptions, type AwsSdkKmsProviderOptions, type SnsLambdaEvent,
 } from './aws/index.ts';
 export {
-  BEX_CODES, BEX_ERROR_CODES, BEX_ERROR_CODE_LIST, BEX_ERROR_REGISTRY, CORRUPT_TOKEN_PROVIDER_CODES, createFailedResponse,
+  BEX_CODES, BEX_ERROR_CODES, BEX_ERROR_CODE_LIST, BEX_ERROR_REGISTRY, BEX_GATE_ACTIONS, CORRUPT_TOKEN_PROVIDER_CODES, createFailedResponse,
   createSecurityAuditRecord, createSuccessfulResponse, DEFAULT_SECURITY_HEADERS, DEVICE_ACTIVATION_STATUSES,
-  INSUFFICIENT_SCOPE_PROVIDER_CODES, isBexErrorCode, isDeviceActivationStatus, isMaturityRating, isSecurityAuditSeverity,
+  INSUFFICIENT_SCOPE_PROVIDER_CODES, isBexErrorCode, isBexGateAction, isDeviceActivationStatus, isMaturityRating, isSecurityAuditSeverity,
   MATURITY_RANK, MATURITY_RATINGS, PARTITION_PREFIXES, REDACTED_AUDIT_FIELDS, SECURITY_AUDIT_EVENTS, SECURITY_AUDIT_SEVERITIES,
   type BexErrorCode, type BexErrorMetadata, type BexGateAction, type BexHttpStatus, type DeviceActivationStatus,
   type SecurityAuditSeverity,
