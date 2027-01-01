@@ -1,9 +1,10 @@
-import type {
-  DrmPackagingConfig,
-  ManifestVariant,
-  PackagingFormat,
-  PublishedManifest,
-  TranscodeRenditionTarget,
+import {
+  PACKAGING_FORMATS,
+  type DrmPackagingConfig,
+  type ManifestVariant,
+  type PackagingFormat,
+  type PublishedManifest,
+  type TranscodeRenditionTarget,
 } from '#contracts/index';
 import { INGEST_TRANSCODE_LIMITS } from './constants.ts';
 import {
@@ -113,7 +114,7 @@ export function buildPublishedManifest(params: {
   readonly publishedAt: string;
 }): PublishedManifest {
   const base = params.outputPrefixUri.replace(/\/+$/, '');
-  const masterSuffix = params.format === 'dash' ? 'manifest.mpd' : 'master.m3u8';
+  const masterSuffix = params.format === PACKAGING_FORMATS.DASH ? 'manifest.mpd' : 'master.m3u8';
 
   return {
     schemaVersion: INGEST_TRANSCODE_SCHEMA_VERSION,

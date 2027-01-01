@@ -1,5 +1,6 @@
 import { PARTITION_PREFIXES, SECURITY_AUDIT_EVENTS } from '#src/constants/security';
 import {
+  ACTIVATION_AUDIT_ACTIONS,
   constantTimeEqual,
   consumeQrNonceOnce,
   DEVICE_ACTIVATION_SCHEMA_VERSION,
@@ -50,7 +51,7 @@ export async function verifyQrActivation(
   } catch (err: unknown) {
     if (err instanceof SecurityDomainError && err.errorCode === 'QR_PAYLOAD_REPLAYED') {
       await recordActivationAudit(ctx, {
-        challengeId: payload.challengeId, deviceId: payload.deviceId, action: 'REPLAY_REJECTED',
+        challengeId: payload.challengeId, deviceId: payload.deviceId, action: ACTIVATION_AUDIT_ACTIONS.REPLAY_REJECTED,
         severity: 'HIGH', correlationId, auditEventType: SECURITY_AUDIT_EVENTS.DEVICE_AUTH_REPLAY_REJECTED,
         clientIp: input.clientIp, reason: 'QR_NONCE_REPLAYED',
       });
@@ -62,7 +63,7 @@ export async function verifyQrActivation(
     const presented = input.deviceFingerprint ? normalizeAndHashFingerprint(input.deviceFingerprint) : null;
     if (!presented || !constantTimeEqual(payload.fingerprintHash, presented.fingerprintHash)) {
       await recordActivationAudit(ctx, {
-        challengeId: payload.challengeId, deviceId: payload.deviceId, action: 'FINGERPRINT_MISMATCH',
+        challengeId: payload.challengeId, deviceId: payload.deviceId, action: ACTIVATION_AUDIT_ACTIONS.FINGERPRINT_MISMATCH,
         severity: 'HIGH', correlationId, auditEventType: SECURITY_AUDIT_EVENTS.DEVICE_AUTH_FINGERPRINT_MISMATCH,
         clientIp: input.clientIp, fingerprintHash: presented?.fingerprintHash,
         reason: presented ? 'FINGERPRINT_HASH_MISMATCH' : 'MISSING_FINGERPRINT',
@@ -72,7 +73,7 @@ export async function verifyQrActivation(
   }
 
   await recordActivationAudit(ctx, {
-    challengeId: payload.challengeId, deviceId: payload.deviceId, action: 'QR_VERIFIED',
+    challengeId: payload.challengeId, deviceId: payload.deviceId, action: ACTIVATION_AUDIT_ACTIONS.QR_VERIFIED,
     severity: 'INFO', correlationId, auditEventType: SECURITY_AUDIT_EVENTS.DEVICE_AUTH_QR_VERIFIED,
     clientIp: input.clientIp, fingerprintHash: payload.fingerprintHash,
   });
@@ -114,7 +115,7 @@ export async function revokeActivation(
 
   const challengeId = existing.challengeId ?? deviceCode;
   await recordActivationAudit(ctx, {
-    challengeId, deviceId: existing.deviceId, action: 'CHALLENGE_REVOKED', severity: 'WARN',
+    challengeId, deviceId: existing.deviceId, action: ACTIVATION_AUDIT_ACTIONS.CHALLENGE_REVOKED, severity: 'WARN',
     correlationId, auditEventType: SECURITY_AUDIT_EVENTS.DEVICE_AUTH_REVOKED, clientIp: input.clientIp, reason,
   });
 

@@ -20,11 +20,15 @@ export {
 } from './common.ts';
 export type { IngestError, IngestStage } from './ingestError.ts';
 export type { MediaAsset } from './mediaAsset.ts';
-export type {
-  DrmPackagingConfig,
-  DrmSystem,
-  PackagingFormat,
-  PackagingProfile,
+export {
+  DRM_SYSTEMS,
+  isDrmSystem,
+  isPackagingFormat,
+  PACKAGING_FORMATS,
+  type DrmPackagingConfig,
+  type DrmSystem,
+  type PackagingFormat,
+  type PackagingProfile,
 } from './packagingProfile.ts';
 export type {
   MediaStreamInfo,

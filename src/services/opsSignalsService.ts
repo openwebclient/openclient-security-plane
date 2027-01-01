@@ -2,6 +2,8 @@ import {
   buildOpsEmfPayload,
   clampOpsText,
   computeOpsP95,
+  isOpsSignalKind,
+  OPS_SIGNAL_KINDS,
   OPS_SIGNALS_LIMITS,
   sanitizeOpsSignalEvent,
   type OpsSignalEvent,
@@ -12,6 +14,8 @@ import {
 } from './opsSignalsHelpers.ts';
 
 export {
+  isOpsSignalKind,
+  OPS_SIGNAL_KINDS,
   OPS_SIGNALS_LIMITS,
   type OpsSignalEvent,
   type OpsSignalKind,
@@ -64,8 +68,8 @@ export class OpsSignalsService {
       this.retained.push(sanitized);
       accepted += 1;
 
-      if (sanitized.kind === 'runtime_error') batchErrors += 1;
-      if (sanitized.kind === 'web_vital' && sanitized.name.toUpperCase() === 'LCP' && typeof sanitized.value === 'number') {
+      if (sanitized.kind === OPS_SIGNAL_KINDS.RUNTIME_ERROR) batchErrors += 1;
+      if (sanitized.kind === OPS_SIGNAL_KINDS.WEB_VITAL && sanitized.name.toUpperCase() === 'LCP' && typeof sanitized.value === 'number') {
         maxLcpMs = maxLcpMs === null ? sanitized.value : Math.max(maxLcpMs, sanitized.value);
       }
     }
@@ -83,12 +87,12 @@ export class OpsSignalsService {
 
   getSummary(): OpsSignalsSummary {
     const countsByKind: Record<OpsSignalKind, number> = {
-      web_vital: 0,
-      playback_qoe: 0,
-      route_view: 0,
-      runtime_error: 0,
-      memory_snapshot: 0,
-      custom: 0,
+      [OPS_SIGNAL_KINDS.WEB_VITAL]: 0,
+      [OPS_SIGNAL_KINDS.PLAYBACK_QOE]: 0,
+      [OPS_SIGNAL_KINDS.ROUTE_VIEW]: 0,
+      [OPS_SIGNAL_KINDS.RUNTIME_ERROR]: 0,
+      [OPS_SIGNAL_KINDS.MEMORY_SNAPSHOT]: 0,
+      [OPS_SIGNAL_KINDS.CUSTOM]: 0,
     };
 
     const routeViews: Record<string, number> = {};
@@ -100,17 +104,17 @@ export class OpsSignalsService {
     for (const ev of this.retained) {
       countsByKind[ev.kind] += 1;
 
-      if (ev.kind === 'runtime_error' && ev.errorCode) {
+      if (ev.kind === OPS_SIGNAL_KINDS.RUNTIME_ERROR && ev.errorCode) {
         errorCountsByCode[ev.errorCode] = (errorCountsByCode[ev.errorCode] ?? 0) + 1;
       }
 
-      if (ev.kind === 'route_view' && ev.route) {
+      if (ev.kind === OPS_SIGNAL_KINDS.ROUTE_VIEW && ev.route) {
         routeViews[ev.route] = (routeViews[ev.route] ?? 0) + 1;
-      } else if (ev.kind === 'web_vital' && ev.name.toUpperCase() === 'LCP' && typeof ev.value === 'number') {
+      } else if (ev.kind === OPS_SIGNAL_KINDS.WEB_VITAL && ev.name.toUpperCase() === 'LCP' && typeof ev.value === 'number') {
         lcpValues.push(ev.value);
-      } else if (ev.kind === 'playback_qoe' && ev.name === 'startup_ms' && typeof ev.value === 'number') {
+      } else if (ev.kind === OPS_SIGNAL_KINDS.PLAYBACK_QOE && ev.name === 'startup_ms' && typeof ev.value === 'number') {
         startupValues.push(ev.value);
-      } else if (ev.kind === 'memory_snapshot' && ev.attrs) {
+      } else if (ev.kind === OPS_SIGNAL_KINDS.MEMORY_SNAPSHOT && ev.attrs) {
         const heapVal = ev.attrs['jsHeapUsedMb'];
         latestMemory = {
           mountedComponents: Number(ev.attrs['mountedComponents'] ?? 0),

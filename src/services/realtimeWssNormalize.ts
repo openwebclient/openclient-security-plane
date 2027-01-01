@@ -1,6 +1,6 @@
 import type { NormalizedRealtimeEvent, RealtimeEventKind } from './realtimeWssTypes.ts';
 
-const EVENTSUB_KIND_MAP: Readonly<Record<string, RealtimeEventKind>> = Object.freeze({
+const EVENTSUB_KIND_MAP = Object.freeze({
   'channel.chat.message': 'chat',
   'channel.moderate': 'moderation',
   'channel.ban': 'moderation',
@@ -14,7 +14,11 @@ const EVENTSUB_KIND_MAP: Readonly<Record<string, RealtimeEventKind>> = Object.fr
   'user.whisper.message': 'whisper',
   'drop.entitlement.grant': 'drops',
   session_keepalive: 'heartbeat',
-});
+} as const satisfies Readonly<Record<string, RealtimeEventKind>>);
+
+const EVENTSUB_KIND_LOOKUP: ReadonlyMap<string, RealtimeEventKind> = new Map(
+  Object.entries(EVENTSUB_KIND_MAP),
+);
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -29,7 +33,7 @@ function normalizeIrcLine(raw: string, providerId: string, nowMs: number): Norma
   const privmsg = /^:([^!\s]+)![^\s]+\s+PRIVMSG\s+#([^\s]+)\s+:(.+)$/.exec(raw);
   if (privmsg) {
     return {
-      kind: 'chat',
+      kind: EVENTSUB_KIND_MAP['channel.chat.message'],
       providerId,
       eventId: `irc-${nowMs}`,
       occurredAtEpochMs: nowMs,
@@ -73,7 +77,7 @@ export function normalizeRealtimeFrame(raw: string, providerId: string, nowMs: n
     : (readStr(sub, 'type') ?? readStr(parsed, 'type') ?? 'unknown');
 
   return {
-    kind: EVENTSUB_KIND_MAP[rawType] ?? 'unknown',
+    kind: EVENTSUB_KIND_LOOKUP.get(rawType) ?? 'unknown',
     providerId,
     eventId: readStr(meta, 'message_id') ?? readStr(evt, 'id') ?? `evt-${nowMs}`,
     occurredAtEpochMs: nowMs,

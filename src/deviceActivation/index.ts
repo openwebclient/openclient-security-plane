@@ -20,9 +20,11 @@ export {
   listActivationAuditEntries,
 } from './activationStore.ts';
 export {
+  ACTIVATION_AUDIT_ACTIONS,
   DEFAULT_DEVICE_ACTIVATION_POLICY,
   DEVICE_ACTIVATION_LIMITS,
   DEVICE_ACTIVATION_SCHEMA_VERSION,
+  isActivationAuditAction,
   type ActivationAuditAction,
   type ActivationAuditEntry,
   type DeviceActivationPolicy,

@@ -1,6 +1,7 @@
 import { PARTITION_PREFIXES, SECURITY_AUDIT_EVENTS } from '#src/constants/security';
 import { generateUserCode } from '#src/crypto/tokenUtils';
 import {
+  ACTIVATION_AUDIT_ACTIONS,
   DEVICE_ACTIVATION_SCHEMA_VERSION,
   generateActivationSecret,
   normalizeAndHashFingerprint,
@@ -82,12 +83,12 @@ export async function startHardenedActivation(
   });
 
   await recordActivationAudit(ctx, {
-    challengeId, deviceId, action: 'CHALLENGE_STARTED', severity: 'INFO',
+    challengeId, deviceId, action: ACTIVATION_AUDIT_ACTIONS.CHALLENGE_STARTED, severity: 'INFO',
     correlationId, auditEventType: SECURITY_AUDIT_EVENTS.DEVICE_AUTH_STARTED,
     clientIp: input.clientIp, fingerprintHash: fingerprintBinding?.fingerprintHash,
   });
   await recordActivationAudit(ctx, {
-    challengeId, deviceId, action: 'QR_GENERATED', severity: 'INFO',
+    challengeId, deviceId, action: ACTIVATION_AUDIT_ACTIONS.QR_GENERATED, severity: 'INFO',
     correlationId, auditEventType: SECURITY_AUDIT_EVENTS.DEVICE_AUTH_QR_GENERATED,
     clientIp: input.clientIp, fingerprintHash: fingerprintBinding?.fingerprintHash,
   });

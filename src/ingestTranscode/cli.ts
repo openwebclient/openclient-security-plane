@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { INGEST_INTAKE_STATUSES } from '#contracts/index';
+import { INGEST_INTAKE_STATUSES, type PackagingFormat } from '#contracts/index';
 import { createInMemoryDynamoStore } from '#src/storage/dynamoClient';
 import { toManifestDynamoRecord } from '#src/services/ingestIntakeParsers';
 import {
@@ -22,14 +22,14 @@ interface ParsedCliArgs {
   readonly help: boolean;
   readonly inputPath?: string;
   readonly mode?: TranscodeMode;
-  readonly format?: 'hls' | 'dash' | 'cmaf';
+  readonly format?: PackagingFormat;
 }
 
 function parseArgs(argv: readonly string[]): ParsedCliArgs {
   let help = false;
   let inputPath: string | undefined;
   let mode: TranscodeMode | undefined;
-  let format: 'hls' | 'dash' | 'cmaf' | undefined;
+  let format: PackagingFormat | undefined;
 
   for (let idx = 0; idx < argv.length; idx += 1) {
     const arg = argv[idx];

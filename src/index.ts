@@ -7,7 +7,6 @@ export {
   type FetchLike, type GeneratedAcceptanceClient, type LatencyPercentiles, type LatencySummary, type LoadProbeOptions,
   type OpenApiOperationSpec, type OpenApiParityResult, type ServiceAcceptanceEvaluationInput,
 } from './acceptance/index.ts';
-export { mockFactory, mockSecurityPlaneConfig, mockUserEntitlements } from './__fixtures__/index.ts';
 export {
   adaptApiGatewayV2Event, createAwsSdkDynamoStore, createAwsSdkKmsProvider, createHttpApiLambdaHandler, createLiveAwsDynamoTransport,
   createLiveAwsKmsTransport, createSnsRefreshLambdaHandler, derToIeeeP1363, deviceAuthHandler, featureFlagsHandler, getLambdaServices,
@@ -37,8 +36,8 @@ export {
 } from './controllers/index.ts';
 export {
   canonicalizeQrPayload, checkAndIncrementRateLimit, constantTimeEqual,
-  DEFAULT_DEVICE_ACTIVATION_POLICY, DEVICE_ACTIVATION_LIMITS, DEVICE_ACTIVATION_SCHEMA_VERSION,
-  generateActivationSecret, hashIpAddress, normalizeAndHashFingerprint,
+  ACTIVATION_AUDIT_ACTIONS, DEFAULT_DEVICE_ACTIVATION_POLICY, DEVICE_ACTIVATION_LIMITS, DEVICE_ACTIVATION_SCHEMA_VERSION,
+  generateActivationSecret, hashIpAddress, isActivationAuditAction, normalizeAndHashFingerprint,
   signQrActivationPayload, verifyQrActivationPayload,
   type ActivationAuditAction, type ActivationAuditEntry, type DeviceActivationPolicy,
   type DeviceFingerprintBinding, type HardenedDeviceActivationResult, type QrActivationPayload,
@@ -117,7 +116,7 @@ export {
   assertAllowedOutboundUrl, ChannelBroadcastService, ChecksumConflictError, computeCanonicalChecksum, createServices,
   DeviceAuthService, executePartnerFanout, ExternalOAuthBrokerService, FeatureFlagService, IngestIntakeService, IngestProbeService, OAuthVaultService,
   OPS_SIGNALS_LIMITS, OpsSignalsService, PlaybackLeaseService, ProfilePreferencesService, RealtimeWssBridge,
-  normalizeRealtimeFrame, TokenBucketLimiter, validateOutboundUrl, type ChannelBroadcastReport,
+  isOpsSignalKind, normalizeRealtimeFrame, OPS_SIGNAL_KINDS, TokenBucketLimiter, validateOutboundUrl, type ChannelBroadcastReport,
   type ChannelSubscriber, type ChecksummedChannelState, type ExchangePkceCodeInput,
   type ExternalDeviceCodeStartResult, type ExternalDevicePollResult, type ExternalDevicePollStatus,
   type ExternalOAuthHttpClient, type ExternalOAuthHttpResponse, type ExternalOAuthProviderConfig,

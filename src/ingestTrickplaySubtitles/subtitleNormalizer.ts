@@ -155,7 +155,7 @@ export function normalizeSubtitleTracks(
       schemaVersion: INGEST_TRICKPLAY_SUBTITLES_SCHEMA_VERSION,
       trackId,
       sourceFormat: track.sourceFormat,
-      targetFormat: 'webvtt',
+      targetFormat: SUBTITLE_SOURCE_FORMATS.WEBVTT,
       language: lang.baseLanguage,
       bcp47Tag: lang.bcp47Tag,
       label: lang.label,

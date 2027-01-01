@@ -1,6 +1,7 @@
 import { SECURITY_AUDIT_EVENTS } from '#src/constants/security';
 import type { KmsCryptoProvider } from '#src/crypto/kmsSigner';
 import {
+  ACTIVATION_AUDIT_ACTIONS,
   appendActivationAuditEntry,
   checkAndIncrementRateLimit,
   DEFAULT_DEVICE_ACTIVATION_POLICY,
@@ -117,7 +118,7 @@ export async function enforceActivationRateLimits(
       await recordActivationAudit(ctx, {
         challengeId: params.challengeId ?? 'rate-limit',
         deviceId: params.deviceId,
-        action: 'RATE_LIMITED',
+        action: ACTIVATION_AUDIT_ACTIONS.RATE_LIMITED,
         severity: 'WARN',
         correlationId: params.correlationId,
         auditEventType: SECURITY_AUDIT_EVENTS.DEVICE_AUTH_RATE_LIMITED,
@@ -138,7 +139,7 @@ export async function enforceActivationRateLimits(
     await recordActivationAudit(ctx, {
       challengeId: params.challengeId ?? 'rate-limit',
       deviceId: params.deviceId,
-      action: 'RATE_LIMITED',
+      action: ACTIVATION_AUDIT_ACTIONS.RATE_LIMITED,
       severity: 'WARN',
       correlationId: params.correlationId,
       auditEventType: SECURITY_AUDIT_EVENTS.DEVICE_AUTH_RATE_LIMITED,

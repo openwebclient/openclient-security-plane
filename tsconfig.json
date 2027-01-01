@@ -23,5 +23,14 @@
     "types": ["node"]
   },
   "include": ["src/**/*.ts", "infra/**/*.ts", "contracts/**/*.ts"],
-  "exclude": ["node_modules", "dist", "cdk.out", "**/__tests__"]
+  "exclude": [
+    "node_modules",
+    "dist",
+    "cdk.out",
+    "**/*.test.*",
+    "**/*.spec.*",
+    "**/*.stories.*",
+    "**/__tests__/**",
+    "**/__fixtures__/**"
+  ]
 }

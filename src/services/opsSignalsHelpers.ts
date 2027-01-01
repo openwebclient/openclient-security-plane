@@ -9,13 +9,23 @@ import {
 export { buildOpsEmfPayload, clampOpsText, computeOpsP95, OPS_SIGNALS_LIMITS };
 
 /** Permitted client operational signal categories accepted by `POST /v1/ops/signals`. */
-export type OpsSignalKind =
-  | 'web_vital'
-  | 'playback_qoe'
-  | 'route_view'
-  | 'runtime_error'
-  | 'memory_snapshot'
-  | 'custom';
+export const OPS_SIGNAL_KINDS = Object.freeze({
+  WEB_VITAL: 'web_vital',
+  PLAYBACK_QOE: 'playback_qoe',
+  ROUTE_VIEW: 'route_view',
+  RUNTIME_ERROR: 'runtime_error',
+  MEMORY_SNAPSHOT: 'memory_snapshot',
+  CUSTOM: 'custom',
+} as const);
+
+/** Permitted client operational signal categories accepted by `POST /v1/ops/signals`. */
+export type OpsSignalKind = (typeof OPS_SIGNAL_KINDS)[keyof typeof OPS_SIGNAL_KINDS];
+
+const OPS_SIGNAL_KIND_SET: ReadonlySet<unknown> = new Set(Object.values(OPS_SIGNAL_KINDS));
+
+/** Runtime type guard for `OpsSignalKind`. */
+export const isOpsSignalKind = (value: unknown): value is OpsSignalKind =>
+  OPS_SIGNAL_KIND_SET.has(value);
 
 /** Single sanitized operational signal event emitted by a browser or Smart TV client. */
 export interface OpsSignalEvent {
@@ -111,17 +121,7 @@ function extractIndexedCorrelationId(raw: Record<string, unknown>, rawAttrs: unk
 
 /** Validates and narrows a raw operational signal kind string. */
 export function parseOpsSignalKind(val: unknown): OpsSignalKind | null {
-  switch (val) {
-    case 'web_vital':
-    case 'playback_qoe':
-    case 'route_view':
-    case 'runtime_error':
-    case 'memory_snapshot':
-    case 'custom':
-      return val;
-    default:
-      return null;
-  }
+  return isOpsSignalKind(val) ? val : null;
 }
 
 /** Sanitizes one untrusted operational signal payload into a frozen `OpsSignalEvent`. */
@@ -147,7 +147,7 @@ export function sanitizeOpsSignalEvent(
   const rawSession = raw['sessionId'];
 
   const sessionVal = typeof rawSession === 'string' ? scrubOpsPiiText(rawSession) : defaultSession || undefined;
-  const errorCode = kind === 'runtime_error' ? extractIndexedErrorCode(raw, rawAttrs) : undefined;
+  const errorCode = kind === OPS_SIGNAL_KINDS.RUNTIME_ERROR ? extractIndexedErrorCode(raw, rawAttrs) : undefined;
   const correlationId = extractIndexedCorrelationId(raw, rawAttrs);
 
   return Object.freeze({

@@ -1,10 +1,11 @@
 import { DynamoConditionalCheckError, type DynamoDocumentStore } from '#src/storage/dynamoClient';
 import { TELEMETRY_KEYS } from './constants.ts';
-import type {
-  TelemetryAuditRecord,
-  TelemetryChannel,
-  TelemetryQueueRecord,
-  TelemetryWarehouseRecord,
+import {
+  TELEMETRY_CHANNELS,
+  type TelemetryAuditRecord,
+  type TelemetryChannel,
+  type TelemetryQueueRecord,
+  type TelemetryWarehouseRecord,
 } from './contracts.ts';
 import { isPlainObject } from './guards.ts';
 
@@ -101,7 +102,10 @@ export async function listWarehouseRecords(
 
   return rows
     .map((row): TelemetryWarehouseRecord => {
-      const rowChannel: TelemetryChannel = row['channel'] === 'qoe' ? 'qoe' : 'standard';
+      const rowChannel: TelemetryChannel =
+        row['channel'] === TELEMETRY_CHANNELS.QOE
+          ? TELEMETRY_CHANNELS.QOE
+          : TELEMETRY_CHANNELS.STANDARD;
       return {
         schemaVersion: String(row['schemaVersion'] ?? ''),
         tenantId: String(row['tenantId'] ?? ''),
