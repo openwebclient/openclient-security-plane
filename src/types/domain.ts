@@ -41,6 +41,8 @@ export interface IssuedTokenPair {
   generation: number;
 }
 
+import type { CloudFrontSignedCookies } from '#src/crypto/tokenUtils';
+
 /**
  * Authoritative playback authorization grant bundling a lease, playback JWT, and edge cookies.
  */
@@ -50,7 +52,7 @@ export interface PlaybackAuthorizationGrant {
   playbackToken: string;
   drmLicenseToken: string;
   signedManifestUrl: string;
-  cloudfrontCookies: Readonly<Record<string, string>>;
+  cloudfrontCookies: CloudFrontSignedCookies;
   expiresAtEpochSec: number;
   activeLeaseCount: number;
   maxConcurrentStreams: number;

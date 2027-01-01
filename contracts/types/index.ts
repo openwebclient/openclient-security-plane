@@ -11,6 +11,8 @@ export {
 export {
   INGEST_CONTRACT_NAMES,
   INGEST_SCHEMA_VERSION,
+  isJsonSchemaType,
+  JSON_SCHEMA_TYPES,
   type ContractValidationErrorCode,
   type IngestContractName,
   type JsonSchemaDefinition,

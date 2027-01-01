@@ -2,17 +2,39 @@ import crypto from 'node:crypto';
 import { REDACTED_AUDIT_FIELDS } from '#src/constants/security';
 import type { KmsCryptoProvider } from './kmsSigner.ts';
 
-/**
- * Decoded JWT header and payload claims returned after cryptographic verification.
- */
-export interface VerifiedJwt<TClaims extends Record<string, unknown> = Record<string, unknown>> {
-  header: { alg: string; typ: string; kid: string };
-  claims: TClaims;
+/** Standard JWT payload claims with extensible custom claim properties. */
+export interface JwtClaims {
+  readonly iss?: string;
+  readonly sub?: string;
+  readonly aud?: string | readonly string[];
+  readonly exp?: number;
+  readonly nbf?: number;
+  readonly iat?: number;
+  readonly jti?: string;
+  readonly [claim: string]: unknown;
+}
+
+/** Signed CloudFront custom policy cookies for edge playback. */
+export interface CloudFrontSignedCookies {
+  readonly 'CloudFront-Policy': string;
+  readonly 'CloudFront-Signature': string;
+  readonly 'CloudFront-Key-Pair-Id': string;
+}
+
+/** Structured audit payload accepted by `redactSensitiveFields`. */
+export interface AuditRecord {
+  [key: string]: unknown;
+}
+
+/** Decoded JWT header and payload claims returned after cryptographic verification. */
+export interface VerifiedJwt<TClaims extends JwtClaims = JwtClaims> {
+  readonly header: { readonly alg: string; readonly typ: string; readonly kid: string };
+  readonly claims: TClaims;
 }
 
 const USER_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
-function isPlainRecord(value: unknown): value is Record<string, unknown> {
+function isPlainRecord(value: unknown): value is AuditRecord {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
@@ -30,27 +52,20 @@ export function generateOpaqueToken(bytes = 32): string {
 export function generateUserCode(): string {
   const bytes = crypto.randomBytes(6);
   const chars: string[] = [];
-
   for (let i = 0; i < bytes.length; i += 1) {
     const byte = bytes[i] ?? 0;
     chars.push(USER_CODE_ALPHABET[byte % USER_CODE_ALPHABET.length] ?? 'A');
   }
-
   return `${chars.slice(0, 3).join('')}-${chars.slice(3).join('')}`;
 }
 
 /** Signs claims into an ES256 compact JWS using the configured KMS provider. */
-export async function signJwt(
-  claims: Record<string, unknown>,
-  kms: KmsCryptoProvider,
-): Promise<string> {
+export async function signJwt(claims: JwtClaims, kms: KmsCryptoProvider): Promise<string> {
   const header = { alg: 'ES256', typ: 'JWT', kid: kms.signingKeyId };
   const encodedHeader = Buffer.from(JSON.stringify(header)).toString('base64url');
   const encodedClaims = Buffer.from(JSON.stringify(claims)).toString('base64url');
   const signingInput = `${encodedHeader}.${encodedClaims}`;
-
   const signature = await kms.signBytes(Buffer.from(signingInput, 'utf8'));
-
   return `${signingInput}.${signature.toString('base64url')}`;
 }
 
@@ -103,19 +118,12 @@ export async function buildCloudFrontSignedCookies(
   expiresAtEpochSec: number,
   keyPairId: string,
   kms: KmsCryptoProvider,
-): Promise<Readonly<Record<string, string>>> {
+): Promise<CloudFrontSignedCookies> {
   const policyJson = JSON.stringify({
-    Statement: [
-      {
-        Resource: resourcePattern,
-        Condition: { DateLessThan: { 'AWS:EpochTime': expiresAtEpochSec } },
-      },
-    ],
+    Statement: [{ Resource: resourcePattern, Condition: { DateLessThan: { 'AWS:EpochTime': expiresAtEpochSec } } }],
   });
-
   const encodedPolicy = Buffer.from(policyJson, 'utf8').toString('base64url');
   const signature = (await kms.signBytes(Buffer.from(policyJson, 'utf8'))).toString('base64url');
-
   return Object.freeze({
     'CloudFront-Policy': encodedPolicy,
     'CloudFront-Signature': signature,
@@ -124,9 +132,8 @@ export async function buildCloudFrontSignedCookies(
 }
 
 /** Recursively redacts sensitive tokens, secrets, cookies, and keys from audit records. */
-export function redactSensitiveFields(input: Record<string, unknown>): Record<string, unknown> {
-  const output: Record<string, unknown> = {};
-
+export function redactSensitiveFields(input: AuditRecord): AuditRecord {
+  const output: AuditRecord = {};
   for (const [key, value] of Object.entries(input)) {
     if (REDACTED_AUDIT_FIELDS.has(key) || /token|secret|password|cookie|key/i.test(key)) {
       output[key] = '[REDACTED]';
@@ -136,6 +143,5 @@ export function redactSensitiveFields(input: Record<string, unknown>): Record<st
       output[key] = value;
     }
   }
-
   return output;
 }

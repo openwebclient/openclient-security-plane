@@ -1,8 +1,13 @@
+/** Structured audit payload accepted by `SecretAndConfigVaultPort.redactForAudit`. */
+export interface SecretAuditPayload {
+  readonly [key: string]: unknown;
+}
+
 /** Provider-agnostic runtime secret & configuration vault contract with TTL caching and redaction (RFC-003 §2.7). */
 export interface SecretAndConfigVaultPort {
   getSecret(key: string): Promise<string | null>;
   invalidateSecret(key?: string): void;
-  redactForAudit(payload: Record<string, unknown>): Record<string, unknown>;
+  redactForAudit(payload: SecretAuditPayload): SecretAuditPayload;
   redactForAudit(payload: unknown): unknown;
 }
 
@@ -16,11 +21,11 @@ export interface ManagedSecretVaultOptions {
 const SENSITIVE_KEY_PATTERN = /(secret|token|password|authorization|cookie|ciphertext|private[_-]?key|api[_-]?key)/i;
 const REDACTED_MARKER = '[REDACTED]';
 
-function isPlainObject(value: unknown): value is Record<string, unknown> {
+function isPlainObject(value: unknown): value is SecretAuditPayload {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function redactObject(record: Record<string, unknown>, knownSecrets: ReadonlySet<string>): Record<string, unknown> {
+function redactObject(record: SecretAuditPayload, knownSecrets: ReadonlySet<string>): SecretAuditPayload {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(record)) {
     out[k] = SENSITIVE_KEY_PATTERN.test(k) ? REDACTED_MARKER : redactValue(v, knownSecrets);
@@ -84,7 +89,7 @@ export function createManagedSecretVault(options: ManagedSecretVaultOptions): Se
     cache.delete(key.trim());
   }
 
-  function redactForAudit(payload: Record<string, unknown>): Record<string, unknown>;
+  function redactForAudit(payload: SecretAuditPayload): SecretAuditPayload;
   function redactForAudit(payload: unknown): unknown;
   function redactForAudit(payload: unknown): unknown {
     if (isPlainObject(payload)) {

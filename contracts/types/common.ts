@@ -26,14 +26,25 @@ export interface ValidationIssue {
   readonly keyword: string;
 }
 
-export type JsonSchemaType =
-  | 'object'
-  | 'array'
-  | 'string'
-  | 'number'
-  | 'integer'
-  | 'boolean'
-  | 'null';
+/** Frozen JSON Schema Draft 2020-12 primitive type discriminants. */
+export const JSON_SCHEMA_TYPES = Object.freeze({
+  OBJECT: 'object',
+  ARRAY: 'array',
+  STRING: 'string',
+  NUMBER: 'number',
+  INTEGER: 'integer',
+  BOOLEAN: 'boolean',
+  NULL: 'null',
+} as const);
+
+/** Closed JSON Schema Draft 2020-12 primitive type union derived from `JSON_SCHEMA_TYPES`. */
+export type JsonSchemaType = (typeof JSON_SCHEMA_TYPES)[keyof typeof JSON_SCHEMA_TYPES];
+
+const JSON_SCHEMA_TYPE_SET: ReadonlySet<unknown> = new Set(Object.values(JSON_SCHEMA_TYPES));
+
+/** Runtime type guard for `JsonSchemaType`. */
+export const isJsonSchemaType = (value: unknown): value is JsonSchemaType =>
+  typeof value === 'string' && JSON_SCHEMA_TYPE_SET.has(value);
 
 /** Draft 2020-12 JSON Schema property descriptor. */
 export interface JsonSchemaProperty {

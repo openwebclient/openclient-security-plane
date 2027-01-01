@@ -18,7 +18,10 @@ export const INGEST_SCHEMAS: Readonly<Record<IngestContractName, JsonSchemaDefin
 
 export {
   INGEST_SCHEMA_ID_BASE,
+  isJsonSchemaType,
   JSON_SCHEMA_DRAFT_2020_12,
+  JSON_SCHEMA_TYPES,
+  type JsonSchemaType,
 } from './common.ts';
 export { INGEST_ERROR_SCHEMA } from './ingestErrorSchema.ts';
 export { MEDIA_ASSET_SCHEMA } from './mediaAssetSchema.ts';
