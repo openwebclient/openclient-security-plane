@@ -65,17 +65,30 @@ export interface SignedQrActivationToken {
 }
 
 /** Structured activation audit action taxonomy (never includes raw codes or secrets). */
+export const ACTIVATION_AUDIT_ACTIONS = Object.freeze({
+  CHALLENGE_STARTED: 'CHALLENGE_STARTED',
+  QR_GENERATED: 'QR_GENERATED',
+  QR_VERIFIED: 'QR_VERIFIED',
+  CHALLENGE_APPROVED: 'CHALLENGE_APPROVED',
+  CHALLENGE_DENIED: 'CHALLENGE_DENIED',
+  CODE_EXCHANGED: 'CODE_EXCHANGED',
+  CHALLENGE_REVOKED: 'CHALLENGE_REVOKED',
+  FINGERPRINT_MISMATCH: 'FINGERPRINT_MISMATCH',
+  RATE_LIMITED: 'RATE_LIMITED',
+  REPLAY_REJECTED: 'REPLAY_REJECTED',
+} as const);
+
+/** Structured activation audit action taxonomy (never includes raw codes or secrets). */
 export type ActivationAuditAction =
-  | 'CHALLENGE_STARTED'
-  | 'QR_GENERATED'
-  | 'QR_VERIFIED'
-  | 'CHALLENGE_APPROVED'
-  | 'CHALLENGE_DENIED'
-  | 'CODE_EXCHANGED'
-  | 'CHALLENGE_REVOKED'
-  | 'FINGERPRINT_MISMATCH'
-  | 'RATE_LIMITED'
-  | 'REPLAY_REJECTED';
+  (typeof ACTIVATION_AUDIT_ACTIONS)[keyof typeof ACTIVATION_AUDIT_ACTIONS];
+
+const ACTIVATION_AUDIT_ACTION_SET: ReadonlySet<unknown> = new Set(
+  Object.values(ACTIVATION_AUDIT_ACTIONS),
+);
+
+/** Runtime type guard for `ActivationAuditAction`. */
+export const isActivationAuditAction = (value: unknown): value is ActivationAuditAction =>
+  ACTIVATION_AUDIT_ACTION_SET.has(value);
 
 /** Persisted activation audit event (zero raw codes, secrets, or raw IP addresses). */
 export interface ActivationAuditEntry {

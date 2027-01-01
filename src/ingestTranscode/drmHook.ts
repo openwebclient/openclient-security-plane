@@ -1,4 +1,4 @@
-import type { DrmPackagingConfig, DrmSystem } from '#contracts/index';
+import { DRM_SYSTEMS, type DrmPackagingConfig, type DrmSystem } from '#contracts/index';
 import { DEFAULT_CI_DRM_KEY_ID, INGEST_TRANSCODE_LIMITS } from './constants.ts';
 import {
   TRANSCODE_ERROR_CODES,
@@ -9,8 +9,11 @@ import {
 import { isDrmSystem } from './guards.ts';
 import { IngestTranscodeError } from './IngestTranscodeError.ts';
 
-const PROD_DEFAULT_SYSTEMS: readonly DrmSystem[] = Object.freeze(['widevine', 'fairplay']);
-const CI_DEFAULT_SYSTEMS: readonly DrmSystem[] = Object.freeze(['clearkey']);
+const PROD_DEFAULT_SYSTEMS: readonly DrmSystem[] = Object.freeze([
+  DRM_SYSTEMS.WIDEVINE,
+  DRM_SYSTEMS.FAIRPLAY,
+]);
+const CI_DEFAULT_SYSTEMS: readonly DrmSystem[] = Object.freeze([DRM_SYSTEMS.CLEARKEY]);
 
 function validateKeyId(keyId?: string): void {
   if (keyId === undefined) return;
@@ -56,7 +59,7 @@ export function resolveDrmPackagingConfig(
 
   if (effectiveMode === TRANSCODE_MODES.CI) {
     const systems = requestedSystems ?? CI_DEFAULT_SYSTEMS;
-    if (systems.some((sys) => sys !== 'clearkey')) {
+    if (systems.some((sys) => sys !== DRM_SYSTEMS.CLEARKEY)) {
       throw new IngestTranscodeError({
         code: TRANSCODE_ERROR_CODES.DRM_CONFIG_INVALID,
         stage: 'package',
@@ -71,7 +74,7 @@ export function resolveDrmPackagingConfig(
   }
 
   const prodSystems = requestedSystems ?? PROD_DEFAULT_SYSTEMS;
-  if (prodSystems.includes('clearkey')) {
+  if (prodSystems.includes(DRM_SYSTEMS.CLEARKEY)) {
     throw new IngestTranscodeError({
       code: TRANSCODE_ERROR_CODES.DRM_CONFIG_INVALID,
       stage: 'package',

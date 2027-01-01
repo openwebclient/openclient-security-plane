@@ -1,6 +1,34 @@
-export type PackagingFormat = 'hls' | 'dash' | 'cmaf';
+/** Supported adaptive-streaming packaging container formats. */
+export const PACKAGING_FORMATS = Object.freeze({
+  HLS: 'hls',
+  DASH: 'dash',
+  CMAF: 'cmaf',
+} as const);
 
-export type DrmSystem = 'widevine' | 'fairplay' | 'playready' | 'clearkey';
+/** Adaptive-streaming packaging container format. */
+export type PackagingFormat = (typeof PACKAGING_FORMATS)[keyof typeof PACKAGING_FORMATS];
+
+const PACKAGING_FORMAT_SET: ReadonlySet<unknown> = new Set(Object.values(PACKAGING_FORMATS));
+
+/** Runtime type guard for `PackagingFormat`. */
+export const isPackagingFormat = (value: unknown): value is PackagingFormat =>
+  PACKAGING_FORMAT_SET.has(value);
+
+/** Supported DRM encryption schemes. */
+export const DRM_SYSTEMS = Object.freeze({
+  WIDEVINE: 'widevine',
+  FAIRPLAY: 'fairplay',
+  PLAYREADY: 'playready',
+  CLEARKEY: 'clearkey',
+} as const);
+
+/** DRM encryption scheme. */
+export type DrmSystem = (typeof DRM_SYSTEMS)[keyof typeof DRM_SYSTEMS];
+
+const DRM_SYSTEM_SET: ReadonlySet<unknown> = new Set(Object.values(DRM_SYSTEMS));
+
+/** Runtime type guard for `DrmSystem`. */
+export const isDrmSystem = (value: unknown): value is DrmSystem => DRM_SYSTEM_SET.has(value);
 
 /**
  * DRM encryption policy attached to a packaging profile.

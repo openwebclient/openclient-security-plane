@@ -1,4 +1,4 @@
-import type { DrmSystem, PackagingFormat, ProbeResult } from '#contracts/index';
+import { isDrmSystem, isPackagingFormat, type ProbeResult } from '#contracts/index';
 import {
   LADDER_COMPLEXITY_TIERS,
   SUBTITLE_TARGET_FORMATS,
@@ -12,13 +12,6 @@ import {
 const VALID_MODES: ReadonlySet<string> = new Set(Object.values(TRANSCODE_MODES));
 const VALID_TIERS: ReadonlySet<string> = new Set(Object.values(LADDER_COMPLEXITY_TIERS));
 const VALID_SUBTITLES: ReadonlySet<string> = new Set(Object.values(SUBTITLE_TARGET_FORMATS));
-const VALID_FORMATS: ReadonlySet<string> = new Set(['hls', 'dash', 'cmaf']);
-const VALID_DRM_SYSTEMS: ReadonlySet<string> = new Set([
-  'widevine',
-  'fairplay',
-  'playready',
-  'clearkey',
-]);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -43,15 +36,7 @@ export function isSubtitleTargetFormat(value: unknown): value is SubtitleTargetF
   return typeof value === 'string' && VALID_SUBTITLES.has(value);
 }
 
-/** Type guard for `PackagingFormat`. */
-export function isPackagingFormat(value: unknown): value is PackagingFormat {
-  return typeof value === 'string' && VALID_FORMATS.has(value);
-}
-
-/** Type guard for `DrmSystem`. */
-export function isDrmSystem(value: unknown): value is DrmSystem {
-  return typeof value === 'string' && VALID_DRM_SYSTEMS.has(value);
-}
+export { isDrmSystem, isPackagingFormat };
 
 function isProbeResultLike(value: unknown): value is ProbeResult {
   if (!isRecord(value)) return false;

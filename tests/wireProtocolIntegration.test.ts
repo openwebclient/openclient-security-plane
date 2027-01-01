@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import { BEX_ERROR_CODES, BEX_ERROR_REGISTRY, isBexErrorCode } from '#contracts/index';
+import { mockSecurityPlaneConfig } from '#src/__fixtures__/index';
 import {
   BEX_CODES,
   createServices,
-  mockSecurityPlaneConfig,
   startLocalWireServer,
   type LocalWireServerHandle,
 } from '#src/index';

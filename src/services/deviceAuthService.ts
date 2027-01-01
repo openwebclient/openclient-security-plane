@@ -2,6 +2,7 @@ import { PARTITION_PREFIXES, SECURITY_AUDIT_EVENTS } from '#src/constants/securi
 import type { KmsCryptoProvider } from '#src/crypto/kmsSigner';
 import { generateOpaqueToken, generateUserCode, sha256Hex } from '#src/crypto/tokenUtils';
 import {
+  ACTIVATION_AUDIT_ACTIONS,
   listActivationAuditEntries, type ActivationAuditEntry, type HardenedDeviceActivationResult,
   type QrVerificationResult, type RevokeDeviceActivationInput, type RevokeDeviceActivationResult,
   type StartHardenedActivationInput, type VerifyQrActivationInput,
@@ -102,7 +103,7 @@ export class DeviceAuthService {
 
     if (grant.challengeId) {
       await recordActivationAudit(ctx, {
-        challengeId: grant.challengeId, deviceId: grant.deviceId, action: 'CODE_EXCHANGED', severity: 'INFO',
+        challengeId: grant.challengeId, deviceId: grant.deviceId, action: ACTIVATION_AUDIT_ACTIONS.CODE_EXCHANGED, severity: 'INFO',
         correlationId, auditEventType: SECURITY_AUDIT_EVENTS.TOKEN_ISSUED,
         clientIp: options?.clientIp, fingerprintHash: grant.fingerprintHash,
       });

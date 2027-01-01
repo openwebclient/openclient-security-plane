@@ -1,9 +1,10 @@
 import { createHash } from 'node:crypto';
-import type {
-  PackagingFormat,
-  PackagingProfile,
-  PublishedManifest,
-  TranscodeJob,
+import {
+  PACKAGING_FORMATS,
+  type PackagingFormat,
+  type PackagingProfile,
+  type PublishedManifest,
+  type TranscodeJob,
 } from '#contracts/index';
 import { planAudioTracks, planSubtitleTracks } from './audioSubtitlePlanner.ts';
 import { INGEST_TRANSCODE_LIMITS } from './constants.ts';
@@ -54,7 +55,7 @@ export function buildTranscodeFanoutPlan(
   nowIso: string,
 ): TranscodeFanoutResult {
   const mode = input.mode ?? TRANSCODE_MODES.CI;
-  const format: PackagingFormat = input.packagingFormat ?? 'cmaf';
+  const format: PackagingFormat = input.packagingFormat ?? PACKAGING_FORMATS.CMAF;
   const segmentDurationSeconds = resolveSegmentDuration(input.segmentDurationSeconds);
   const outputPrefixUri = input.outputPrefixUri ?? `s3://ingest-packaged/${tenantId}/${assetId}`;
   const { config: drmConfig, keyId } = resolveDrmPackagingConfig(mode, input.drm);

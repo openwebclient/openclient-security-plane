@@ -2,6 +2,7 @@ import { PARTITION_PREFIXES, SECURITY_AUDIT_EVENTS } from '#src/constants/securi
 import type { KmsCryptoProvider } from '#src/crypto/kmsSigner';
 import { generateOpaqueToken, sha256Hex, signJwt } from '#src/crypto/tokenUtils';
 import {
+  ACTIVATION_AUDIT_ACTIONS,
   constantTimeEqual,
   normalizeAndHashFingerprint,
 } from '#src/deviceActivation/index';
@@ -94,7 +95,7 @@ export async function validateAndConsumeDeviceCode(
       await recordActivationAudit(ctx, {
         challengeId: record.challengeId ?? deviceCode,
         deviceId: record.deviceId,
-        action: 'FINGERPRINT_MISMATCH',
+        action: ACTIVATION_AUDIT_ACTIONS.FINGERPRINT_MISMATCH,
         severity: 'HIGH',
         correlationId,
         auditEventType: SECURITY_AUDIT_EVENTS.DEVICE_AUTH_FINGERPRINT_MISMATCH,

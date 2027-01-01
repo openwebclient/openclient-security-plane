@@ -27,6 +27,8 @@ export { IngestIntakeService } from './ingestIntakeService.ts';
 export { IngestProbeService } from './ingestProbeService.ts';
 export { OAuthVaultService, type OAuthVaultStatus } from './oauthVaultService.ts';
 export {
+  isOpsSignalKind,
+  OPS_SIGNAL_KINDS,
   OPS_SIGNALS_LIMITS,
   OpsSignalsService,
   type OpsSignalEvent,

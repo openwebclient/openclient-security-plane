@@ -4,24 +4,9 @@ import { DynamoConditionalCheckError, type DynamoDocumentStore, type DynamoRecor
 import {
   DEVICE_ACTIVATION_LIMITS,
   DEVICE_ACTIVATION_SCHEMA_VERSION,
-  type ActivationAuditAction,
+  isActivationAuditAction,
   type ActivationAuditEntry,
 } from './activationTypes.ts';
-
-function isAuditAction(val: unknown): val is ActivationAuditAction {
-  return (
-    val === 'CHALLENGE_STARTED'
-    || val === 'QR_GENERATED'
-    || val === 'QR_VERIFIED'
-    || val === 'CHALLENGE_APPROVED'
-    || val === 'CHALLENGE_DENIED'
-    || val === 'CODE_EXCHANGED'
-    || val === 'CHALLENGE_REVOKED'
-    || val === 'FINGERPRINT_MISMATCH'
-    || val === 'RATE_LIMITED'
-    || val === 'REPLAY_REJECTED'
-  );
-}
 
 /**
  * Atomically claims a single-use QR nonce via conditional `attribute_not_exists` put.
@@ -89,7 +74,7 @@ function parseAuditRecord(raw: DynamoRecord): ActivationAuditEntry | null {
     typeof auditId !== 'string'
     || typeof challengeId !== 'string'
     || typeof deviceId !== 'string'
-    || !isAuditAction(action)
+    || !isActivationAuditAction(action)
     || (severity !== 'INFO' && severity !== 'WARN' && severity !== 'HIGH')
     || typeof timestamp !== 'string'
     || typeof correlationId !== 'string'
