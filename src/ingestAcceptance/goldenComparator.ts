@@ -1,9 +1,10 @@
-import type {
-  GoldenBifIndex,
-  GoldenComparisonResult,
-  GoldenDiffEntry,
-  GoldenRungArtifact,
-  GoldenSubtitleArtifact,
+import {
+  GOLDEN_ARTIFACT_KINDS,
+  type GoldenBifIndex,
+  type GoldenComparisonResult,
+  type GoldenDiffEntry,
+  type GoldenRungArtifact,
+  type GoldenSubtitleArtifact,
 } from '#contracts/index';
 import { sha256Hex } from '../crypto/index.ts';
 
@@ -39,7 +40,7 @@ export function compareGoldenArtifacts(
     actualManifestChecksum === expected.goldenManifestChecksumSha256
     && actual.manifest === expected.goldenManifest;
   diffs.push({
-    artifactKind: 'manifest',
+    artifactKind: GOLDEN_ARTIFACT_KINDS.MANIFEST,
     artifactId: 'master-manifest',
     matched: manifestMatched,
     expectedChecksum: expected.goldenManifestChecksumSha256,
@@ -60,7 +61,7 @@ export function compareGoldenArtifacts(
       && actualRung.segmentCount === expectedRung.segmentCount;
 
     diffs.push({
-      artifactKind: 'rung',
+      artifactKind: GOLDEN_ARTIFACT_KINDS.RUNG,
       artifactId: expectedRung.renditionId,
       matched,
       expectedChecksum: expectedRung.checksumSha256,
@@ -76,7 +77,7 @@ export function compareGoldenArtifacts(
     && actual.bifIndex.frameCount === expected.goldenBifIndex.frameCount
     && actual.bifIndex.intervalMs === expected.goldenBifIndex.intervalMs;
   diffs.push({
-    artifactKind: 'bif',
+    artifactKind: GOLDEN_ARTIFACT_KINDS.BIF,
     artifactId: 'trickplay-bif',
     matched: bifMatched,
     expectedChecksum: expected.goldenBifIndex.checksumSha256,
@@ -97,7 +98,7 @@ export function compareGoldenArtifacts(
       && actualSub.format === expectedSub.format;
 
     diffs.push({
-      artifactKind: 'subtitle',
+      artifactKind: GOLDEN_ARTIFACT_KINDS.SUBTITLE,
       artifactId: `${expectedSub.language}.${expectedSub.format}`,
       matched,
       expectedChecksum: expectedSub.checksumSha256,

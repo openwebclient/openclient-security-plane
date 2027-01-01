@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { SERVICE_CLI_FLAGS } from '#src/constants/index';
 import { createInMemoryDynamoStore } from '#src/storage/dynamoClient';
 import { DEFAULT_AB_EXPERIMENT_CONFIG } from './constants.ts';
 import {
@@ -36,12 +37,12 @@ function parseArgs(argv: readonly string[]): ParsedCliArgs {
   for (let idx = 0; idx < argv.length; idx += 1) {
     const arg = argv[idx];
     const next = argv[idx + 1];
-    if (arg === '--help' || arg === '-h') {
+    if (arg === SERVICE_CLI_FLAGS.HELP || arg === SERVICE_CLI_FLAGS.HELP_SHORT) {
       help = true;
-    } else if (arg === '--input' && next) {
+    } else if (arg === SERVICE_CLI_FLAGS.INPUT && next) {
       inputPath = next;
       idx += 1;
-    } else if (arg === '--variant' && next) {
+    } else if (arg === SERVICE_CLI_FLAGS.VARIANT && next) {
       if (!isRankingVariant(next)) {
         throw new RecommendationsFeedError(
           RECOMMENDATIONS_ERROR_CODES.INVALID_INPUT,
@@ -50,7 +51,7 @@ function parseArgs(argv: readonly string[]): ParsedCliArgs {
       }
       variant = next;
       idx += 1;
-    } else if (arg === '--format' && next) {
+    } else if (arg === SERVICE_CLI_FLAGS.FORMAT && next) {
       if (next !== 'json' && next !== 'csv') {
         throw new RecommendationsFeedError(
           RECOMMENDATIONS_ERROR_CODES.INVALID_INPUT,

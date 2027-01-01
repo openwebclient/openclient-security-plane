@@ -1,4 +1,9 @@
-import type { MediaStreamInfo, ProbeResult, TranscodeRenditionTarget } from '#contracts/index';
+import {
+  MEDIA_STREAM_KINDS,
+  type MediaStreamInfo,
+  type ProbeResult,
+  type TranscodeRenditionTarget,
+} from '#contracts/index';
 import {
   COMPLEXITY_MULTIPLIERS,
   DEFAULT_CMAF_VIDEO_RUNGS,
@@ -27,7 +32,7 @@ function toEvenDimension(value: number): number {
 }
 
 function resolvePrimaryVideoStream(probeResult: ProbeResult): MediaStreamInfo {
-  const videoStream = probeResult.streams.find((stream) => stream.kind === 'video');
+  const videoStream = probeResult.streams.find((stream) => stream.kind === MEDIA_STREAM_KINDS.VIDEO);
   if (!videoStream) {
     throw new IngestTranscodeError({
       code: TRANSCODE_ERROR_CODES.NO_ELIGIBLE_RUNGS,
@@ -55,7 +60,7 @@ function resolveComplexity(
 }
 
 function resolveAudioCodec(probeResult: ProbeResult): string {
-  const audioStream = probeResult.streams.find((stream) => stream.kind === 'audio');
+  const audioStream = probeResult.streams.find((stream) => stream.kind === MEDIA_STREAM_KINDS.AUDIO);
   if (audioStream?.codec === 'eac3' || audioStream?.codec === 'ac3') {
     return 'eac3';
   }

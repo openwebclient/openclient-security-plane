@@ -1,5 +1,7 @@
 import {
   INGEST_PROBE_ERROR_CODES,
+  isMediaStreamKind,
+  MEDIA_STREAM_KINDS,
   type FfprobeRawStream,
   type IngestProbeHdrInfo,
   type MediaStreamInfo,
@@ -49,11 +51,14 @@ export function normalizeContainerFormat(formatName: string): string {
 
 function toStreamKind(codecType: string): MediaStreamKind {
   const normalized = codecType.trim().toLowerCase();
-  if (normalized === 'video' || normalized === 'audio' || normalized === 'subtitle') {
+  if (
+    isMediaStreamKind(normalized) &&
+    normalized !== MEDIA_STREAM_KINDS.DATA
+  ) {
     return normalized;
   }
 
-  return 'data';
+  return MEDIA_STREAM_KINDS.DATA;
 }
 
 /** Normalizes a raw ffprobe elementary stream into a canonical `MediaStreamInfo`. */
@@ -65,7 +70,7 @@ export function normalizeStream(stream: FfprobeRawStream): MediaStreamInfo {
   const rawLang = stream.tags?.['language']?.trim().toLowerCase();
   const language = rawLang && rawLang.length >= 2 && rawLang.length <= 16 ? rawLang : undefined;
 
-  if (kind === 'video' && (stream.width === undefined || stream.height === undefined || stream.width <= 0 || stream.height <= 0)) {
+  if (kind === MEDIA_STREAM_KINDS.VIDEO && (stream.width === undefined || stream.height === undefined || stream.width <= 0 || stream.height <= 0)) {
     throw new IngestProbeError({
       code: INGEST_PROBE_ERROR_CODES.CORRUPT_MEDIA,
       message: `Video stream #${stream.index} has invalid dimensions (${String(stream.width)}x${String(stream.height)}).`,
@@ -88,7 +93,7 @@ export function normalizeStream(stream: FfprobeRawStream): MediaStreamInfo {
 /** Extracts HDR signaling metadata from sorted ffprobe video streams. */
 export function extractHdrInfo(streams: ReadonlyArray<FfprobeRawStream>): IngestProbeHdrInfo {
   for (const stream of streams) {
-    if (toStreamKind(stream.codec_type) !== 'video') continue;
+    if (toStreamKind(stream.codec_type) !== MEDIA_STREAM_KINDS.VIDEO) continue;
     const transfer = stream.color_transfer?.trim().toLowerCase();
     const primaries = stream.color_primaries?.trim().toLowerCase();
     const colorSpace = stream.color_space?.trim().toLowerCase();

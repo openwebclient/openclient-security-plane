@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { SERVICE_CLI_FLAGS } from '#src/constants/index';
 import { createInMemoryDynamoStore } from '#src/storage/dynamoClient';
 import {
   TELEMETRY_ERROR_CODES,
@@ -33,12 +34,12 @@ function parseCliArgs(argv: readonly string[]): ParsedCliArgs {
   for (let idx = 0; idx < argv.length; idx += 1) {
     const arg = argv[idx];
     const next = argv[idx + 1];
-    if (arg === '--help' || arg === '-h') {
+    if (arg === SERVICE_CLI_FLAGS.HELP || arg === SERVICE_CLI_FLAGS.HELP_SHORT) {
       help = true;
-    } else if (arg === '--input' && next) {
+    } else if (arg === SERVICE_CLI_FLAGS.INPUT && next) {
       inputPath = next;
       idx += 1;
-    } else if (arg === '--pii-mode' && next) {
+    } else if (arg === SERVICE_CLI_FLAGS.PII_MODE && next) {
       if (!isPiiScrubMode(next)) {
         throw new TelemetryIngestionError({
           code: TELEMETRY_ERROR_CODES.INVALID_INPUT,
@@ -47,7 +48,7 @@ function parseCliArgs(argv: readonly string[]): ParsedCliArgs {
       }
       piiMode = next;
       idx += 1;
-    } else if (arg === '--qoe-rate' && next) {
+    } else if (arg === SERVICE_CLI_FLAGS.QOE_RATE && next) {
       const parsed = Number(next);
       if (!Number.isFinite(parsed) || parsed < 0 || parsed > 1) {
         throw new TelemetryIngestionError({

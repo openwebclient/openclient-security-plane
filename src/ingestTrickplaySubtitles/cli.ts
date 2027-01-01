@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { INGEST_INTAKE_STATUSES } from '#contracts/index';
+import { SERVICE_CLI_FLAGS } from '#src/constants/index';
 import { toManifestDynamoRecord } from '#src/services/ingestIntakeParsers';
 import { createInMemoryDynamoStore } from '#src/storage/dynamoClient';
 import {
@@ -39,12 +40,12 @@ function parseArgs(argv: readonly string[]): ParsedCliArgs {
   for (let idx = 0; idx < argv.length; idx += 1) {
     const arg = argv[idx];
     const next = argv[idx + 1];
-    if (arg === '--help' || arg === '-h') {
+    if (arg === SERVICE_CLI_FLAGS.HELP || arg === SERVICE_CLI_FLAGS.HELP_SHORT) {
       help = true;
-    } else if (arg === '--input' && next) {
+    } else if (arg === SERVICE_CLI_FLAGS.INPUT && next) {
       inputPath = next;
       idx += 1;
-    } else if (arg === '--mode' && next) {
+    } else if (arg === SERVICE_CLI_FLAGS.MODE && next) {
       if (!isTrickplayMode(next)) {
         throw new IngestTrickplaySubtitlesError({
           code: TRICKPLAY_SUBTITLE_ERROR_CODES.INVALID_INPUT,
@@ -53,7 +54,7 @@ function parseArgs(argv: readonly string[]): ParsedCliArgs {
       }
       mode = next;
       idx += 1;
-    } else if (arg === '--output-format' && next) {
+    } else if (arg === SERVICE_CLI_FLAGS.OUTPUT_FORMAT && next) {
       if (!isTrickplayOutputFormat(next)) {
         throw new IngestTrickplaySubtitlesError({
           code: TRICKPLAY_SUBTITLE_ERROR_CODES.TRICKPLAY_CONFIG_INVALID,

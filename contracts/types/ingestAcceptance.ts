@@ -110,7 +110,24 @@ export interface GeneratedCorpusFixture {
   readonly goldenSubtitles: readonly GoldenSubtitleArtifact[];
 }
 
-export type GoldenArtifactKind = 'manifest' | 'rung' | 'bif' | 'subtitle';
+/** Canonical golden artifact categories compared during ingest acceptance. */
+export const GOLDEN_ARTIFACT_KINDS = Object.freeze({
+  MANIFEST: 'manifest',
+  RUNG: 'rung',
+  BIF: 'bif',
+  SUBTITLE: 'subtitle',
+} as const);
+
+export type GoldenArtifactKind = (typeof GOLDEN_ARTIFACT_KINDS)[keyof typeof GOLDEN_ARTIFACT_KINDS];
+
+const VALID_GOLDEN_ARTIFACT_KINDS: ReadonlySet<string> = new Set(
+  Object.values(GOLDEN_ARTIFACT_KINDS),
+);
+
+/** Runtime guard checking whether a value is a valid `GoldenArtifactKind`. */
+export function isGoldenArtifactKind(value: unknown): value is GoldenArtifactKind {
+  return typeof value === 'string' && VALID_GOLDEN_ARTIFACT_KINDS.has(value);
+}
 
 /** Individual artifact diff entry from golden-file comparison. */
 export interface GoldenDiffEntry {

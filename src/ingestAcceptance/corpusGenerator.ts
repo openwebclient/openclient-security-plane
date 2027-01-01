@@ -1,6 +1,8 @@
 import {
   INGEST_ACCEPTANCE_SCHEMA_VERSION,
   INGEST_SCHEMA_VERSION,
+  MEDIA_STREAM_KINDS,
+  TRANSCODE_JOB_STATUSES,
   type CorpusFixtureSpec,
   type GeneratedCorpusFixture,
   type MediaAsset,
@@ -65,7 +67,7 @@ export function generateCorpusFixture(
     streams: [
       {
         index: 0,
-        kind: 'video',
+        kind: MEDIA_STREAM_KINDS.VIDEO,
         codec: 'h264',
         width: spec.width,
         height: spec.height,
@@ -74,7 +76,7 @@ export function generateCorpusFixture(
       },
       {
         index: 1,
-        kind: 'audio',
+        kind: MEDIA_STREAM_KINDS.AUDIO,
         codec: 'aac',
         channels: spec.audioChannels,
         bitrateBps: 128_000,
@@ -89,7 +91,7 @@ export function generateCorpusFixture(
     jobId,
     assetId,
     probeId,
-    status: 'queued',
+    status: TRANSCODE_JOB_STATUSES.QUEUED,
     outputPrefixUri: `s3://ingest-packaged/${spec.tenantId}/${spec.fixtureId}/`,
     renditions: spec.rungs,
     priority: 1,
