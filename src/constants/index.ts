@@ -1,6 +1,7 @@
 export {
   DEFAULT_SECURITY_HEADERS,
   createFailedResponse,
+  createSecurityAuditRecord,
   createSuccessfulResponse,
 } from './envelopes.ts';
 export {
@@ -16,9 +17,18 @@ export {
 export {
   BEX_CODES,
   CORRUPT_TOKEN_PROVIDER_CODES,
+  DEVICE_ACTIVATION_STATUSES,
   INSUFFICIENT_SCOPE_PROVIDER_CODES,
   MATURITY_RANK,
+  MATURITY_RATINGS,
   PARTITION_PREFIXES,
   REDACTED_AUDIT_FIELDS,
   SECURITY_AUDIT_EVENTS,
+  SECURITY_AUDIT_SEVERITIES,
+  isDeviceActivationStatus,
+  isMaturityRating,
+  isSecurityAuditSeverity,
+  type DeviceActivationStatus,
+  type MaturityRating,
+  type SecurityAuditSeverity,
 } from './security.ts';

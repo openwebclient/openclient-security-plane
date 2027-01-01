@@ -1,4 +1,11 @@
-import { BEX_CODES, PARTITION_PREFIXES, SECURITY_AUDIT_EVENTS } from '#src/constants/security';
+import { createSecurityAuditRecord } from '#src/constants/envelopes';
+import {
+  BEX_CODES,
+  PARTITION_PREFIXES,
+  SECURITY_AUDIT_EVENTS,
+  SECURITY_AUDIT_SEVERITIES,
+  type SecurityAuditSeverity,
+} from '#src/constants/security';
 import type { KmsCryptoProvider } from '#src/crypto/kmsSigner';
 import { buildCloudFrontSignedCookies, generateOpaqueToken, signJwt, verifyJwt } from '#src/crypto/tokenUtils';
 import { BusinessRestrictionError, SecurityDomainError } from '#src/errors/index';
@@ -81,7 +88,7 @@ export class PlaybackLeaseService {
     const cloudfrontCookies = await buildCloudFrontSignedCookies(resourcePattern, tokenExpires, this.config.cloudfrontKeyPairId, this.crypto);
     const activeLeaseCount = sameDeviceLease ? existingLeases.length : existingLeases.length + 1;
 
-    this.audit(correlationId, SECURITY_AUDIT_EVENTS.PLAYBACK_AUTHORIZED, 'INFO', { userId, deviceId, mediaId: input.mediaId, leaseId });
+    this.audit(correlationId, SECURITY_AUDIT_EVENTS.PLAYBACK_AUTHORIZED, SECURITY_AUDIT_SEVERITIES.INFO, { userId, deviceId, mediaId: input.mediaId, leaseId });
 
     return {
       leaseId,
@@ -112,7 +119,13 @@ export class PlaybackLeaseService {
     await this.store.deleteItem(`${PARTITION_PREFIXES.LEASE}${userId}`, `SESSION#${leaseId}`);
   }
 
-  private audit(correlationId: string, eventType: string, severity: 'INFO' | 'WARN' | 'HIGH', details: Record<string, unknown>): void {
-    this.emitAudit({ timestamp: new Date(this.nowEpochSec() * 1000).toISOString(), correlationId, eventType, severity, details });
+  private audit(correlationId: string, eventType: string, severity: SecurityAuditSeverity, details: Record<string, unknown>): void {
+    this.emitAudit(createSecurityAuditRecord({
+      timestamp: new Date(this.nowEpochSec() * 1000).toISOString(),
+      correlationId,
+      eventType,
+      severity,
+      details,
+    }));
   }
 }

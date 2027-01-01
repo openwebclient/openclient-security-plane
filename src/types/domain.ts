@@ -1,3 +1,5 @@
+import type { DeviceActivationStatus, MaturityRating } from '#src/constants/security';
+
 /**
  * RFC 8628 device activation challenge displayed on Smart TVs and consoles.
  */
@@ -10,7 +12,7 @@ export interface DeviceAuthorizationRecord {
   deviceId: string;
   clientClass: string;
   fingerprintHash?: string | undefined;
-  status: 'PENDING' | 'APPROVED' | 'DENIED' | 'REVOKED';
+  status: DeviceActivationStatus;
   userId?: string | undefined;
   entitlements?: UserEntitlements | undefined;
   expiresAtEpochSec: number;
@@ -23,7 +25,7 @@ export interface DeviceAuthorizationRecord {
 export interface UserEntitlements {
   isPremium: boolean;
   maxConcurrentStreams: number;
-  maxMaturityRating: 'G' | 'PG' | 'PG-13' | 'TV-MA';
+  maxMaturityRating: MaturityRating;
   countryCode: string;
 }
 

@@ -1,3 +1,5 @@
+import type { SecurityAuditSeverity } from '#src/constants/security';
+
 /** Canonical schema version for all serialized `device-activation-hardening` contracts. */
 export const DEVICE_ACTIVATION_SCHEMA_VERSION = '1.0.0' as const;
 
@@ -97,7 +99,7 @@ export interface ActivationAuditEntry {
   readonly challengeId: string;
   readonly deviceId: string;
   readonly action: ActivationAuditAction;
-  readonly severity: 'INFO' | 'WARN' | 'HIGH';
+  readonly severity: SecurityAuditSeverity;
   readonly actorIpHash?: string | undefined;
   readonly fingerprintHash?: string | undefined;
   readonly timestamp: string;

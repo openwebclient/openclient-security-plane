@@ -4,6 +4,7 @@ import {
   CORRUPT_TOKEN_PROVIDER_CODES,
   INSUFFICIENT_SCOPE_PROVIDER_CODES,
   MATURITY_RANK,
+  type MaturityRating,
 } from '#src/constants/security';
 import { BusinessRestrictionError, UpstreamOAuthError } from '#src/errors/index';
 import type { DynamoRecord } from '#src/storage/dynamoClient';
@@ -17,7 +18,7 @@ export interface PlaybackAuthorizeInput {
   accessToken: string;
   mediaId: string;
   requiresPremium?: boolean;
-  maturityRating?: 'G' | 'PG' | 'PG-13' | 'TV-MA';
+  maturityRating?: MaturityRating;
   allowedCountries?: ReadonlyArray<string>;
   deviceClass?: string;
   allowedDeviceClasses?: ReadonlyArray<string>;

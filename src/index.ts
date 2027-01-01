@@ -17,8 +17,11 @@ export {
 } from './aws/index.ts';
 export {
   BEX_CODES, BEX_ERROR_CODES, BEX_ERROR_CODE_LIST, BEX_ERROR_REGISTRY, CORRUPT_TOKEN_PROVIDER_CODES, createFailedResponse,
-  createSuccessfulResponse, DEFAULT_SECURITY_HEADERS, INSUFFICIENT_SCOPE_PROVIDER_CODES, isBexErrorCode, MATURITY_RANK,
-  PARTITION_PREFIXES, REDACTED_AUDIT_FIELDS, SECURITY_AUDIT_EVENTS, type BexErrorCode, type BexErrorMetadata, type BexGateAction, type BexHttpStatus,
+  createSecurityAuditRecord, createSuccessfulResponse, DEFAULT_SECURITY_HEADERS, DEVICE_ACTIVATION_STATUSES,
+  INSUFFICIENT_SCOPE_PROVIDER_CODES, isBexErrorCode, isDeviceActivationStatus, isMaturityRating, isSecurityAuditSeverity,
+  MATURITY_RANK, MATURITY_RATINGS, PARTITION_PREFIXES, REDACTED_AUDIT_FIELDS, SECURITY_AUDIT_EVENTS, SECURITY_AUDIT_SEVERITIES,
+  type BexErrorCode, type BexErrorMetadata, type BexGateAction, type BexHttpStatus, type DeviceActivationStatus,
+  type SecurityAuditSeverity,
 } from './constants/index.ts';
 export {
   approveDeviceAuthController, authorizePlaybackController, checkContentRatingController,

@@ -1,4 +1,4 @@
-import { PARTITION_PREFIXES, SECURITY_AUDIT_EVENTS } from '#src/constants/security';
+import { DEVICE_ACTIVATION_STATUSES, PARTITION_PREFIXES, SECURITY_AUDIT_EVENTS, SECURITY_AUDIT_SEVERITIES } from '#src/constants/security';
 import {
   ACTIVATION_AUDIT_ACTIONS,
   constantTimeEqual,
@@ -41,7 +41,7 @@ export async function verifyQrActivation(
   const challengeLink = await ctx.store.getItem(`${PARTITION_PREFIXES.DEVICE}CHALLENGE#${payload.challengeId}`, 'LINK', true);
   if (challengeLink && typeof challengeLink['deviceCode'] === 'string') {
     const existing = parseStoredDeviceRecord(await ctx.store.getItem(`${PARTITION_PREFIXES.DEVICE}${challengeLink['deviceCode']}`, 'META', true));
-    if (existing?.status === 'REVOKED') {
+    if (existing?.status === DEVICE_ACTIVATION_STATUSES.REVOKED) {
       throw new SecurityDomainError('Forbidden', 'DEVICE_ACTIVATION_REVOKED', 'Device activation challenge has been revoked.', 403);
     }
   }
@@ -52,7 +52,7 @@ export async function verifyQrActivation(
     if (err instanceof SecurityDomainError && err.errorCode === 'QR_PAYLOAD_REPLAYED') {
       await recordActivationAudit(ctx, {
         challengeId: payload.challengeId, deviceId: payload.deviceId, action: ACTIVATION_AUDIT_ACTIONS.REPLAY_REJECTED,
-        severity: 'HIGH', correlationId, auditEventType: SECURITY_AUDIT_EVENTS.DEVICE_AUTH_REPLAY_REJECTED,
+        severity: SECURITY_AUDIT_SEVERITIES.HIGH, correlationId, auditEventType: SECURITY_AUDIT_EVENTS.DEVICE_AUTH_REPLAY_REJECTED,
         clientIp: input.clientIp, reason: 'QR_NONCE_REPLAYED',
       });
     }
@@ -64,7 +64,7 @@ export async function verifyQrActivation(
     if (!presented || !constantTimeEqual(payload.fingerprintHash, presented.fingerprintHash)) {
       await recordActivationAudit(ctx, {
         challengeId: payload.challengeId, deviceId: payload.deviceId, action: ACTIVATION_AUDIT_ACTIONS.FINGERPRINT_MISMATCH,
-        severity: 'HIGH', correlationId, auditEventType: SECURITY_AUDIT_EVENTS.DEVICE_AUTH_FINGERPRINT_MISMATCH,
+        severity: SECURITY_AUDIT_SEVERITIES.HIGH, correlationId, auditEventType: SECURITY_AUDIT_EVENTS.DEVICE_AUTH_FINGERPRINT_MISMATCH,
         clientIp: input.clientIp, fingerprintHash: presented?.fingerprintHash,
         reason: presented ? 'FINGERPRINT_HASH_MISMATCH' : 'MISSING_FINGERPRINT',
       });
@@ -74,7 +74,7 @@ export async function verifyQrActivation(
 
   await recordActivationAudit(ctx, {
     challengeId: payload.challengeId, deviceId: payload.deviceId, action: ACTIVATION_AUDIT_ACTIONS.QR_VERIFIED,
-    severity: 'INFO', correlationId, auditEventType: SECURITY_AUDIT_EVENTS.DEVICE_AUTH_QR_VERIFIED,
+    severity: SECURITY_AUDIT_SEVERITIES.INFO, correlationId, auditEventType: SECURITY_AUDIT_EVENTS.DEVICE_AUTH_QR_VERIFIED,
     clientIp: input.clientIp, fingerprintHash: payload.fingerprintHash,
   });
 
@@ -110,12 +110,12 @@ export async function revokeActivation(
   if (!existing) throw new SecurityDomainError('Not Found', 'DEVICE_CODE_NOT_FOUND', 'Device activation challenge expired or not found.', 404);
 
   const reason = input.reason?.trim() || 'EXPLICIT_REVOCATION';
-  await ctx.store.putItem({ ...existing, status: 'REVOKED' });
+  await ctx.store.putItem({ ...existing, status: DEVICE_ACTIVATION_STATUSES.REVOKED });
   await ctx.store.deleteItem(`${PARTITION_PREFIXES.USER_CODE}${existing.userCode}`, 'LINK');
 
   const challengeId = existing.challengeId ?? deviceCode;
   await recordActivationAudit(ctx, {
-    challengeId, deviceId: existing.deviceId, action: ACTIVATION_AUDIT_ACTIONS.CHALLENGE_REVOKED, severity: 'WARN',
+    challengeId, deviceId: existing.deviceId, action: ACTIVATION_AUDIT_ACTIONS.CHALLENGE_REVOKED, severity: SECURITY_AUDIT_SEVERITIES.WARN,
     correlationId, auditEventType: SECURITY_AUDIT_EVENTS.DEVICE_AUTH_REVOKED, clientIp: input.clientIp, reason,
   });
 
@@ -123,7 +123,7 @@ export async function revokeActivation(
     schemaVersion: DEVICE_ACTIVATION_SCHEMA_VERSION,
     challengeId,
     deviceId: existing.deviceId,
-    status: 'REVOKED',
+    status: DEVICE_ACTIVATION_STATUSES.REVOKED,
     revokedAtEpochSec: ctx.nowEpochSec(),
     reason,
   };

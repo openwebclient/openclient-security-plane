@@ -1,4 +1,6 @@
 import crypto from 'node:crypto';
+import { createSecurityAuditRecord } from '#src/constants/envelopes';
+import { SECURITY_AUDIT_SEVERITIES } from '#src/constants/security';
 import type { Middleware } from './types.ts';
 
 function readCorrelationHeader(headers: Readonly<Record<string, string | undefined>>): string | null {
@@ -24,18 +26,22 @@ export function requestCorrelationMiddleware(): Middleware {
     const response = await next(enriched);
     const durationMs = Math.max(0, Date.now() - startedAt);
 
-    event.dependencies.emitAudit({
+    event.dependencies.emitAudit(createSecurityAuditRecord({
       timestamp: new Date().toISOString(),
       correlationId: requestId,
       eventType: 'HTTP_REQUEST_COMPLETED',
-      severity: response.statusCode >= 500 ? 'HIGH' : response.statusCode >= 400 ? 'WARN' : 'INFO',
+      severity: response.statusCode >= 500
+        ? SECURITY_AUDIT_SEVERITIES.HIGH
+        : response.statusCode >= 400
+          ? SECURITY_AUDIT_SEVERITIES.WARN
+          : SECURITY_AUDIT_SEVERITIES.INFO,
       details: {
         method: event.method,
         path: event.path,
         statusCode: response.statusCode,
         durationMs,
       },
-    });
+    }));
 
     return {
       ...response,

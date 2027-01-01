@@ -1,3 +1,5 @@
+import type { MaturityRating } from '#src/constants/security';
+
 /** Seeded or DynamoDB-persisted OTT catalog item returned by `/content/v2/*` endpoints. */
 export interface OttCatalogItem {
   readonly id: string;
@@ -13,7 +15,7 @@ export interface OttCatalogItem {
   readonly subtitleTracks: readonly string[];
   readonly skipSegments: ReadonlyArray<{ readonly label: string; readonly startSec: number; readonly endSec: number }>;
   readonly requiresPremium?: boolean;
-  readonly maturityRating?: 'G' | 'PG' | 'PG-13' | 'TV-MA';
+  readonly maturityRating?: MaturityRating;
   readonly allowedCountries?: readonly string[];
   readonly allowedDeviceClasses?: readonly string[];
 }

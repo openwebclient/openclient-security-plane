@@ -1,3 +1,4 @@
+import { isDeviceActivationStatus, isMaturityRating } from '#src/constants/security';
 import type { DynamoRecord } from '#src/storage/dynamoClient';
 import type { UserEntitlements } from '#src/types/domain';
 import type { StoredDeviceRecord, StoredTokenFamily } from './serviceHelpers.ts';
@@ -19,7 +20,7 @@ export function parseEntitlementsRecord(val: unknown): UserEntitlements | null {
     typeof isPremium !== 'boolean'
     || typeof maxConcurrentStreams !== 'number'
     || typeof countryCode !== 'string'
-    || (maxMaturityRating !== 'G' && maxMaturityRating !== 'PG' && maxMaturityRating !== 'PG-13' && maxMaturityRating !== 'TV-MA')
+    || !isMaturityRating(maxMaturityRating)
   ) {
     return null;
   }
@@ -56,7 +57,7 @@ export function parseStoredDeviceRecord(raw: DynamoRecord | null): StoredDeviceR
     || typeof verificationUriComplete !== 'string'
     || typeof deviceId !== 'string'
     || typeof clientClass !== 'string'
-    || (status !== 'PENDING' && status !== 'APPROVED' && status !== 'DENIED' && status !== 'REVOKED')
+    || !isDeviceActivationStatus(status)
     || typeof expiresAtEpochSec !== 'number'
     || typeof intervalSec !== 'number'
   ) {

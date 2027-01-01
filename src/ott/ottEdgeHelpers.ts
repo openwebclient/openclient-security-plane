@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { isMaturityRating, type MaturityRating } from '#src/constants/security';
 import type { DynamoRecord } from '#src/storage/dynamoClient';
 import type { OttCatalogItem } from './ottCatalogFixtures.ts';
 
@@ -51,10 +52,8 @@ export function normalizeOttProfileInput(raw: Record<string, unknown> | OttProfi
   return { id, name, maturity, active: Boolean(rec['active']) };
 }
 
-function parseMaturity(val: unknown): 'G' | 'PG' | 'PG-13' | 'TV-MA' | undefined {
-  if (val === 'G' || val === 'PG' || val === 'PG-13' || val === 'TV-MA') return val;
-
-  return undefined;
+function parseMaturity(val: unknown): MaturityRating | undefined {
+  return isMaturityRating(val) ? val : undefined;
 }
 
 /** Extracts an `OttCatalogItem` from a DynamoDB `OTT_CATALOG#DEFAULT` row if valid. */

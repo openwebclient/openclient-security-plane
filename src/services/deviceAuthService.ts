@@ -1,4 +1,11 @@
-import { PARTITION_PREFIXES, SECURITY_AUDIT_EVENTS } from '#src/constants/security';
+import { createSecurityAuditRecord } from '#src/constants/envelopes';
+import {
+  DEVICE_ACTIVATION_STATUSES,
+  PARTITION_PREFIXES,
+  SECURITY_AUDIT_EVENTS,
+  SECURITY_AUDIT_SEVERITIES,
+  type SecurityAuditSeverity,
+} from '#src/constants/security';
 import type { KmsCryptoProvider } from '#src/crypto/kmsSigner';
 import { generateOpaqueToken, generateUserCode, sha256Hex } from '#src/crypto/tokenUtils';
 import {
@@ -50,13 +57,13 @@ export class DeviceAuthService {
     const record: DeviceAuthorizationRecord = {
       deviceCode, userCode, verificationUri: this.config.verificationUri,
       verificationUriComplete: `${this.config.verificationUri}?user_code=${encodeURIComponent(userCode)}`,
-      deviceId, clientClass, status: 'PENDING', expiresAtEpochSec, intervalSec: 5,
+      deviceId, clientClass, status: DEVICE_ACTIVATION_STATUSES.PENDING, expiresAtEpochSec, intervalSec: 5,
     };
 
     await this.store.putItem({ pk: `${PARTITION_PREFIXES.DEVICE}${deviceCode}`, sk: 'META', ttl: expiresAtEpochSec, ...record });
     await this.store.putItem({ pk: `${PARTITION_PREFIXES.USER_CODE}${userCode}`, sk: 'LINK', ttl: expiresAtEpochSec, deviceCode });
 
-    this.audit(correlationId, SECURITY_AUDIT_EVENTS.DEVICE_AUTH_STARTED, 'INFO', { deviceId, clientClass });
+    this.audit(correlationId, SECURITY_AUDIT_EVENTS.DEVICE_AUTH_STARTED, SECURITY_AUDIT_SEVERITIES.INFO, { deviceId, clientClass });
     return record;
   }
 
@@ -84,12 +91,17 @@ export class DeviceAuthService {
 
     const existing = parseStoredDeviceRecord(await this.store.getItem(`${PARTITION_PREFIXES.DEVICE}${link.deviceCode}`, 'META', true));
     if (!existing) throw new SecurityDomainError('Not Found', 'DEVICE_CODE_NOT_FOUND', 'Device activation code expired.', 404);
-    if (existing.status === 'REVOKED') throw new SecurityDomainError('Forbidden', 'DEVICE_ACTIVATION_REVOKED', 'Device activation challenge has been revoked.', 403);
+    if (existing.status === DEVICE_ACTIVATION_STATUSES.REVOKED) throw new SecurityDomainError('Forbidden', 'DEVICE_ACTIVATION_REVOKED', 'Device activation challenge has been revoked.', 403);
 
-    const updated: StoredDeviceRecord = { ...existing, status: approve ? 'APPROVED' : 'DENIED', userId, entitlements };
+    const updated: StoredDeviceRecord = {
+      ...existing,
+      status: approve ? DEVICE_ACTIVATION_STATUSES.APPROVED : DEVICE_ACTIVATION_STATUSES.DENIED,
+      userId,
+      entitlements,
+    };
     await this.store.putItem(updated);
 
-    this.audit(correlationId, SECURITY_AUDIT_EVENTS.DEVICE_AUTH_APPROVED, 'INFO', { userId, deviceId: existing.deviceId, approved: approve });
+    this.audit(correlationId, SECURITY_AUDIT_EVENTS.DEVICE_AUTH_APPROVED, SECURITY_AUDIT_SEVERITIES.INFO, { userId, deviceId: existing.deviceId, approved: approve });
     return updated;
   }
 
@@ -103,12 +115,12 @@ export class DeviceAuthService {
 
     if (grant.challengeId) {
       await recordActivationAudit(ctx, {
-        challengeId: grant.challengeId, deviceId: grant.deviceId, action: ACTIVATION_AUDIT_ACTIONS.CODE_EXCHANGED, severity: 'INFO',
+        challengeId: grant.challengeId, deviceId: grant.deviceId, action: ACTIVATION_AUDIT_ACTIONS.CODE_EXCHANGED, severity: SECURITY_AUDIT_SEVERITIES.INFO,
         correlationId, auditEventType: SECURITY_AUDIT_EVENTS.TOKEN_ISSUED,
         clientIp: options?.clientIp, fingerprintHash: grant.fingerprintHash,
       });
     } else {
-      this.audit(correlationId, SECURITY_AUDIT_EVENTS.TOKEN_ISSUED, 'INFO', { userId: grant.userId, deviceId: grant.deviceId, familyId: pair.familyId });
+      this.audit(correlationId, SECURITY_AUDIT_EVENTS.TOKEN_ISSUED, SECURITY_AUDIT_SEVERITIES.INFO, { userId: grant.userId, deviceId: grant.deviceId, familyId: pair.familyId });
     }
     return pair;
   }
@@ -120,14 +132,14 @@ export class DeviceAuthService {
     const presentedHash = sha256Hex(refreshToken);
     if (family.revoked || family.previousTokenHashes.includes(presentedHash)) {
       await this.store.putItem({ ...family, revoked: true });
-      this.audit(correlationId, SECURITY_AUDIT_EVENTS.TOKEN_REUSE_DETECTED, 'HIGH', { familyId, userId: family.userId, deviceId: family.deviceId });
+      this.audit(correlationId, SECURITY_AUDIT_EVENTS.TOKEN_REUSE_DETECTED, SECURITY_AUDIT_SEVERITIES.HIGH, { familyId, userId: family.userId, deviceId: family.deviceId });
       throw new SecurityDomainError('Security Violation', 'TOKEN_REUSE_REVOKED', 'Refresh token replay detected; token family revoked.', 401);
     }
 
     if (family.activeTokenHash !== presentedHash) throw new SecurityDomainError('Unauthorized', 'INVALID_REFRESH_TOKEN', 'Refresh token signature mismatch.', 401);
 
     const next = await this.issueGeneration(familyId, family.userId, family.deviceId, family.entitlements, family.generation + 1, [...family.previousTokenHashes, family.activeTokenHash]);
-    this.audit(correlationId, SECURITY_AUDIT_EVENTS.TOKEN_ROTATED, 'INFO', { familyId, userId: family.userId, generation: next.generation });
+    this.audit(correlationId, SECURITY_AUDIT_EVENTS.TOKEN_ROTATED, SECURITY_AUDIT_SEVERITIES.INFO, { familyId, userId: family.userId, generation: next.generation });
     return next;
   }
 
@@ -143,7 +155,13 @@ export class DeviceAuthService {
     return { config: this.config, store: this.store, crypto: this.crypto, nowEpochSec: this.nowEpochSec, emitAudit: this.emitAudit };
   }
 
-  private audit(correlationId: string, eventType: string, severity: 'INFO' | 'WARN' | 'HIGH', details: Record<string, unknown>): void {
-    this.emitAudit({ timestamp: new Date(this.nowEpochSec() * 1000).toISOString(), correlationId, eventType, severity, details });
+  private audit(correlationId: string, eventType: string, severity: SecurityAuditSeverity, details: Record<string, unknown>): void {
+    this.emitAudit(createSecurityAuditRecord({
+      timestamp: new Date(this.nowEpochSec() * 1000).toISOString(),
+      correlationId,
+      eventType,
+      severity,
+      details,
+    }));
   }
 }

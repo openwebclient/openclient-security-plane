@@ -64,13 +64,75 @@ export const PARTITION_PREFIXES = Object.freeze({
 } as const);
 
 /**
+ * Structured security audit severity levels emitted in `SecurityAuditRecord` and `ActivationAuditEntry`.
+ */
+export const SECURITY_AUDIT_SEVERITIES = Object.freeze({
+  INFO: 'INFO',
+  WARN: 'WARN',
+  HIGH: 'HIGH',
+} as const);
+
+/** Validated security audit severity level. */
+export type SecurityAuditSeverity =
+  (typeof SECURITY_AUDIT_SEVERITIES)[keyof typeof SECURITY_AUDIT_SEVERITIES];
+
+const SECURITY_AUDIT_SEVERITY_SET: ReadonlySet<unknown> = new Set(
+  Object.values(SECURITY_AUDIT_SEVERITIES),
+);
+
+/** Runtime type guard for `SecurityAuditSeverity`. */
+export const isSecurityAuditSeverity = (value: unknown): value is SecurityAuditSeverity =>
+  SECURITY_AUDIT_SEVERITY_SET.has(value);
+
+/**
+ * RFC 8628 device activation challenge lifecycle statuses.
+ */
+export const DEVICE_ACTIVATION_STATUSES = Object.freeze({
+  PENDING: 'PENDING',
+  APPROVED: 'APPROVED',
+  DENIED: 'DENIED',
+  REVOKED: 'REVOKED',
+} as const);
+
+/** Validated RFC 8628 device activation status. */
+export type DeviceActivationStatus =
+  (typeof DEVICE_ACTIVATION_STATUSES)[keyof typeof DEVICE_ACTIVATION_STATUSES];
+
+const DEVICE_ACTIVATION_STATUS_SET: ReadonlySet<unknown> = new Set(
+  Object.values(DEVICE_ACTIVATION_STATUSES),
+);
+
+/** Runtime type guard for `DeviceActivationStatus`. */
+export const isDeviceActivationStatus = (value: unknown): value is DeviceActivationStatus =>
+  DEVICE_ACTIVATION_STATUS_SET.has(value);
+
+/**
+ * Canonical content maturity ratings ordered from least to most restrictive.
+ */
+export const MATURITY_RATINGS = Object.freeze({
+  G: 'G',
+  PG: 'PG',
+  PG_13: 'PG-13',
+  TV_MA: 'TV-MA',
+} as const);
+
+/** Validated content maturity rating. */
+export type MaturityRating = (typeof MATURITY_RATINGS)[keyof typeof MATURITY_RATINGS];
+
+const MATURITY_RATING_SET: ReadonlySet<unknown> = new Set(Object.values(MATURITY_RATINGS));
+
+/** Runtime type guard for `MaturityRating`. */
+export const isMaturityRating = (value: unknown): value is MaturityRating =>
+  MATURITY_RATING_SET.has(value);
+
+/**
  * Ordered maturity rating ladder used to enforce parental content boundaries.
  */
 export const MATURITY_RANK: Readonly<Record<string, number>> = Object.freeze({
-  G: 1,
-  PG: 2,
-  'PG-13': 3,
-  'TV-MA': 4,
+  [MATURITY_RATINGS.G]: 1,
+  [MATURITY_RATINGS.PG]: 2,
+  [MATURITY_RATINGS.PG_13]: 3,
+  [MATURITY_RATINGS.TV_MA]: 4,
 });
 
 export const CORRUPT_TOKEN_PROVIDER_CODES: ReadonlyArray<string> = Object.freeze([

@@ -1,4 +1,4 @@
-import { PARTITION_PREFIXES } from '#src/constants/security';
+import { isSecurityAuditSeverity, PARTITION_PREFIXES } from '#src/constants/security';
 import { SecurityDomainError } from '#src/errors/index';
 import { DynamoConditionalCheckError, type DynamoDocumentStore, type DynamoRecord } from '#src/storage/dynamoClient';
 import {
@@ -75,7 +75,7 @@ function parseAuditRecord(raw: DynamoRecord): ActivationAuditEntry | null {
     || typeof challengeId !== 'string'
     || typeof deviceId !== 'string'
     || !isActivationAuditAction(action)
-    || (severity !== 'INFO' && severity !== 'WARN' && severity !== 'HIGH')
+    || !isSecurityAuditSeverity(severity)
     || typeof timestamp !== 'string'
     || typeof correlationId !== 'string'
   ) {
