@@ -1,4 +1,4 @@
-import type { ApiResponseEnvelope, HttpResponse } from '#src/types/event';
+import type { ApiResponseEnvelope, HttpResponse, SecurityAuditRecord } from '#src/types/event';
 
 /**
  * Default zero-trust security response headers attached to every control-plane response.
@@ -54,5 +54,16 @@ export function createFailedResponse(
     statusCode,
     headers: { ...DEFAULT_SECURITY_HEADERS, ...extraHeaders },
     body,
+  };
+}
+
+/** Builds a standardized `SecurityAuditRecord` envelope. */
+export function createSecurityAuditRecord(input: SecurityAuditRecord): SecurityAuditRecord {
+  return {
+    timestamp: input.timestamp,
+    correlationId: input.correlationId,
+    eventType: input.eventType,
+    severity: input.severity,
+    details: input.details,
   };
 }

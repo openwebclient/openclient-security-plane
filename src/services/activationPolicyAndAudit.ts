@@ -1,4 +1,5 @@
-import { SECURITY_AUDIT_EVENTS } from '#src/constants/security';
+import { createSecurityAuditRecord } from '#src/constants/envelopes';
+import { SECURITY_AUDIT_EVENTS, SECURITY_AUDIT_SEVERITIES, type SecurityAuditSeverity } from '#src/constants/security';
 import type { KmsCryptoProvider } from '#src/crypto/kmsSigner';
 import {
   ACTIVATION_AUDIT_ACTIONS,
@@ -55,7 +56,7 @@ export async function recordActivationAudit(
     challengeId: string;
     deviceId: string;
     action: ActivationAuditAction;
-    severity: 'INFO' | 'WARN' | 'HIGH';
+    severity: SecurityAuditSeverity;
     correlationId: string;
     auditEventType: string;
     clientIp?: string | undefined;
@@ -80,7 +81,7 @@ export async function recordActivationAudit(
   };
 
   await appendActivationAuditEntry(ctx.store, entry, params.ttlEpochSec ?? now + 86_400);
-  ctx.emitAudit({
+  ctx.emitAudit(createSecurityAuditRecord({
     timestamp: entry.timestamp,
     correlationId: params.correlationId,
     eventType: params.auditEventType,
@@ -93,7 +94,7 @@ export async function recordActivationAudit(
       ...(entry.fingerprintHash ? { fingerprintHash: entry.fingerprintHash } : {}),
       ...(entry.reason ? { reason: entry.reason } : {}),
     },
-  });
+  }));
 }
 
 /** Enforces per-IP and per-device rate limits, throwing `429 RATE_LIMIT_EXCEEDED` with `retryAfterSeconds`. */
@@ -119,7 +120,7 @@ export async function enforceActivationRateLimits(
         challengeId: params.challengeId ?? 'rate-limit',
         deviceId: params.deviceId,
         action: ACTIVATION_AUDIT_ACTIONS.RATE_LIMITED,
-        severity: 'WARN',
+        severity: SECURITY_AUDIT_SEVERITIES.WARN,
         correlationId: params.correlationId,
         auditEventType: SECURITY_AUDIT_EVENTS.DEVICE_AUTH_RATE_LIMITED,
         clientIp: params.clientIp,

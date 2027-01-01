@@ -1,14 +1,11 @@
 import { createFailedResponse, createSuccessfulResponse } from '#src/constants/envelopes';
+import { isMaturityRating, MATURITY_RATINGS } from '#src/constants/security';
 import type { RequestWithDependencies } from '#src/middleware/types';
 import type { UserEntitlements } from '#src/types/domain';
 import type { HttpResponse } from '#src/types/event';
 
 function parseMaturity(val: unknown): UserEntitlements['maxMaturityRating'] {
-  if (val === 'G' || val === 'PG' || val === 'PG-13' || val === 'TV-MA') {
-    return val;
-  }
-
-  return 'TV-MA';
+  return isMaturityRating(val) ? val : MATURITY_RATINGS.TV_MA;
 }
 
 function parseEntitlements(raw: unknown): UserEntitlements {

@@ -1,4 +1,10 @@
-import { PARTITION_PREFIXES, SECURITY_AUDIT_EVENTS } from '#src/constants/security';
+import { createSecurityAuditRecord } from '#src/constants/envelopes';
+import {
+  PARTITION_PREFIXES,
+  SECURITY_AUDIT_EVENTS,
+  SECURITY_AUDIT_SEVERITIES,
+  type SecurityAuditSeverity,
+} from '#src/constants/security';
 import type { KmsCryptoProvider } from '#src/crypto/kmsSigner';
 import { SecurityDomainError } from '#src/errors/index';
 import type { DynamoDocumentStore } from '#src/storage/dynamoClient';
@@ -75,7 +81,7 @@ export class OAuthVaultService {
       encryptedPayload,
     });
 
-    this.audit(correlationId, SECURITY_AUDIT_EVENTS.OAUTH_VAULT_STORED, 'INFO', { userId, provider: credential.provider });
+    this.audit(correlationId, SECURITY_AUDIT_EVENTS.OAUTH_VAULT_STORED, SECURITY_AUDIT_SEVERITIES.INFO, { userId, provider: credential.provider });
 
     return {
       connected: true,
@@ -119,7 +125,7 @@ export class OAuthVaultService {
           correlationId,
         );
 
-        this.audit(correlationId, SECURITY_AUDIT_EVENTS.OAUTH_VAULT_REFRESHED, 'INFO', { userId, provider, attempt });
+        this.audit(correlationId, SECURITY_AUDIT_EVENTS.OAUTH_VAULT_REFRESHED, SECURITY_AUDIT_SEVERITIES.INFO, { userId, provider, attempt });
         return status;
       } catch (err: unknown) {
         lastError = err;
@@ -129,7 +135,7 @@ export class OAuthVaultService {
 
         if (isCorruptTokenError(err) || attempt >= this.config.maxRefreshRetries) {
           await this.store.deleteItem(pk, sk);
-          this.audit(correlationId, SECURITY_AUDIT_EVENTS.OAUTH_VAULT_CORRUPT_DELETED, 'WARN', { userId, provider, attempt });
+          this.audit(correlationId, SECURITY_AUDIT_EVENTS.OAUTH_VAULT_CORRUPT_DELETED, SECURITY_AUDIT_SEVERITIES.WARN, { userId, provider, attempt });
           throw new SecurityDomainError('Corrupt Token', 'UPSTREAM_CORRUPT_TOKEN', 'Corrupt partner token remediated and removed.', 498);
         }
       }
@@ -138,7 +144,13 @@ export class OAuthVaultService {
     throw lastError instanceof Error ? lastError : new Error(String(lastError));
   }
 
-  private audit(correlationId: string, eventType: string, severity: 'INFO' | 'WARN' | 'HIGH', details: Record<string, unknown>): void {
-    this.emitAudit({ timestamp: new Date(this.nowEpochSec() * 1000).toISOString(), correlationId, eventType, severity, details });
+  private audit(correlationId: string, eventType: string, severity: SecurityAuditSeverity, details: Record<string, unknown>): void {
+    this.emitAudit(createSecurityAuditRecord({
+      timestamp: new Date(this.nowEpochSec() * 1000).toISOString(),
+      correlationId,
+      eventType,
+      severity,
+      details,
+    }));
   }
 }

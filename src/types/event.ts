@@ -1,3 +1,5 @@
+import type { SecurityAuditSeverity } from '#src/constants/security';
+
 /**
  * Standard JSON response envelope shared across every API Gateway controller.
  */
@@ -49,6 +51,6 @@ export interface SecurityAuditRecord {
   timestamp: string;
   correlationId: string;
   eventType: string;
-  severity: 'INFO' | 'WARN' | 'HIGH';
+  severity: SecurityAuditSeverity;
   details: Record<string, unknown>;
 }

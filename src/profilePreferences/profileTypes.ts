@@ -1,8 +1,10 @@
+import { MATURITY_RATINGS, type MaturityRating } from '#src/constants/security';
+
 /**
  * Domain types, limits, and safe defaults for the multi-profile & preferences service.
  */
 
-export type MaturityRating = 'G' | 'PG' | 'PG-13' | 'TV-MA';
+export type { MaturityRating };
 export type CaptionSize = 'small' | 'medium' | 'large';
 export type PlaybackQuality = 'auto' | '720p' | '1080p' | '4k';
 
@@ -19,12 +21,9 @@ export const PROFILE_LIMITS = Object.freeze({
   minPreferredPlaybackRate: 0.5,
 } as const);
 
-export const SUPPORTED_MATURITY_RATINGS: ReadonlyArray<MaturityRating> = Object.freeze([
-  'G',
-  'PG',
-  'PG-13',
-  'TV-MA',
-]);
+export const SUPPORTED_MATURITY_RATINGS: ReadonlyArray<MaturityRating> = Object.freeze(
+  Object.values(MATURITY_RATINGS),
+);
 
 export const SUPPORTED_CAPTION_SIZES: ReadonlyArray<CaptionSize> = Object.freeze([
   'small',

@@ -25,4 +25,4 @@ jobs:
       test-command: ''
       run-quality-check: false
       run-pr-gate: true
-      gov-cli: npx --yes @build-once-spa/governance@0.47.1
+      gov-cli: npm exec --no -- build-once-gov

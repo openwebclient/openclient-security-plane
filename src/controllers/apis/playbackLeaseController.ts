@@ -1,4 +1,5 @@
 import { createFailedResponse, createSuccessfulResponse } from '#src/constants/envelopes';
+import { isMaturityRating, type MaturityRating } from '#src/constants/security';
 import type { RequestWithDependencies } from '#src/middleware/types';
 import type { HttpResponse } from '#src/types/event';
 
@@ -7,12 +8,8 @@ function extractBearerToken(headers: Readonly<Record<string, string | undefined>
   return raw.startsWith('Bearer ') ? raw.slice(7).trim() : '';
 }
 
-function parseMaturityRating(val: unknown): 'G' | 'PG' | 'PG-13' | 'TV-MA' | undefined {
-  if (val === 'G' || val === 'PG' || val === 'PG-13' || val === 'TV-MA') {
-    return val;
-  }
-
-  return undefined;
+function parseMaturityRating(val: unknown): MaturityRating | undefined {
+  return isMaturityRating(val) ? val : undefined;
 }
 
 function parseStringArray(val: unknown): string[] | undefined {

@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { isMaturityRating, MATURITY_RATINGS, type MaturityRating } from '#src/constants/security';
 import type { KmsCryptoProvider } from '#src/crypto/kmsSigner';
 import { signJwt } from '#src/crypto/tokenUtils';
 import type { DynamoDocumentStore } from '#src/storage/dynamoClient';
@@ -25,7 +26,7 @@ export interface RefreshIndexRow {
 const DEFAULT_ENTITLEMENTS: UserEntitlements = {
   isPremium: true,
   maxConcurrentStreams: 4,
-  maxMaturityRating: 'TV-MA',
+  maxMaturityRating: MATURITY_RATINGS.TV_MA,
   countryCode: 'US',
 };
 
@@ -33,10 +34,8 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function parseMaturity(value: unknown): 'G' | 'PG' | 'PG-13' | 'TV-MA' {
-  if (value === 'G' || value === 'PG' || value === 'PG-13' || value === 'TV-MA') return value;
-
-  return 'TV-MA';
+function parseMaturity(value: unknown): MaturityRating {
+  return isMaturityRating(value) ? value : MATURITY_RATINGS.TV_MA;
 }
 
 export function normalizeOttEntitlements(raw: unknown, tierFallback?: string): UserEntitlements {

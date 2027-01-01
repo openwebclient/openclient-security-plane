@@ -1,4 +1,4 @@
-import { PARTITION_PREFIXES, SECURITY_AUDIT_EVENTS } from '#src/constants/security';
+import { DEVICE_ACTIVATION_STATUSES, PARTITION_PREFIXES, SECURITY_AUDIT_EVENTS, SECURITY_AUDIT_SEVERITIES } from '#src/constants/security';
 import type { KmsCryptoProvider } from '#src/crypto/kmsSigner';
 import { generateOpaqueToken, sha256Hex, signJwt } from '#src/crypto/tokenUtils';
 import {
@@ -76,15 +76,15 @@ export async function validateAndConsumeDeviceCode(
     });
   }
 
-  if (record.status === 'REVOKED') {
+  if (record.status === DEVICE_ACTIVATION_STATUSES.REVOKED) {
     throw new SecurityDomainError('Forbidden', 'DEVICE_ACTIVATION_REVOKED', 'Device activation challenge has been revoked.', 403);
   }
 
-  if (record.status === 'PENDING') {
+  if (record.status === DEVICE_ACTIVATION_STATUSES.PENDING) {
     throw new SecurityDomainError('Authorization Pending', 'AUTHORIZATION_PENDING', 'User has not yet approved the device.', 428);
   }
 
-  if (record.status === 'DENIED' || !record.userId || !record.entitlements) {
+  if (record.status === DEVICE_ACTIVATION_STATUSES.DENIED || !record.userId || !record.entitlements) {
     await ctx.store.deleteItem(pk, 'META');
     throw new SecurityDomainError('Access Denied', 'ACCESS_DENIED', 'Device authorization was denied.', 403);
   }
@@ -96,7 +96,7 @@ export async function validateAndConsumeDeviceCode(
         challengeId: record.challengeId ?? deviceCode,
         deviceId: record.deviceId,
         action: ACTIVATION_AUDIT_ACTIONS.FINGERPRINT_MISMATCH,
-        severity: 'HIGH',
+        severity: SECURITY_AUDIT_SEVERITIES.HIGH,
         correlationId,
         auditEventType: SECURITY_AUDIT_EVENTS.DEVICE_AUTH_FINGERPRINT_MISMATCH,
         clientIp: options?.clientIp,

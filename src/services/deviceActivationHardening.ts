@@ -1,4 +1,4 @@
-import { PARTITION_PREFIXES, SECURITY_AUDIT_EVENTS } from '#src/constants/security';
+import { DEVICE_ACTIVATION_STATUSES, PARTITION_PREFIXES, SECURITY_AUDIT_EVENTS, SECURITY_AUDIT_SEVERITIES } from '#src/constants/security';
 import { generateUserCode } from '#src/crypto/tokenUtils';
 import {
   ACTIVATION_AUDIT_ACTIONS,
@@ -73,7 +73,7 @@ export async function startHardenedActivation(
     pk: `${PARTITION_PREFIXES.DEVICE}${deviceCode}`, sk: 'META', ttl: expiresAtEpochSec,
     challengeId, deviceCode, userCode, verificationUri: ctx.config.verificationUri, verificationUriComplete,
     deviceId, clientClass, ...(fingerprintBinding ? { fingerprintHash: fingerprintBinding.fingerprintHash } : {}),
-    status: 'PENDING', expiresAtEpochSec, intervalSec: 5,
+    status: DEVICE_ACTIVATION_STATUSES.PENDING, expiresAtEpochSec, intervalSec: 5,
   });
   await ctx.store.putItem({
     pk: `${PARTITION_PREFIXES.USER_CODE}${userCode}`, sk: 'LINK', ttl: expiresAtEpochSec, deviceCode, challengeId,
@@ -83,12 +83,12 @@ export async function startHardenedActivation(
   });
 
   await recordActivationAudit(ctx, {
-    challengeId, deviceId, action: ACTIVATION_AUDIT_ACTIONS.CHALLENGE_STARTED, severity: 'INFO',
+    challengeId, deviceId, action: ACTIVATION_AUDIT_ACTIONS.CHALLENGE_STARTED, severity: SECURITY_AUDIT_SEVERITIES.INFO,
     correlationId, auditEventType: SECURITY_AUDIT_EVENTS.DEVICE_AUTH_STARTED,
     clientIp: input.clientIp, fingerprintHash: fingerprintBinding?.fingerprintHash,
   });
   await recordActivationAudit(ctx, {
-    challengeId, deviceId, action: ACTIVATION_AUDIT_ACTIONS.QR_GENERATED, severity: 'INFO',
+    challengeId, deviceId, action: ACTIVATION_AUDIT_ACTIONS.QR_GENERATED, severity: SECURITY_AUDIT_SEVERITIES.INFO,
     correlationId, auditEventType: SECURITY_AUDIT_EVENTS.DEVICE_AUTH_QR_GENERATED,
     clientIp: input.clientIp, fingerprintHash: fingerprintBinding?.fingerprintHash,
   });
@@ -98,6 +98,6 @@ export async function startHardenedActivation(
     challengeId, deviceCode, userCode,
     verificationUri: ctx.config.verificationUri, verificationUriComplete, qrToken,
     deviceId, clientClass, ...(fingerprintBinding ? { fingerprintHash: fingerprintBinding.fingerprintHash } : {}),
-    status: 'PENDING', expiresAtEpochSec, intervalSec: 5,
+    status: DEVICE_ACTIVATION_STATUSES.PENDING, expiresAtEpochSec, intervalSec: 5,
   };
 }
