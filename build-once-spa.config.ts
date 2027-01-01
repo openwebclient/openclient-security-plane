@@ -33,7 +33,7 @@ export default defineGovernanceConfig({
   },
   rfcScore: {
     rfcRepo: 'bbcawodu/engineering-rfcs',
-    rfcRef: 'v2.87',
+    rfcRef: 'v2.88',
     baseRef: 'origin/main',
     failUnder: 85,
     warnUnder: 95,
@@ -49,7 +49,7 @@ export default defineGovernanceConfig({
       { kind: 'gemini-md', path: 'GEMINI.md' },
     ],
     budgets: { alwaysLoadedBytes: 16384 },
-    rfc: { ref: 'v2.87' },
+    rfc: { ref: 'v2.88' },
     handoff: { path: '.ai/handoff.md', staleEnvDays: 30 },
   },
 });
