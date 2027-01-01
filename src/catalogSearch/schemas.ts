@@ -1,0 +1,71 @@
+/** JSON Schema for `CatalogItemInput`. */
+export const CATALOG_ITEM_INPUT_SCHEMA = Object.freeze({
+  $schema: 'https://json-schema.org/draft/2020-12/schema',
+  $id: 'https://openclient.dev/schemas/catalog-item-input.v1.json',
+  title: 'CatalogItemInput',
+  type: 'object',
+  additionalProperties: false,
+  required: [
+    'tenantId',
+    'itemId',
+    'mediaType',
+    'defaultLocale',
+    'localized',
+    'releaseYear',
+    'maturityRating',
+    'durationSeconds',
+    'popularityScore',
+  ],
+  properties: {
+    tenantId: { type: 'string', minLength: 1 },
+    itemId: { type: 'string', minLength: 1 },
+    mediaType: { type: 'string', enum: ['movie', 'series', 'episode', 'live', 'trailer'] },
+    defaultLocale: { type: 'string', minLength: 2 },
+    localized: {
+      type: 'object',
+      minProperties: 1,
+      additionalProperties: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['title', 'synopsis', 'genres', 'tags'],
+        properties: {
+          title: { type: 'string', minLength: 1 },
+          synopsis: { type: 'string' },
+          genres: { type: 'array', items: { type: 'string' } },
+          tags: { type: 'array', items: { type: 'string' } },
+        },
+      },
+    },
+    releaseYear: { type: 'integer', minimum: 1888, maximum: 2100 },
+    maturityRating: { type: 'string', minLength: 1 },
+    durationSeconds: { type: 'number', minimum: 0 },
+    popularityScore: { type: 'number', minimum: 0, maximum: 1000000 },
+    availabilityStatus: { type: 'string', enum: ['published', 'coming_soon', 'archived'] },
+    updatedAtEpochSec: { type: 'integer', minimum: 0 },
+  },
+} as const);
+
+/** JSON Schema for `CatalogSearchQuery`. */
+export const CATALOG_SEARCH_QUERY_SCHEMA = Object.freeze({
+  $schema: 'https://json-schema.org/draft/2020-12/schema',
+  $id: 'https://openclient.dev/schemas/catalog-search-query.v1.json',
+  title: 'CatalogSearchQuery',
+  type: 'object',
+  additionalProperties: false,
+  required: ['tenantId'],
+  properties: {
+    tenantId: { type: 'string', minLength: 1 },
+    query: { type: 'string', maxLength: 200 },
+    locale: { type: 'string', minLength: 2 },
+    mediaType: { type: 'string', enum: ['movie', 'series', 'episode', 'live', 'trailer'] },
+    availabilityStatus: { type: 'string', enum: ['published', 'coming_soon', 'archived'] },
+    genre: { type: 'string' },
+    minReleaseYear: { type: 'integer', minimum: 1888, maximum: 2100 },
+    maxReleaseYear: { type: 'integer', minimum: 1888, maximum: 2100 },
+    sortBy: { type: 'string', enum: ['relevance', 'popularity', 'releaseYear', 'updatedAt'] },
+    sortOrder: { type: 'string', enum: ['asc', 'desc'] },
+    limit: { type: 'integer', minimum: 1, maximum: 100 },
+    cursor: { type: 'string', minLength: 1 },
+    ifNoneMatch: { type: 'string' },
+  },
+} as const);
