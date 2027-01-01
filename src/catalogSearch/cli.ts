@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { SERVICE_CLI_FLAGS } from '#src/constants/index';
 import { createInMemoryDynamoStore } from '#src/storage/dynamoClient';
 import { CatalogSearchError } from './CatalogSearchError.ts';
 import { isCatalogItemInput, isCatalogSearchQuery } from './catalogSearchGuards.ts';
@@ -32,14 +33,14 @@ function parseCliArgs(argv: readonly string[]): {
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     const next = argv[i + 1];
-    if (arg === '--help' || arg === '-h') help = true;
-    else if (arg === '--input' && next) {
+    if (arg === SERVICE_CLI_FLAGS.HELP || arg === SERVICE_CLI_FLAGS.HELP_SHORT) help = true;
+    else if (arg === SERVICE_CLI_FLAGS.INPUT && next) {
       inputPath = next;
       i += 1;
-    } else if (arg === '--locale' && next) {
+    } else if (arg === SERVICE_CLI_FLAGS.LOCALE && next) {
       locale = next;
       i += 1;
-    } else if (arg === '--if-none-match' && next) {
+    } else if (arg === SERVICE_CLI_FLAGS.IF_NONE_MATCH && next) {
       ifNoneMatch = next;
       i += 1;
     }

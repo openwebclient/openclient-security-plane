@@ -30,19 +30,25 @@ export {
   type PackagingFormat,
   type PackagingProfile,
 } from './packagingProfile.ts';
-export type {
-  MediaStreamInfo,
-  MediaStreamKind,
-  ProbeResult,
+export {
+  isMediaStreamKind,
+  MEDIA_STREAM_KINDS,
+  type MediaStreamInfo,
+  type MediaStreamKind,
+  type ProbeResult,
 } from './probeResult.ts';
 export type {
   ManifestVariant,
   PublishedManifest,
 } from './publishedManifest.ts';
-export type {
-  TranscodeJob,
-  TranscodeJobStatus,
-  TranscodeRenditionTarget,
+export {
+  isTranscodeJob,
+  isTranscodeJobStatus,
+  isTranscodeRenditionTarget,
+  TRANSCODE_JOB_STATUSES,
+  type TranscodeJob,
+  type TranscodeJobStatus,
+  type TranscodeRenditionTarget,
 } from './transcodeJob.ts';
 export {
   isContractErrorShape,
@@ -91,9 +97,11 @@ export {
   type ScheduledTaskSummary,
 } from './l1AdminIngest.ts';
 export {
+  GOLDEN_ARTIFACT_KINDS,
   INGEST_ACCEPTANCE_ERROR_CODES,
   INGEST_ACCEPTANCE_SCHEMA_VERSION,
   INGEST_ACCEPTANCE_STAGES,
+  isGoldenArtifactKind,
   isIngestAcceptanceErrorCode,
   isIngestAcceptanceReport,
   type CorpusFixtureSpec,

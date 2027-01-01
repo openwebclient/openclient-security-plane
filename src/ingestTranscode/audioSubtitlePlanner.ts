@@ -1,4 +1,4 @@
-import type { MediaStreamInfo } from '#contracts/index';
+import { MEDIA_STREAM_KINDS, type MediaStreamInfo } from '#contracts/index';
 import {
   SUBTITLE_TARGET_FORMATS,
   type AudioTrackPlan,
@@ -17,7 +17,7 @@ function normalizeLanguage(language?: string): string {
  */
 export function planAudioTracks(streams: readonly MediaStreamInfo[]): readonly AudioTrackPlan[] {
   const audioStreams = streams
-    .filter((stream) => stream.kind === 'audio')
+    .filter((stream) => stream.kind === MEDIA_STREAM_KINDS.AUDIO)
     .slice()
     .sort((left, right) => left.index - right.index);
 
@@ -57,7 +57,7 @@ export function planSubtitleTracks(
   targetFormat: SubtitleTargetFormat = SUBTITLE_TARGET_FORMATS.WEBVTT,
 ): readonly SubtitleTrackPlan[] {
   const subtitleStreams = streams
-    .filter((stream) => stream.kind === 'subtitle')
+    .filter((stream) => stream.kind === MEDIA_STREAM_KINDS.SUBTITLE)
     .slice()
     .sort((left, right) => left.index - right.index);
 

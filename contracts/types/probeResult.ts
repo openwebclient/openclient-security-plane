@@ -1,4 +1,19 @@
-export type MediaStreamKind = 'video' | 'audio' | 'subtitle' | 'data';
+/** Canonical elementary media stream kinds discovered during probing. */
+export const MEDIA_STREAM_KINDS = Object.freeze({
+  VIDEO: 'video',
+  AUDIO: 'audio',
+  SUBTITLE: 'subtitle',
+  DATA: 'data',
+} as const);
+
+export type MediaStreamKind = (typeof MEDIA_STREAM_KINDS)[keyof typeof MEDIA_STREAM_KINDS];
+
+const VALID_MEDIA_STREAM_KINDS: ReadonlySet<string> = new Set(Object.values(MEDIA_STREAM_KINDS));
+
+/** Runtime guard checking whether a value is a valid `MediaStreamKind`. */
+export function isMediaStreamKind(value: unknown): value is MediaStreamKind {
+  return typeof value === 'string' && VALID_MEDIA_STREAM_KINDS.has(value);
+}
 
 /**
  * Individual elementary stream discovered during media probing.

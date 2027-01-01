@@ -1,4 +1,5 @@
-import { INGEST_INTAKE_STATUSES, type TranscodeJob } from '#contracts/index';
+import { INGEST_INTAKE_STATUSES, isTranscodeJob, type TranscodeJob } from '#contracts/index';
+import { SECURITY_AUDIT_SEVERITIES } from '#src/constants/index';
 import { INGEST_INTAKE_PARTITION_PREFIX } from '#src/ingestIntake/index';
 import { loadIngestManifest } from '#src/services/ingestIntakeMutations';
 import type { DynamoDocumentStore } from '#src/storage/dynamoClient';
@@ -69,7 +70,7 @@ export class IngestTranscodeService {
       eventType: INGEST_TRANSCODE_AUDIT_EVENTS.FANOUT_PLANNED,
       timestamp: nowIso,
       correlationId: rawInput.correlationId ?? assetId,
-      severity: 'INFO',
+      severity: SECURITY_AUDIT_SEVERITIES.INFO,
       details: {
         tenantId,
         assetId,
@@ -87,17 +88,23 @@ export class IngestTranscodeService {
     const record = await this.store.getItem(pk, `${INGEST_TRANSCODE_SORT_KEYS.JOB_PREFIX}${jobId.trim()}`, true);
     if (!record) return null;
 
-    return {
+    const candidate: Record<string, unknown> = {
       schemaVersion: String(record['schemaVersion']),
       jobId: String(record['jobId']),
       assetId: String(record['assetId']),
       probeId: String(record['probeId']),
-      status: record['status'] as TranscodeJob['status'],
+      status: record['status'],
       outputPrefixUri: String(record['outputPrefixUri']),
-      renditions: record['renditions'] as TranscodeJob['renditions'],
+      renditions: record['renditions'],
       priority: Number(record['priority']),
       createdAt: String(record['createdAt']),
+      ...(record['updatedAt'] !== undefined ? { updatedAt: String(record['updatedAt']) } : {}),
     };
+    if (!isTranscodeJob(candidate)) {
+      return null;
+    }
+
+    return candidate;
   }
 
   private async persistArtifacts(

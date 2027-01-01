@@ -1,4 +1,9 @@
 export {
+  isServiceCliFlag,
+  SERVICE_CLI_FLAGS,
+  type ServiceCliFlag,
+} from './cli.ts';
+export {
   DEFAULT_SECURITY_HEADERS,
   createFailedResponse,
   createSecurityAuditRecord,

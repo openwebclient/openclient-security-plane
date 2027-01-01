@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { INGEST_INTAKE_STATUSES, type PackagingFormat } from '#contracts/index';
+import { SERVICE_CLI_FLAGS } from '#src/constants/index';
 import { createInMemoryDynamoStore } from '#src/storage/dynamoClient';
 import { toManifestDynamoRecord } from '#src/services/ingestIntakeParsers';
 import {
@@ -34,12 +35,12 @@ function parseArgs(argv: readonly string[]): ParsedCliArgs {
   for (let idx = 0; idx < argv.length; idx += 1) {
     const arg = argv[idx];
     const next = argv[idx + 1];
-    if (arg === '--help' || arg === '-h') {
+    if (arg === SERVICE_CLI_FLAGS.HELP || arg === SERVICE_CLI_FLAGS.HELP_SHORT) {
       help = true;
-    } else if (arg === '--input' && next) {
+    } else if (arg === SERVICE_CLI_FLAGS.INPUT && next) {
       inputPath = next;
       idx += 1;
-    } else if (arg === '--mode' && next) {
+    } else if (arg === SERVICE_CLI_FLAGS.MODE && next) {
       if (!isTranscodeMode(next)) {
         throw new IngestTranscodeError({
           code: TRANSCODE_ERROR_CODES.INVALID_INPUT,
@@ -48,7 +49,7 @@ function parseArgs(argv: readonly string[]): ParsedCliArgs {
       }
       mode = next;
       idx += 1;
-    } else if (arg === '--format' && next) {
+    } else if (arg === SERVICE_CLI_FLAGS.FORMAT && next) {
       if (!isPackagingFormat(next)) {
         throw new IngestTranscodeError({
           code: TRANSCODE_ERROR_CODES.UNSUPPORTED_FORMAT,

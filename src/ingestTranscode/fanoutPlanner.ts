@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import {
   PACKAGING_FORMATS,
+  TRANSCODE_JOB_STATUSES,
   type PackagingFormat,
   type PackagingProfile,
   type PublishedManifest,
@@ -83,7 +84,7 @@ export function buildTranscodeFanoutPlan(
     jobId,
     assetId,
     probeId: input.probeResult.probeId,
-    status: 'queued',
+    status: TRANSCODE_JOB_STATUSES.QUEUED,
     outputPrefixUri,
     renditions: ladder.renditions,
     priority: input.priority ?? INGEST_TRANSCODE_LIMITS.defaultPriority,

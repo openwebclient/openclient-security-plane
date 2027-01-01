@@ -1,5 +1,6 @@
 import {
   INGEST_PROBE_ERROR_CODES,
+  MEDIA_STREAM_KINDS,
   type IngestProbePolicy,
   type IngestProbePolicyViolation,
 } from '#contracts/index';
@@ -88,9 +89,9 @@ export function validateProbeAgainstPolicy(
     });
   }
 
-  const videoStreams = probeResult.streams.filter((s) => s.kind === 'video');
-  const audioStreams = probeResult.streams.filter((s) => s.kind === 'audio');
-  const subtitleStreams = probeResult.streams.filter((s) => s.kind === 'subtitle');
+  const videoStreams = probeResult.streams.filter((s) => s.kind === MEDIA_STREAM_KINDS.VIDEO);
+  const audioStreams = probeResult.streams.filter((s) => s.kind === MEDIA_STREAM_KINDS.AUDIO);
+  const subtitleStreams = probeResult.streams.filter((s) => s.kind === MEDIA_STREAM_KINDS.SUBTITLE);
 
   if (policy.requireVideoStream && videoStreams.length === 0) {
     violations.push({ code: INGEST_PROBE_ERROR_CODES.POLICY_VIOLATION, rule: 'streams.video.required', message: 'At least one video stream is required.' });
