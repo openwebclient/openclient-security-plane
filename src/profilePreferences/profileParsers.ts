@@ -13,21 +13,15 @@ import {
   type ProfileRecord,
 } from './profileTypes.ts';
 
-export function toProfilePk(accountId: string): string {
-  return `${PARTITION_PREFIXES.PROFILE}${accountId}`;
-}
+const readStr = (rec: DynamoRecord, key: string): string | null => (typeof rec[key] === 'string' ? rec[key] : null);
+const readNum = (rec: DynamoRecord, key: string): number | null => (typeof rec[key] === 'number' ? rec[key] : null);
+const readBool = (rec: DynamoRecord, key: string, fallback: boolean): boolean =>
+  typeof rec[key] === 'boolean' ? rec[key] : fallback;
 
-export function toProfileSk(profileId: string): string {
-  return `${PARTITION_PREFIXES.PROFILE}${profileId}`;
-}
-
-export function toPrefsPk(accountId: string): string {
-  return `${PARTITION_PREFIXES.PREFS}${accountId}`;
-}
-
-export function toPrefsSk(profileId: string): string {
-  return `${PARTITION_PREFIXES.PROFILE}${profileId}`;
-}
+export const toProfilePk = (accountId: string): string => `${PARTITION_PREFIXES.PROFILE}${accountId}`;
+export const toProfileSk = (profileId: string): string => `${PARTITION_PREFIXES.PROFILE}${profileId}`;
+export const toPrefsPk = (accountId: string): string => `${PARTITION_PREFIXES.PREFS}${accountId}`;
+export const toPrefsSk = (profileId: string): string => `${PARTITION_PREFIXES.PROFILE}${profileId}`;
 
 export function toPublicProfileView(record: ProfileRecord): ProfilePublicView {
   return {
@@ -47,50 +41,32 @@ export function toPublicProfileView(record: ProfileRecord): ProfilePublicView {
 
 export function parseProfileRecord(record: DynamoRecord | null): ProfileRecord | null {
   if (!record) return null;
-  const accountId = typeof record['accountId'] === 'string' ? record['accountId'] : null;
-  const profileId = typeof record['profileId'] === 'string' ? record['profileId'] : null;
-  const displayName = typeof record['displayName'] === 'string' ? record['displayName'] : null;
-  const avatarId = typeof record['avatarId'] === 'string' ? record['avatarId'] : null;
-  const locale = typeof record['locale'] === 'string' ? record['locale'] : null;
-
+  const [accountId, profileId, displayName, avatarId, locale] = [
+    readStr(record, 'accountId'), readStr(record, 'profileId'),
+    readStr(record, 'displayName'), readStr(record, 'avatarId'), readStr(record, 'locale'),
+  ];
   const maturityRating = record['maturityRating'];
-  const isKids = typeof record['isKids'] === 'boolean' ? record['isKids'] : false;
-  const createdAtEpochSec = typeof record['createdAtEpochSec'] === 'number' ? record['createdAtEpochSec'] : null;
-  const updatedAtEpochSec = typeof record['updatedAtEpochSec'] === 'number' ? record['updatedAtEpochSec'] : null;
+  const [createdAtEpochSec, updatedAtEpochSec] = [readNum(record, 'createdAtEpochSec'), readNum(record, 'updatedAtEpochSec')];
 
-  if (!accountId || !profileId || !displayName || !avatarId || !locale || !isValidMaturityRating(maturityRating)) {
-    return null;
-  }
+  if (!accountId || !profileId || !displayName || !avatarId || !locale || !isValidMaturityRating(maturityRating)) return null;
   if (createdAtEpochSec === null || updatedAtEpochSec === null) return null;
 
-  const pinSalt = typeof record['pinSalt'] === 'string' ? record['pinSalt'] : undefined;
-  const pinHash = typeof record['pinHash'] === 'string' ? record['pinHash'] : undefined;
-
+  const pinSalt = readStr(record, 'pinSalt') ?? undefined;
+  const pinHash = readStr(record, 'pinHash') ?? undefined;
   return {
-    schemaVersion: typeof record['schemaVersion'] === 'string' ? record['schemaVersion'] : PROFILE_SCHEMA_VERSION,
-    accountId,
-    profileId,
-    displayName,
-    avatarId,
-    locale,
-    maturityRating,
-    isKids,
+    schemaVersion: readStr(record, 'schemaVersion') ?? PROFILE_SCHEMA_VERSION,
+    accountId, profileId, displayName, avatarId, locale, maturityRating,
+    isKids: readBool(record, 'isKids', false),
     ...(pinSalt ? { pinSalt } : {}),
     ...(pinHash ? { pinHash } : {}),
-    createdAtEpochSec,
-    updatedAtEpochSec,
+    createdAtEpochSec, updatedAtEpochSec,
   };
 }
 
-export function buildDefaultPreferences(
-  accountId: string,
-  profileId: string,
-  updatedAtEpochSec = 0,
-): ProfilePreferences {
+export function buildDefaultPreferences(accountId: string, profileId: string, updatedAtEpochSec = 0): ProfilePreferences {
   return {
     schemaVersion: PROFILE_SCHEMA_VERSION,
-    accountId,
-    profileId,
+    accountId, profileId,
     ...DEFAULT_PROFILE_PREFERENCES,
     revision: 0,
     updatedAtEpochSec,
@@ -99,36 +75,20 @@ export function buildDefaultPreferences(
 
 export function parsePreferencesRecord(record: DynamoRecord | null): ProfilePreferences | null {
   if (!record) return null;
-  const accountId = typeof record['accountId'] === 'string' ? record['accountId'] : null;
-  const profileId = typeof record['profileId'] === 'string' ? record['profileId'] : null;
+  const [accountId, profileId] = [readStr(record, 'accountId'), readStr(record, 'profileId')];
   if (!accountId || !profileId) return null;
 
   return {
-    schemaVersion: typeof record['schemaVersion'] === 'string' ? record['schemaVersion'] : PROFILE_SCHEMA_VERSION,
-    accountId,
-    profileId,
-    captionsEnabled: typeof record['captionsEnabled'] === 'boolean'
-      ? record['captionsEnabled']
-      : DEFAULT_PROFILE_PREFERENCES.captionsEnabled,
-    captionLanguage: typeof record['captionLanguage'] === 'string'
-      ? record['captionLanguage']
-      : DEFAULT_PROFILE_PREFERENCES.captionLanguage,
-    captionSize: isValidCaptionSize(record['captionSize'])
-      ? record['captionSize']
-      : DEFAULT_PROFILE_PREFERENCES.captionSize,
-    audioLanguage: typeof record['audioLanguage'] === 'string'
-      ? record['audioLanguage']
-      : DEFAULT_PROFILE_PREFERENCES.audioLanguage,
-    autoplayNext: typeof record['autoplayNext'] === 'boolean'
-      ? record['autoplayNext']
-      : DEFAULT_PROFILE_PREFERENCES.autoplayNext,
-    playbackQuality: isValidPlaybackQuality(record['playbackQuality'])
-      ? record['playbackQuality']
-      : DEFAULT_PROFILE_PREFERENCES.playbackQuality,
-    preferredPlaybackRate: typeof record['preferredPlaybackRate'] === 'number'
-      ? record['preferredPlaybackRate']
-      : DEFAULT_PROFILE_PREFERENCES.preferredPlaybackRate,
-    revision: typeof record['revision'] === 'number' ? record['revision'] : 0,
-    updatedAtEpochSec: typeof record['updatedAtEpochSec'] === 'number' ? record['updatedAtEpochSec'] : 0,
+    schemaVersion: readStr(record, 'schemaVersion') ?? PROFILE_SCHEMA_VERSION,
+    accountId, profileId,
+    captionsEnabled: readBool(record, 'captionsEnabled', DEFAULT_PROFILE_PREFERENCES.captionsEnabled),
+    captionLanguage: readStr(record, 'captionLanguage') ?? DEFAULT_PROFILE_PREFERENCES.captionLanguage,
+    captionSize: isValidCaptionSize(record['captionSize']) ? record['captionSize'] : DEFAULT_PROFILE_PREFERENCES.captionSize,
+    audioLanguage: readStr(record, 'audioLanguage') ?? DEFAULT_PROFILE_PREFERENCES.audioLanguage,
+    autoplayNext: readBool(record, 'autoplayNext', DEFAULT_PROFILE_PREFERENCES.autoplayNext),
+    playbackQuality: isValidPlaybackQuality(record['playbackQuality']) ? record['playbackQuality'] : DEFAULT_PROFILE_PREFERENCES.playbackQuality,
+    preferredPlaybackRate: readNum(record, 'preferredPlaybackRate') ?? DEFAULT_PROFILE_PREFERENCES.preferredPlaybackRate,
+    revision: readNum(record, 'revision') ?? 0,
+    updatedAtEpochSec: readNum(record, 'updatedAtEpochSec') ?? 0,
   };
 }
