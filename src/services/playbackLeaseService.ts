@@ -66,7 +66,6 @@ export class PlaybackLeaseService {
       throw new BusinessRestrictionError(
         BEX_CODES.STREAM_LIMIT_REACHED,
         `Concurrent stream limit (${entitlements.maxConcurrentStreams}) reached.`,
-        429,
       );
     }
 

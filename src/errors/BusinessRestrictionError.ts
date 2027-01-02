@@ -1,4 +1,4 @@
-import { BEX_ERROR_REGISTRY, type BexErrorCode, type BexHttpStatus } from '#contracts/index';
+import { BEX_ERROR_REGISTRY, type BexErrorCode } from '#contracts/index';
 import { SecurityDomainError } from './SecurityDomainError.ts';
 
 /**
@@ -9,10 +9,9 @@ export class BusinessRestrictionError extends SecurityDomainError {
 
   constructor(
     bexCode: BexErrorCode,
-    message: string,
-    statusCode: BexHttpStatus = BEX_ERROR_REGISTRY[bexCode].httpStatus,
+    message: string = BEX_ERROR_REGISTRY[bexCode].defaultMessage,
   ) {
-    super('Business Restriction', bexCode, message, statusCode);
+    super('Business Restriction', bexCode, message, BEX_ERROR_REGISTRY[bexCode].httpStatus);
     this.name = 'BusinessRestrictionError';
     this.errorCode = bexCode;
   }

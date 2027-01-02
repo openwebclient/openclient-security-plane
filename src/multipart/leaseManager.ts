@@ -38,7 +38,6 @@ export async function assertMultipartLeaseOwnership(
     throw new MultipartWriterError(
       'LEASE_EXPIRED',
       `Lease for upload ${lease.uploadId} expired at ${lease.expiresAtEpochSec}.`,
-      409,
     );
   }
 
@@ -52,12 +51,11 @@ export async function assertMultipartLeaseOwnership(
       throw new MultipartWriterError(
         'STALE_FENCING_TOKEN',
         `Fencing token ${lease.fencingToken} is stale (current ${header.fencingToken}).`,
-        409,
       );
     }
 
     metrics.leaseExpiries += 1;
-    throw new MultipartWriterError('LEASE_EXPIRED', `Lease for upload ${lease.uploadId} no longer exists.`, 409);
+    throw new MultipartWriterError('LEASE_EXPIRED', `Lease for upload ${lease.uploadId} no longer exists.`);
   }
 
   if (
@@ -69,7 +67,6 @@ export async function assertMultipartLeaseOwnership(
     throw new MultipartWriterError(
       'STALE_FENCING_TOKEN',
       `Stale fencing token ${lease.fencingToken}; active token is ${currentLease.fencingToken}.`,
-      409,
     );
   }
 }
@@ -91,7 +88,6 @@ export async function acquireMultipartLease(
     throw new MultipartWriterError(
       'VERSION_CONFLICT',
       `Expected version ${input.expectedVersion}, but committed version is ${currentVersion}.`,
-      409,
     );
   }
 
@@ -101,7 +97,6 @@ export async function acquireMultipartLease(
     throw new MultipartWriterError(
       'LEASE_CONFLICT',
       `Active lease held by "${existingLease.ownerId}" (upload ${existingLease.uploadId}).`,
-      409,
     );
   }
 
@@ -117,7 +112,7 @@ export async function acquireMultipartLease(
   } catch (err: unknown) {
     if (err instanceof ConditionalWriteConflictError) {
       metrics.leaseConflicts += 1;
-      throw new MultipartWriterError('LEASE_CONFLICT', 'Concurrent fencing token allocation conflict.', 409);
+      throw new MultipartWriterError('LEASE_CONFLICT', 'Concurrent fencing token allocation conflict.');
     }
     throw err;
   }
@@ -146,7 +141,7 @@ export async function acquireMultipartLease(
   } catch (err: unknown) {
     if (err instanceof ConditionalWriteConflictError) {
       metrics.leaseConflicts += 1;
-      throw new MultipartWriterError('LEASE_CONFLICT', 'Lease already acquired by another writer.', 409);
+      throw new MultipartWriterError('LEASE_CONFLICT', 'Lease already acquired by another writer.');
     }
     throw err;
   }

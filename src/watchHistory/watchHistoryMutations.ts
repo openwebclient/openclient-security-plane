@@ -65,7 +65,6 @@ export async function executeBatchSync(
     throw new WatchHistoryError(
       WATCH_HISTORY_ERROR_CODES.BATCH_LIMIT_EXCEEDED,
       `Batch size ${items.length} exceeds limit ${WATCH_HISTORY_LIMITS.maxBatchSize}.`,
-      400,
     );
   }
 

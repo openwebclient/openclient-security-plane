@@ -11,7 +11,7 @@ import {
 /** Validates and normalizes an opaque identifier (accountId, profileId, mediaId, clientEventId). */
 export function assertValidIdentifier(value: unknown, field: string): string {
   if (typeof value !== 'string') {
-    throw new WatchHistoryError(WATCH_HISTORY_ERROR_CODES.INVALID_INPUT, `${field} must be a string.`, 400);
+    throw new WatchHistoryError(WATCH_HISTORY_ERROR_CODES.INVALID_INPUT, `${field} must be a string.`);
   }
 
   const trimmed = value.trim();
@@ -19,7 +19,6 @@ export function assertValidIdentifier(value: unknown, field: string): string {
     throw new WatchHistoryError(
       WATCH_HISTORY_ERROR_CODES.INVALID_INPUT,
       `${field} must be 1-128 safe characters (alphanumeric, ., _, :, -).`,
-      400,
     );
   }
 
@@ -32,7 +31,6 @@ function assertPositiveIntIfPresent(value: unknown, field: string): number | und
     throw new WatchHistoryError(
       WATCH_HISTORY_ERROR_CODES.INVALID_INPUT,
       `${field} must be a non-negative integer.`,
-      400,
     );
   }
   return value;
@@ -52,21 +50,18 @@ export function resolveWatchHistoryPolicy(
     throw new WatchHistoryError(
       WATCH_HISTORY_ERROR_CODES.INVALID_INPUT,
       'resumeThresholdSeconds must be a finite non-negative number.',
-      400,
     );
   }
   if (!Number.isFinite(completionRatio) || completionRatio <= 0 || completionRatio > 1) {
     throw new WatchHistoryError(
       WATCH_HISTORY_ERROR_CODES.INVALID_INPUT,
       'completionRatio must be within (0, 1].',
-      400,
     );
   }
   if (!Number.isFinite(defaultTtlSeconds) || defaultTtlSeconds < WATCH_HISTORY_LIMITS.minTtlSeconds) {
     throw new WatchHistoryError(
       WATCH_HISTORY_ERROR_CODES.INVALID_INPUT,
       `defaultTtlSeconds must be >= ${WATCH_HISTORY_LIMITS.minTtlSeconds}.`,
-      400,
     );
   }
 
@@ -88,7 +83,6 @@ export function validateWatchProgressInput(input: RecordWatchProgressInput): Rec
     throw new WatchHistoryError(
       WATCH_HISTORY_ERROR_CODES.INVALID_INPUT,
       `durationSeconds must be between ${WATCH_HISTORY_LIMITS.minDurationSeconds} and ${WATCH_HISTORY_LIMITS.maxDurationSeconds}.`,
-      400,
     );
   }
 
@@ -100,7 +94,6 @@ export function validateWatchProgressInput(input: RecordWatchProgressInput): Rec
     throw new WatchHistoryError(
       WATCH_HISTORY_ERROR_CODES.INVALID_INPUT,
       'positionSeconds must be finite and within [0, durationSeconds].',
-      400,
     );
   }
 
@@ -113,7 +106,6 @@ export function validateWatchProgressInput(input: RecordWatchProgressInput): Rec
       throw new WatchHistoryError(
         WATCH_HISTORY_ERROR_CODES.INVALID_INPUT,
         `ttlSeconds must be >= ${WATCH_HISTORY_LIMITS.minTtlSeconds}.`,
-        400,
       );
     }
   }

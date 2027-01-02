@@ -63,7 +63,6 @@ export class OttSessionEntitlementService {
       throw new BusinessRestrictionError(
         BEX_CODES.STREAM_LIMIT_REACHED,
         `Concurrent stream limit (${input.entitlements.maxConcurrentStreams}) reached.`,
-        429,
       );
     }
 

@@ -58,7 +58,7 @@ export class WatchHistoryService {
     const cleanMedia = assertValidIdentifier(mediaId, 'mediaId');
     const found = await loadWatchHistoryItem(this.store, cleanAccount, cleanProfile, cleanMedia);
     if (!found) {
-      throw new WatchHistoryError(WATCH_HISTORY_ERROR_CODES.NOT_FOUND, `Watch history not found for ${cleanMedia}.`, 404);
+      throw new WatchHistoryError(WATCH_HISTORY_ERROR_CODES.NOT_FOUND, `Watch history not found for ${cleanMedia}.`);
     }
     return found;
   }

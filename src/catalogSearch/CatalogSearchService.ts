@@ -75,7 +75,7 @@ export class CatalogSearchService {
 
     const found = await this.backend.getItem(cleanTenant, cleanItem);
     if (!found) {
-      throw new CatalogSearchError(CATALOG_ERROR_CODES.NOT_FOUND, `Catalog item "${cleanItem}" not found.`, 404);
+      throw new CatalogSearchError(CATALOG_ERROR_CODES.NOT_FOUND, `Catalog item "${cleanItem}" not found.`);
     }
 
     const resolvedView = toSearchHit(found, locale, '');

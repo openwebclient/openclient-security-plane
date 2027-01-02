@@ -41,7 +41,6 @@ export function assertValidIdentifier(value: string, fieldName: string): string 
     throw new CatalogSearchError(
       CATALOG_ERROR_CODES.INVALID_INPUT,
       `Invalid ${fieldName}: must be 1-128 alphanumeric, '.', '_', ':', or '-' characters.`,
-      400,
     );
   }
   return trimmed;
@@ -59,18 +58,18 @@ export function normalizeCatalogItemInput(
   const localized = normalizeLocalizedMap(input.localized, defaultLocale);
 
   if (!Number.isInteger(input.releaseYear) || input.releaseYear < 1888 || input.releaseYear > 2100) {
-    throw new CatalogSearchError(CATALOG_ERROR_CODES.INVALID_INPUT, `Invalid releaseYear ${input.releaseYear}: must be 1888-2100.`, 400);
+    throw new CatalogSearchError(CATALOG_ERROR_CODES.INVALID_INPUT, `Invalid releaseYear ${input.releaseYear}: must be 1888-2100.`);
   }
   if (!Number.isFinite(input.durationSeconds) || input.durationSeconds < 0) {
-    throw new CatalogSearchError(CATALOG_ERROR_CODES.INVALID_INPUT, 'durationSeconds must be a non-negative finite number.', 400);
+    throw new CatalogSearchError(CATALOG_ERROR_CODES.INVALID_INPUT, 'durationSeconds must be a non-negative finite number.');
   }
   if (!Number.isFinite(input.popularityScore) || input.popularityScore < 0 || input.popularityScore > 1_000_000) {
-    throw new CatalogSearchError(CATALOG_ERROR_CODES.INVALID_INPUT, 'popularityScore must be between 0 and 1000000.', 400);
+    throw new CatalogSearchError(CATALOG_ERROR_CODES.INVALID_INPUT, 'popularityScore must be between 0 and 1000000.');
   }
 
   const maturityRating = input.maturityRating.trim();
   if (maturityRating.length === 0) {
-    throw new CatalogSearchError(CATALOG_ERROR_CODES.INVALID_INPUT, 'maturityRating must be non-empty.', 400);
+    throw new CatalogSearchError(CATALOG_ERROR_CODES.INVALID_INPUT, 'maturityRating must be non-empty.');
   }
 
   const updatedAtEpochSec = input.updatedAtEpochSec ?? nowEpochSec;
@@ -97,17 +96,17 @@ export function validateSearchQuery(raw: CatalogSearchQuery): ValidatedSearchPar
   const tenantId = assertValidIdentifier(raw.tenantId, 'tenantId');
   const queryText = (raw.query ?? '').trim();
   if (queryText.length > CATALOG_SEARCH_LIMITS.maxQueryLength) {
-    throw new CatalogSearchError(CATALOG_ERROR_CODES.INVALID_INPUT, `Search query exceeds max length of ${CATALOG_SEARCH_LIMITS.maxQueryLength}.`, 400);
+    throw new CatalogSearchError(CATALOG_ERROR_CODES.INVALID_INPUT, `Search query exceeds max length of ${CATALOG_SEARCH_LIMITS.maxQueryLength}.`);
   }
 
   const locale = normalizeLocaleTag(raw.locale ?? CATALOG_SEARCH_LIMITS.defaultLocale);
   const limit = raw.limit ?? CATALOG_SEARCH_LIMITS.defaultLimit;
   if (!Number.isInteger(limit) || limit < 1 || limit > CATALOG_SEARCH_LIMITS.maxLimit) {
-    throw new CatalogSearchError(CATALOG_ERROR_CODES.INVALID_INPUT, `limit must be an integer between 1 and ${CATALOG_SEARCH_LIMITS.maxLimit}.`, 400);
+    throw new CatalogSearchError(CATALOG_ERROR_CODES.INVALID_INPUT, `limit must be an integer between 1 and ${CATALOG_SEARCH_LIMITS.maxLimit}.`);
   }
 
   if (raw.minReleaseYear !== undefined && raw.maxReleaseYear !== undefined && raw.minReleaseYear > raw.maxReleaseYear) {
-    throw new CatalogSearchError(CATALOG_ERROR_CODES.INVALID_INPUT, 'minReleaseYear cannot exceed maxReleaseYear.', 400);
+    throw new CatalogSearchError(CATALOG_ERROR_CODES.INVALID_INPUT, 'minReleaseYear cannot exceed maxReleaseYear.');
   }
 
   return {

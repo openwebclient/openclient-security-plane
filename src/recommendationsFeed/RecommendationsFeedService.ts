@@ -97,7 +97,6 @@ export class RecommendationsFeedService {
       throw new RecommendationsFeedError(
         RECOMMENDATIONS_ERROR_CODES.PROJECTION_NOT_FOUND,
         `No projection found for ${accountId}/${profileId} (${variant}).`,
-        404,
       );
     }
     return projection;

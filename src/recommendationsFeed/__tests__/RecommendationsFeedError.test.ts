@@ -7,7 +7,6 @@ describe('RecommendationsFeedError', () => {
     const err = new RecommendationsFeedError(
       RECOMMENDATIONS_ERROR_CODES.PROJECTION_NOT_FOUND,
       'Projection missing',
-      404,
     );
 
     assert.equal(err.name, 'RecommendationsFeedError');
