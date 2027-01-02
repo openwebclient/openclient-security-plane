@@ -1,10 +1,13 @@
-import type { JsonSchemaDefinition } from '../types/index.ts';
+import {
+  DRM_SYSTEM_LIST,
+  JSON_SCHEMA_TYPES,
+  type JsonSchemaDefinition,
+} from '../types/index.ts';
 import {
   ID_STRING_PROPERTY,
   INGEST_SCHEMA_ID_BASE,
   ISO_TIMESTAMP_PROPERTY,
   JSON_SCHEMA_DRAFT_2020_12,
-  JSON_SCHEMA_TYPES,
   NON_EMPTY_STRING_PROPERTY,
   PACKAGING_FORMAT_PROPERTY,
   SCHEMA_VERSION_PROPERTY,
@@ -44,7 +47,7 @@ export const PACKAGING_PROFILE_SCHEMA: JsonSchemaDefinition = {
           type: JSON_SCHEMA_TYPES.ARRAY,
           minItems: 0,
           maxItems: 8,
-          items: { type: JSON_SCHEMA_TYPES.STRING, enum: ['widevine', 'fairplay', 'playready', 'clearkey'] },
+          items: { type: JSON_SCHEMA_TYPES.STRING, enum: DRM_SYSTEM_LIST },
         },
         keyRotationIntervalSeconds: { type: JSON_SCHEMA_TYPES.INTEGER, minimum: 60 },
       },

@@ -4,7 +4,9 @@ import {
   BEX_ERROR_CODES,
   BEX_ERROR_CODE_LIST,
   BEX_ERROR_REGISTRY,
+  BEX_GATE_ACTIONS,
   isBexErrorCode,
+  isBexGateAction,
 } from '#contracts/index';
 import { BEX_CODES } from '#src/constants/security';
 import { BusinessRestrictionError } from '#src/errors/BusinessRestrictionError';
@@ -50,5 +52,15 @@ describe('Wave-0 BEX_ERROR_CODES contract & total registry', () => {
     const deviceErr = new BusinessRestrictionError(BEX_ERROR_CODES.DEVICE_NOT_ENTITLED, 'Device blocked');
     assert.equal(deviceErr.statusCode, 403);
     assert.equal(deviceErr.errorCode, BEX_ERROR_CODES.DEVICE_NOT_ENTITLED);
+  });
+
+  it('freezes BEX_GATE_ACTIONS and validates values via isBexGateAction', () => {
+    assert.equal(Object.isFrozen(BEX_GATE_ACTIONS), true);
+    for (const action of Object.values(BEX_GATE_ACTIONS)) {
+      assert.equal(isBexGateAction(action), true);
+    }
+    assert.equal(isBexGateAction('unknown-action'), false);
+    assert.equal(isBexGateAction(null), false);
+    assert.equal(isBexGateAction(42), false);
   });
 });

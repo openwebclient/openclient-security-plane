@@ -11,13 +11,27 @@ export const INGEST_CONTRACT_NAMES = [
 
 export type IngestContractName = (typeof INGEST_CONTRACT_NAMES)[number];
 
+/** Canonical contract validation error codes. */
+export const CONTRACT_VALIDATION_ERROR_CODES = Object.freeze({
+  INVALID_CONTRACT_INPUT: 'INVALID_CONTRACT_INPUT',
+  MISSING_SCHEMA_VERSION: 'MISSING_SCHEMA_VERSION',
+  UNSUPPORTED_SCHEMA_VERSION: 'UNSUPPORTED_SCHEMA_VERSION',
+  UNKNOWN_CONTRACT: 'UNKNOWN_CONTRACT',
+  SCHEMA_VALIDATION_FAILED: 'SCHEMA_VALIDATION_FAILED',
+  MALFORMED_JSON: 'MALFORMED_JSON',
+} as const);
+
+/** Closed union of contract validation error codes derived from `CONTRACT_VALIDATION_ERROR_CODES`. */
 export type ContractValidationErrorCode =
-  | 'INVALID_CONTRACT_INPUT'
-  | 'MISSING_SCHEMA_VERSION'
-  | 'UNSUPPORTED_SCHEMA_VERSION'
-  | 'UNKNOWN_CONTRACT'
-  | 'SCHEMA_VALIDATION_FAILED'
-  | 'MALFORMED_JSON';
+  (typeof CONTRACT_VALIDATION_ERROR_CODES)[keyof typeof CONTRACT_VALIDATION_ERROR_CODES];
+
+const CONTRACT_VALIDATION_ERROR_CODE_SET: ReadonlySet<unknown> = new Set(
+  Object.values(CONTRACT_VALIDATION_ERROR_CODES),
+);
+
+/** Runtime type guard for `ContractValidationErrorCode`. */
+export const isContractValidationErrorCode = (value: unknown): value is ContractValidationErrorCode =>
+  typeof value === 'string' && CONTRACT_VALIDATION_ERROR_CODE_SET.has(value);
 
 /** Single field-level schema validation failure detail. */
 export interface ValidationIssue {

@@ -2,15 +2,19 @@ export {
   BEX_ERROR_CODES,
   BEX_ERROR_CODE_LIST,
   BEX_ERROR_REGISTRY,
+  BEX_GATE_ACTIONS,
   isBexErrorCode,
+  isBexGateAction,
   type BexErrorCode,
   type BexErrorMetadata,
   type BexGateAction,
   type BexHttpStatus,
 } from './bexErrorCodes.ts';
 export {
+  CONTRACT_VALIDATION_ERROR_CODES,
   INGEST_CONTRACT_NAMES,
   INGEST_SCHEMA_VERSION,
+  isContractValidationErrorCode,
   isJsonSchemaType,
   JSON_SCHEMA_TYPES,
   type ContractValidationErrorCode,
@@ -20,12 +24,19 @@ export {
   type JsonSchemaType,
   type ValidationIssue,
 } from './common.ts';
-export type { IngestError, IngestStage } from './ingestError.ts';
+export {
+  INGEST_STAGES,
+  isIngestStage,
+  type IngestError,
+  type IngestStage,
+} from './ingestError.ts';
 export type { MediaAsset } from './mediaAsset.ts';
 export {
+  DRM_SYSTEM_LIST,
   DRM_SYSTEMS,
   isDrmSystem,
   isPackagingFormat,
+  PACKAGING_FORMAT_LIST,
   PACKAGING_FORMATS,
   type DrmPackagingConfig,
   type DrmSystem,

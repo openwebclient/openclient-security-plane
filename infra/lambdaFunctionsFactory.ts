@@ -7,6 +7,7 @@ import * as logs from 'aws-cdk-lib/aws-logs';
 import type * as sns from 'aws-cdk-lib/aws-sns';
 import * as sqs from 'aws-cdk-lib/aws-sqs';
 import type { Construct } from 'constructs';
+import { LAMBDA_FUNCTION_DEFAULTS } from './deploymentDefaults.ts';
 import type { SecurityPlaneRoles } from './roleFactory.ts';
 
 /** Parameters for provisioning the six least-privilege Node.js 24 ARM64 Lambda functions and refresh DLQ. */
@@ -44,7 +45,13 @@ export function createSecurityPlaneLambdaFunctions(
   const logRetention = opts.isProduction ? logs.RetentionDays.ONE_MONTH : logs.RetentionDays.ONE_WEEK;
   const code = lambda.Code.fromAsset(opts.assetPath);
 
-  const makeFn = (fnId: string, name: string, handler: string, role: iam.Role, memorySize = 256): lambda.Function => {
+  const makeFn = (
+    fnId: string,
+    name: string,
+    handler: string,
+    role: iam.Role,
+    memorySize: number = LAMBDA_FUNCTION_DEFAULTS.memorySizeMb,
+  ): lambda.Function => {
     const logGroup = new logs.LogGroup(scope, `${fnId}Logs`, {
       logGroupName: `/aws/lambda/${name}`,
       retention: logRetention,
@@ -56,7 +63,7 @@ export function createSecurityPlaneLambdaFunctions(
       runtime: lambda.Runtime.NODEJS_24_X,
       architecture: lambda.Architecture.ARM_64,
       memorySize,
-      timeout: cdk.Duration.seconds(15),
+      timeout: cdk.Duration.seconds(LAMBDA_FUNCTION_DEFAULTS.timeoutSeconds),
       reservedConcurrentExecutions: opts.maxConcurrency,
       handler,
       code,
@@ -71,7 +78,14 @@ export function createSecurityPlaneLambdaFunctions(
   const oauthVaultFn = makeFn('OAuthVaultApiFn', `${opts.prefix}-oauth-vault`, 'src/aws/lambdaEntrypoints.oauthVaultHandler', opts.roles.oauthVaultRole);
   const refreshWorkerFn = makeFn('OAuthRefreshWorkerFn', `${opts.prefix}-oauth-refresh-worker`, 'src/aws/lambdaEntrypoints.oauthRefreshWorkerHandler', opts.roles.oauthRefreshWorkerRole);
   const ottEdgeFn = makeFn('OttEdgeApiFn', `${opts.prefix}-ott-edge`, 'src/aws/lambdaEntrypoints.ottEdgeHandler', opts.roles.ottEdgeRole);
-  const opsSignalsFn = makeFn('OpsSignalsFn', `${opts.prefix}-ops-signals`, 'src/aws/lambdaEntrypoints.opsSignalsHandler', opts.roles.opsSignalsRole, 128);
+
+  const opsSignalsFn = makeFn(
+    'OpsSignalsFn',
+    `${opts.prefix}-ops-signals`,
+    'src/aws/lambdaEntrypoints.opsSignalsHandler',
+    opts.roles.opsSignalsRole,
+    LAMBDA_FUNCTION_DEFAULTS.opsSignalsMemorySizeMb,
+  );
 
   const featureFlagsFn = makeFn('FeatureFlagsFn', `${opts.prefix}-feature-flags`, 'src/aws/lambdaEntrypoints.featureFlagsHandler', opts.roles.featureFlagsRole);
   const profilePrefsFn = makeFn('ProfilePrefsFn', `${opts.prefix}-profile-prefs`, 'src/aws/lambdaEntrypoints.profilePrefsHandler', opts.roles.profilePrefsRole);

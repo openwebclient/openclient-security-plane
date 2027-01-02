@@ -25,3 +25,22 @@ export const DEPLOYMENT_DEFAULTS = Object.freeze({
     'http://localhost:5173',
   ]),
 });
+
+/** Default API Gateway HTTP API throttling limits. */
+export const HTTP_API_DEFAULTS = Object.freeze({
+  throttlingRateLimit: 100,
+  throttlingBurstLimit: 200,
+} as const);
+
+/** Default Lambda function resource sizing and timeout settings. */
+export const LAMBDA_FUNCTION_DEFAULTS = Object.freeze({
+  memorySizeMb: 256,
+  opsSignalsMemorySizeMb: 128,
+  timeoutSeconds: 15,
+} as const);
+
+/** Default shared Lambda environment identifiers for local/dev synthesis. */
+export const SHARED_LAMBDA_ENV_DEFAULTS = Object.freeze({
+  audience: 'openclient-media',
+  cloudfrontKeyPairId: 'KOPENCLIENTDEV',
+} as const);
