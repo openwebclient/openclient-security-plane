@@ -1,3 +1,4 @@
+import { TRAILING_SLASHES_PATTERN } from '#src/constants/index';
 import { SECURITY_PLANE_ROUTE_PATHS } from '#src/constants/routes';
 import type { OpenApiOperationSpec } from './types.ts';
 
@@ -89,7 +90,7 @@ export function createGeneratedAcceptanceClient(
   baseUrl: string,
   fetchImpl: FetchLike = fetch,
 ): GeneratedAcceptanceClient {
-  const normalizedBase = baseUrl.replace(/\/+$/, '');
+  const normalizedBase = baseUrl.replace(TRAILING_SLASHES_PATTERN, '');
 
   async function request(method: string, path: string, body?: unknown, token?: string): Promise<{ status: number; body: unknown }> {
     const headers: Record<string, string> = {};

@@ -1,3 +1,4 @@
+import { SHA256_HEX_PATTERN } from '#src/constants/index';
 import {
   INGEST_INTAKE_ERROR_CODES,
   isIngestIntakeSubmitInput,
@@ -13,7 +14,6 @@ import {
 import { IngestIntakeError } from './IngestIntakeError.ts';
 import { buildContentAddressedObjectKey } from './keyAndDigest.ts';
 
-const SHA256_HEX_REGEX = /^[a-f0-9]{64}$/;
 const SAFE_ID_REGEX = /^[a-zA-Z0-9._:-]+$/;
 
 /** Validates and normalizes an ingestion submit request against policy constraints. */
@@ -87,7 +87,7 @@ export function validateIngestFinalizeInput(raw: unknown): IngestUploadFinalizeI
   }
 
   const observedChecksumSha256 = raw.observedChecksumSha256.trim().toLowerCase();
-  if (!SHA256_HEX_REGEX.test(observedChecksumSha256)) {
+  if (!SHA256_HEX_PATTERN.test(observedChecksumSha256)) {
     throw new IngestIntakeError({
       code: INGEST_INTAKE_ERROR_CODES.INVALID_CHECKSUM,
       message: 'observedChecksumSha256 must be a 64-character lowercase hexadecimal SHA-256 digest.',

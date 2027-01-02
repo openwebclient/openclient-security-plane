@@ -1,3 +1,4 @@
+import { EMAIL_ADDRESS_PATTERN } from '#src/constants/index';
 import { redactSensitiveFields } from '#src/crypto/tokenUtils';
 import {
   buildOpsEmfPayload,
@@ -45,7 +46,7 @@ export function scrubOpsPiiText(val: unknown): string {
     .replace(/Bearer\s+[A-Za-z0-9\-._~+/]+=*/gi, 'Bearer [REDACTED]')
     .replace(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)?\b/g, '[REDACTED_JWT]')
     .replace(/([?&](?:api_key|token|access_token|secret|password|key)=)[^&\s]+/gi, '$1[REDACTED]')
-    .replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, '[REDACTED_EMAIL]');
+    .replace(EMAIL_ADDRESS_PATTERN, '[REDACTED_EMAIL]');
   return clampOpsText(scrubbed);
 }
 

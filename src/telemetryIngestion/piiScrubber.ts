@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { EMAIL_ADDRESS_PATTERN } from '#src/constants/index';
 import { DEFAULT_PII_SENSITIVE_KEYS, TELEMETRY_LIMITS } from './constants.ts';
 import {
   PII_SCRUB_MODES,
@@ -7,7 +8,6 @@ import {
 } from './contracts.ts';
 import { isPlainObject } from './guards.ts';
 
-const EMAIL_PATTERN = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
 const IPV4_PATTERN = /\b(?:\d{1,3}\.){3}\d{1,3}\b/g;
 const BEARER_PATTERN = /\bBearer\s+[A-Za-z0-9._-]{12,}\b/gi;
 
@@ -48,7 +48,7 @@ function scrubStringPatterns(
 
   const next = value
     .replace(BEARER_PATTERN, replaceMatch)
-    .replace(EMAIL_PATTERN, replaceMatch)
+    .replace(EMAIL_ADDRESS_PATTERN, replaceMatch)
     .replace(IPV4_PATTERN, replaceMatch);
 
   return { next, changed };

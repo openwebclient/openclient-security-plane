@@ -6,6 +6,7 @@ import {
   type PublishedManifest,
   type TranscodeRenditionTarget,
 } from '#contracts/index';
+import { TRAILING_SLASHES_PATTERN } from '#src/constants/index';
 import { INGEST_TRANSCODE_LIMITS } from './constants.ts';
 import {
   INGEST_TRANSCODE_SCHEMA_VERSION,
@@ -25,7 +26,7 @@ export function buildManifestVariants(
   outputPrefixUri: string,
   renditions: readonly TranscodeRenditionTarget[],
 ): readonly ManifestVariant[] {
-  const base = outputPrefixUri.replace(/\/+$/, '');
+  const base = outputPrefixUri.replace(TRAILING_SLASHES_PATTERN, '');
 
   return renditions.map((rendition) => ({
     variantId: rendition.renditionId,
@@ -113,7 +114,7 @@ export function buildPublishedManifest(params: {
   readonly variants: readonly ManifestVariant[];
   readonly publishedAt: string;
 }): PublishedManifest {
-  const base = params.outputPrefixUri.replace(/\/+$/, '');
+  const base = params.outputPrefixUri.replace(TRAILING_SLASHES_PATTERN, '');
   const masterSuffix = params.format === PACKAGING_FORMATS.DASH ? 'manifest.mpd' : 'master.m3u8';
 
   return {
