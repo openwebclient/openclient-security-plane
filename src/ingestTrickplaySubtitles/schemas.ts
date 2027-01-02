@@ -1,3 +1,5 @@
+import { INGEST_PROBE_STAGE_REQUIRED_FIELDS } from '#src/constants/ingest';
+
 /** JSON Schema for `TrickplaySubtitlesInput`. */
 export const TRICKPLAY_SUBTITLES_INPUT_SCHEMA = Object.freeze({
   $schema: 'https://json-schema.org/draft/2020-12/schema',
@@ -5,7 +7,7 @@ export const TRICKPLAY_SUBTITLES_INPUT_SCHEMA = Object.freeze({
   title: 'TrickplaySubtitlesInput',
   type: 'object',
   additionalProperties: false,
-  required: ['tenantId', 'assetId', 'probeResult'],
+  required: INGEST_PROBE_STAGE_REQUIRED_FIELDS,
   properties: {
     tenantId: { type: 'string', minLength: 1 },
     assetId: { type: 'string', minLength: 1 },

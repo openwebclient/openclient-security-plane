@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { SECURITY_PLANE_CONFIG_DEFAULTS } from '#src/constants/configDefaults';
 import type { OttEdgeService } from './ottEdgeService.ts';
 
 /** Minimal HTTP request contract consumed by `createOttEdgeRouter` (Lambda v2 & local Node HTTP). */
@@ -39,7 +40,7 @@ export async function routeOttAuthRequest(
       user_code: `${code.slice(0, 3)}-${code.slice(3)}`,
       device_code: `ott-dc-${crypto.randomBytes(12).toString('hex')}`,
       verification_uri: 'https://app.openclient.local/activate',
-      expires_in: 600,
+      expires_in: SECURITY_PLANE_CONFIG_DEFAULTS.deviceCodeTtlSec,
     });
   }
 

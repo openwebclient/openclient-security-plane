@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { SECURITY_PLANE_CONFIG_DEFAULTS } from '#src/constants/configDefaults';
 import { SECURITY_AUDIT_EVENTS } from '#src/constants/security';
 import { generateOpaqueToken } from '#src/crypto/tokenUtils';
 import { SecurityDomainError } from '#src/errors/index';
@@ -19,7 +20,7 @@ import type { OAuthVaultService } from './oauthVaultService.ts';
 import type { OAuthVaultStatus } from './serviceHelpers.ts';
 import { validateOutboundUrl } from './ssrfAllowlist.ts';
 
-const PKCE_SESSION_TTL_SEC = 600;
+const PKCE_SESSION_TTL_SEC = SECURITY_PLANE_CONFIG_DEFAULTS.deviceCodeTtlSec;
 const EXT_PKCE_PREFIX = 'EXT_PKCE#';
 const EXT_DEVICE_PREFIX = 'EXT_DEVICE#';
 
@@ -136,7 +137,7 @@ export class ExternalOAuthBrokerService {
     }
 
     const sessionId = generateOpaqueToken(24);
-    const expiresAtEpochSec = this.nowEpochSec() + Math.max(60, Math.floor(readNum(res.body, 'expires_in') ?? 600));
+    const expiresAtEpochSec = this.nowEpochSec() + Math.max(60, Math.floor(readNum(res.body, 'expires_in') ?? SECURITY_PLANE_CONFIG_DEFAULTS.deviceCodeTtlSec));
     await this.store.putItem({
       pk: `${EXT_DEVICE_PREFIX}${sessionId}`, sk: 'META', ttl: expiresAtEpochSec,
       userId: input.userId, providerId: provider.providerId, deviceCode, intervalSec, expiresAtEpochSec,

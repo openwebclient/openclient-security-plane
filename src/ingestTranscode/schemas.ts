@@ -3,6 +3,7 @@ import {
   JSON_SCHEMA_TYPES,
   PACKAGING_FORMAT_LIST,
 } from '#contracts/index';
+import { INGEST_PROBE_STAGE_REQUIRED_FIELDS } from '#src/constants/ingest';
 
 /** JSON Schema for `TranscodeFanoutInput`. */
 export const TRANSCODE_FANOUT_INPUT_SCHEMA = Object.freeze({
@@ -11,7 +12,7 @@ export const TRANSCODE_FANOUT_INPUT_SCHEMA = Object.freeze({
   title: 'TranscodeFanoutInput',
   type: 'object',
   additionalProperties: false,
-  required: ['tenantId', 'assetId', 'probeResult'],
+  required: INGEST_PROBE_STAGE_REQUIRED_FIELDS,
   properties: {
     tenantId: { type: 'string', minLength: 1 },
     assetId: { type: 'string', minLength: 1 },

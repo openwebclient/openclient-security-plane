@@ -1,3 +1,4 @@
+import { SECURITY_PLANE_CONFIG_DEFAULTS } from '../constants/configDefaults.ts';
 import { createFailedResponse } from '../constants/envelopes.ts';
 import type { Middleware } from './types.ts';
 
@@ -38,7 +39,7 @@ export function corsAllowlistMiddleware(options: CorsAllowlistOptions): Middlewa
   );
   const methodsHeader = (options.allowedMethods ?? DEFAULT_METHODS).join(', ');
   const headersHeader = (options.allowedHeaders ?? DEFAULT_HEADERS).join(', ');
-  const maxAge = String(options.maxAgeSec ?? 600);
+  const maxAge = String(options.maxAgeSec ?? SECURITY_PLANE_CONFIG_DEFAULTS.corsMaxAgeSec);
 
   return async function _corsAllowlistMiddleware(event, next) {
     const rawOrigin = readHeaderCaseInsensitive(event.headers, 'origin');
