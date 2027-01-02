@@ -2,6 +2,12 @@ import crypto from 'node:crypto';
 import { isMaturityRating, type MaturityRating } from '#src/constants/security';
 import type { DynamoRecord } from '#src/storage/dynamoClient';
 import type { OttCatalogItem } from './ottCatalogFixtures.ts';
+import {
+  isOttItemType,
+  OTT_ITEM_TYPES,
+  OTT_PROFILE_DEFAULTS,
+  OTT_STREAM_FORMATS,
+} from './ottConstants.ts';
 
 /** Household profile record persisted under DynamoDB `OTT_USER#<accountId>` / `PROFILE#<id>`. */
 export interface OttProfileRecord {
@@ -15,17 +21,37 @@ function isPlainRecord(val: unknown): val is Record<string, unknown> {
   return typeof val === 'object' && val !== null && !Array.isArray(val);
 }
 
+function readNonEmptyStr(rec: Record<string, unknown>, key: string, fallback: string): string {
+  const value = rec[key];
+  return typeof value === 'string' && value.length > 0 ? value : fallback;
+}
+
+function readStringArray(rec: Record<string, unknown>, key: string): string[] {
+  const value = rec[key];
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  return value.filter((entry): entry is string => typeof entry === 'string');
+}
+
+function parseMaturity(val: unknown): MaturityRating | undefined {
+  return isMaturityRating(val) ? val : undefined;
+}
+
 /** Validates and extracts `accountId` from an `OTT_USER#REFRESH_INDEX` DynamoDB row. */
 export function extractRefreshAccountId(record: DynamoRecord | null): string | null {
-  if (!record || typeof record['accountId'] !== 'string') return null;
-
+  if (!record || typeof record['accountId'] !== 'string') {
+    return null;
+  }
   return record['accountId'];
 }
 
 /** Validates and extracts an `OttProfileRecord` from a DynamoDB profile row. */
 export function extractOttProfile(record: DynamoRecord): OttProfileRecord | null {
   const raw = record['profile'];
-  if (!isPlainRecord(raw)) return null;
+  if (!isPlainRecord(raw)) {
+    return null;
+  }
 
   const id = raw['id'];
   const name = raw['name'];
@@ -43,17 +69,17 @@ export function extractOttProfile(record: DynamoRecord): OttProfileRecord | null
 }
 
 /** Normalizes untrusted profile input or `OttProfileRecord` into a valid `OttProfileRecord`. */
-export function normalizeOttProfileInput(raw: Record<string, unknown> | OttProfileRecord): OttProfileRecord {
+export function normalizeOttProfileInput(
+  raw: Record<string, unknown> | OttProfileRecord,
+): OttProfileRecord {
   const rec: Record<string, unknown> = { ...raw };
-  const id = typeof rec['id'] === 'string' && rec['id'] ? rec['id'] : `prof-${crypto.randomBytes(4).toString('hex')}`;
-  const name = typeof rec['name'] === 'string' && rec['name'] ? rec['name'] : 'Viewer';
-  const maturity = typeof rec['maturity'] === 'string' && rec['maturity'] ? rec['maturity'] : 'TV-14';
-
-  return { id, name, maturity, active: Boolean(rec['active']) };
-}
-
-function parseMaturity(val: unknown): MaturityRating | undefined {
-  return isMaturityRating(val) ? val : undefined;
+  const defaultId = `${OTT_PROFILE_DEFAULTS.ID_PREFIX}${crypto.randomBytes(4).toString('hex')}`;
+  return {
+    id: readNonEmptyStr(rec, 'id', defaultId),
+    name: readNonEmptyStr(rec, 'name', OTT_PROFILE_DEFAULTS.NAME),
+    maturity: readNonEmptyStr(rec, 'maturity', OTT_PROFILE_DEFAULTS.MATURITY),
+    active: Boolean(rec['active']),
+  };
 }
 
 /** Extracts an `OttCatalogItem` from a DynamoDB `OTT_CATALOG#DEFAULT` row if valid. */
@@ -64,33 +90,39 @@ export function extractCatalogItem(record: DynamoRecord): OttCatalogItem | null 
   }
 
   const maturityRating = parseMaturity(item['maturityRating']);
+  const skipSegments = Array.isArray(item['skipSegments'])
+    ? item['skipSegments'].filter(isPlainRecord).map((seg) => ({
+        label: typeof seg['label'] === 'string' ? seg['label'] : '',
+        startSec: typeof seg['startSec'] === 'number' ? seg['startSec'] : 0,
+        endSec: typeof seg['endSec'] === 'number' ? seg['endSec'] : 0,
+      }))
+    : [];
 
   return {
     id: item['id'],
     title: typeof item['title'] === 'string' ? item['title'] : item['id'],
-    type: item['type'] === 'series' || item['type'] === 'episode' ? item['type'] : 'movie',
+    type: isOttItemType(item['type']) ? item['type'] : OTT_ITEM_TYPES.MOVIE,
     description: typeof item['description'] === 'string' ? item['description'] : '',
-    genres: Array.isArray(item['genres']) ? item['genres'].filter((g): g is string => typeof g === 'string') : [],
+    genres: readStringArray(item, 'genres'),
     ...(typeof item['seriesId'] === 'string' ? { seriesId: item['seriesId'] } : {}),
     ...(typeof item['seasonId'] === 'string' ? { seasonId: item['seasonId'] } : {}),
     streamUrl: item['streamUrl'],
-    format: item['format'] === 'dash' ? 'dash' : 'hls',
-    audioTracks: Array.isArray(item['audioTracks']) ? item['audioTracks'].filter((t): t is string => typeof t === 'string') : [],
-    subtitleTracks: Array.isArray(item['subtitleTracks']) ? item['subtitleTracks'].filter((t): t is string => typeof t === 'string') : [],
-    skipSegments: Array.isArray(item['skipSegments'])
-      ? item['skipSegments'].filter(isPlainRecord).map((seg) => ({
-          label: typeof seg['label'] === 'string' ? seg['label'] : '',
-          startSec: typeof seg['startSec'] === 'number' ? seg['startSec'] : 0,
-          endSec: typeof seg['endSec'] === 'number' ? seg['endSec'] : 0,
-        }))
-      : [],
-    ...(typeof item['requiresPremium'] === 'boolean' ? { requiresPremium: item['requiresPremium'] } : {}),
+    format:
+      item['format'] === OTT_STREAM_FORMATS.DASH
+        ? OTT_STREAM_FORMATS.DASH
+        : OTT_STREAM_FORMATS.HLS,
+    audioTracks: readStringArray(item, 'audioTracks'),
+    subtitleTracks: readStringArray(item, 'subtitleTracks'),
+    skipSegments,
+    ...(typeof item['requiresPremium'] === 'boolean'
+      ? { requiresPremium: item['requiresPremium'] }
+      : {}),
     ...(maturityRating !== undefined ? { maturityRating } : {}),
     ...(Array.isArray(item['allowedCountries'])
-      ? { allowedCountries: item['allowedCountries'].filter((c): c is string => typeof c === 'string') }
+      ? { allowedCountries: readStringArray(item, 'allowedCountries') }
       : {}),
     ...(Array.isArray(item['allowedDeviceClasses'])
-      ? { allowedDeviceClasses: item['allowedDeviceClasses'].filter((d): d is string => typeof d === 'string') }
+      ? { allowedDeviceClasses: readStringArray(item, 'allowedDeviceClasses') }
       : {}),
   };
 }

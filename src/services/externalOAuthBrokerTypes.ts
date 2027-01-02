@@ -1,4 +1,7 @@
+import type { ExternalDevicePollStatus } from './externalOAuthBrokerConstants.ts';
 import type { OAuthVaultStatus } from './serviceHelpers.ts';
+
+export type { ExternalDevicePollStatus };
 
 /** Provider-agnostic configuration for an external OAuth2 / RFC-8628 live-streaming identity provider. */
 export interface ExternalOAuthProviderConfig {
@@ -76,8 +79,6 @@ export interface PollExternalDeviceCodeInput {
   readonly sessionId: string;
   readonly correlationId: string;
 }
-
-export type ExternalDevicePollStatus = 'PENDING' | 'AUTHORIZED' | 'EXPIRED' | 'DENIED';
 
 /** Result of polling an RFC-8628 device authorization session. */
 export interface ExternalDevicePollResult {
