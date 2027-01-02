@@ -1,3 +1,9 @@
+/** Canonical metadata descriptor coupling an error code to its HTTP status and default message. */
+export interface ErrorDescriptor {
+  readonly httpStatus: number;
+  readonly defaultMessage: string;
+}
+
 /**
  * Domain error carrying an HTTP status, machine-readable error code, and safe client type.
  */

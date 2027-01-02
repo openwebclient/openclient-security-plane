@@ -13,4 +13,11 @@ describe('BusinessRestrictionError', () => {
     assert.equal(err.errorCode, 'BEX-GEO-LOCATION');
     assert.equal(err.statusCode, 403);
   });
+
+  it('derives httpStatus and defaultMessage from BEX_ERROR_REGISTRY', () => {
+    const err = new BusinessRestrictionError('BEX-STREAM-LIMIT-REACHED');
+
+    assert.equal(err.statusCode, 429);
+    assert.equal(err.message, 'Concurrent stream limit reached.');
+  });
 });

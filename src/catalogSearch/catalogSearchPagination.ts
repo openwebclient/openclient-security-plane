@@ -36,11 +36,11 @@ export function decodeSearchCursor(cursor: string, expectedFingerprint: string):
     const raw = Buffer.from(cursor, 'base64url').toString('utf8');
     parsed = JSON.parse(raw);
   } catch {
-    throw new CatalogSearchError(CATALOG_ERROR_CODES.INVALID_CURSOR, 'Malformed search cursor.', 400);
+    throw new CatalogSearchError(CATALOG_ERROR_CODES.INVALID_CURSOR, 'Malformed search cursor.');
   }
 
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-    throw new CatalogSearchError(CATALOG_ERROR_CODES.INVALID_CURSOR, 'Invalid search cursor structure.', 400);
+    throw new CatalogSearchError(CATALOG_ERROR_CODES.INVALID_CURSOR, 'Invalid search cursor structure.');
   }
 
   const record = parsed as Record<string, unknown>;
@@ -51,14 +51,13 @@ export function decodeSearchCursor(cursor: string, expectedFingerprint: string):
     !Number.isInteger(record['offset']) ||
     record['offset'] < 0
   ) {
-    throw new CatalogSearchError(CATALOG_ERROR_CODES.INVALID_CURSOR, 'Invalid search cursor fields.', 400);
+    throw new CatalogSearchError(CATALOG_ERROR_CODES.INVALID_CURSOR, 'Invalid search cursor fields.');
   }
 
   if (record['fp'] !== expectedFingerprint) {
     throw new CatalogSearchError(
       CATALOG_ERROR_CODES.INVALID_CURSOR,
       'Search cursor does not match query parameters.',
-      400,
     );
   }
 

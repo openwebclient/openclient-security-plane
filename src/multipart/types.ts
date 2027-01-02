@@ -1,4 +1,4 @@
-import { SecurityDomainError } from '#src/errors/SecurityDomainError';
+import { SecurityDomainError, type ErrorDescriptor } from '#src/errors/SecurityDomainError';
 
 export const MULTIPART_SCHEMA_VERSION = '1.0.0' as const;
 
@@ -26,6 +26,17 @@ export type MultipartErrorCode =
   | 'CHUNK_WRITE_EXHAUSTED'
   | 'INCOMPLETE_UPLOAD';
 
+/** Exhaustive coupled registry mapping every `MultipartErrorCode` to its HTTP status and default message. */
+export const MULTIPART_ERROR_REGISTRY: Readonly<Record<MultipartErrorCode, ErrorDescriptor>> = Object.freeze({
+  INVALID_INPUT: Object.freeze({ httpStatus: 400, defaultMessage: 'Invalid multipart upload input.' }),
+  LEASE_CONFLICT: Object.freeze({ httpStatus: 409, defaultMessage: 'Multipart upload lease conflict.' }),
+  VERSION_CONFLICT: Object.freeze({ httpStatus: 409, defaultMessage: 'Multipart upload version conflict.' }),
+  STALE_FENCING_TOKEN: Object.freeze({ httpStatus: 409, defaultMessage: 'Stale multipart fencing token.' }),
+  LEASE_EXPIRED: Object.freeze({ httpStatus: 409, defaultMessage: 'Multipart upload lease expired.' }),
+  CHUNK_WRITE_EXHAUSTED: Object.freeze({ httpStatus: 503, defaultMessage: 'Multipart chunk write failed after retries.' }),
+  INCOMPLETE_UPLOAD: Object.freeze({ httpStatus: 409, defaultMessage: 'Multipart upload is incomplete.' }),
+});
+
 /**
  * Typed domain error for transactional multipart document persistence.
  */
@@ -35,11 +46,10 @@ export class MultipartWriterError extends SecurityDomainError {
 
   constructor(
     multipartCode: MultipartErrorCode,
-    message: string,
-    statusCode: number,
+    message: string = MULTIPART_ERROR_REGISTRY[multipartCode].defaultMessage,
     retryable = false,
   ) {
-    super('MultipartWriterError', multipartCode, message, statusCode);
+    super('MultipartWriterError', multipartCode, message, MULTIPART_ERROR_REGISTRY[multipartCode].httpStatus);
     this.name = 'MultipartWriterError';
     this.multipartCode = multipartCode;
     this.retryable = retryable;

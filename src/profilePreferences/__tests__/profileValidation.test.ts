@@ -22,7 +22,13 @@ describe('profileValidation', () => {
 
   it('rejects invalid identifiers, locales, display names, and PINs', () => {
     assert.throws(() => assertValidIdentifier('bad id!', 'accountId'), SecurityDomainError);
-    assert.throws(() => validatePinFormat('12ab'), SecurityDomainError);
+    assert.throws(
+      () => validatePinFormat('12ab'),
+      (err: unknown) =>
+        err instanceof SecurityDomainError &&
+        err.errorCode === 'INVALID_PROFILE_INPUT' &&
+        err.statusCode === 400,
+    );
     assert.throws(() => validatePinFormat('123'), SecurityDomainError);
     assert.throws(
       () => validateCreateProfileInput({ accountId: 'acct-1', displayName: '   ' }),

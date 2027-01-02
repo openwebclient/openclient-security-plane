@@ -290,7 +290,10 @@ describe('MultipartDocumentWriter & recovery sweeper', () => {
     // Commit before all chunks are written must fail
     await assert.rejects(
       () => writer.commit(lease),
-      (err) => err instanceof MultipartWriterError && err.multipartCode === 'INCOMPLETE_UPLOAD',
+      (err) =>
+        err instanceof MultipartWriterError &&
+        err.multipartCode === 'INCOMPLETE_UPLOAD' &&
+        err.statusCode === 409,
     );
 
     await writer.writePart(lease, parts[1]!);

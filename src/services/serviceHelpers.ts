@@ -139,5 +139,5 @@ export function assertPlaybackPolicy(
   if (!violation) return;
 
   onBlock(violation.code);
-  throw new BusinessRestrictionError(violation.code, violation.message, 403);
+  throw new BusinessRestrictionError(violation.code, violation.message);
 }

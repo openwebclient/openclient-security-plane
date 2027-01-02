@@ -17,7 +17,6 @@ export function normalizeLocaleTag(rawLocale: string): string {
     throw new CatalogSearchError(
       CATALOG_ERROR_CODES.INVALID_LOCALE,
       `Invalid BCP-47 locale tag "${rawLocale}".`,
-      400,
     );
   }
 
@@ -46,13 +45,13 @@ export function normalizeLocalizedMap(
     const title = fields.title.trim();
 
     if (title.length === 0) {
-      throw new CatalogSearchError(CATALOG_ERROR_CODES.INVALID_INPUT, `Localized title for "${cleanLocale}" must be non-empty.`, 400);
+      throw new CatalogSearchError(CATALOG_ERROR_CODES.INVALID_INPUT, `Localized title for "${cleanLocale}" must be non-empty.`);
     }
     if (fields.genres.length > CATALOG_SEARCH_LIMITS.maxGenres) {
-      throw new CatalogSearchError(CATALOG_ERROR_CODES.INVALID_INPUT, `Genres for "${cleanLocale}" exceed max of ${CATALOG_SEARCH_LIMITS.maxGenres}.`, 400);
+      throw new CatalogSearchError(CATALOG_ERROR_CODES.INVALID_INPUT, `Genres for "${cleanLocale}" exceed max of ${CATALOG_SEARCH_LIMITS.maxGenres}.`);
     }
     if (fields.tags.length > CATALOG_SEARCH_LIMITS.maxTags) {
-      throw new CatalogSearchError(CATALOG_ERROR_CODES.INVALID_INPUT, `Tags for "${cleanLocale}" exceed max of ${CATALOG_SEARCH_LIMITS.maxTags}.`, 400);
+      throw new CatalogSearchError(CATALOG_ERROR_CODES.INVALID_INPUT, `Tags for "${cleanLocale}" exceed max of ${CATALOG_SEARCH_LIMITS.maxTags}.`);
     }
 
     normalized[cleanLocale] = Object.freeze({
@@ -67,7 +66,6 @@ export function normalizeLocalizedMap(
     throw new CatalogSearchError(
       CATALOG_ERROR_CODES.INVALID_LOCALE,
       `Localized map must include defaultLocale "${defaultLocale}".`,
-      400,
     );
   }
 
@@ -110,6 +108,5 @@ export function resolveLocalizedFields(
   throw new CatalogSearchError(
     CATALOG_ERROR_CODES.INVALID_LOCALE,
     'Catalog item has no localized fields.',
-    500,
   );
 }

@@ -35,24 +35,23 @@ export function validatePersistInput(input: PersistMultipartInput): {
   leaseTtlSec: number;
 } {
   if (!input.documentId.trim()) {
-    throw new MultipartWriterError('INVALID_INPUT', 'documentId must be a non-empty string.', 400);
+    throw new MultipartWriterError('INVALID_INPUT', 'documentId must be a non-empty string.');
   }
   if (!input.ownerId.trim()) {
-    throw new MultipartWriterError('INVALID_INPUT', 'ownerId must be a non-empty string.', 400);
+    throw new MultipartWriterError('INVALID_INPUT', 'ownerId must be a non-empty string.');
   }
 
   if (!input.stateHash.trim()) {
-    throw new MultipartWriterError('INVALID_INPUT', 'stateHash must be a non-empty string.', 400);
+    throw new MultipartWriterError('INVALID_INPUT', 'stateHash must be a non-empty string.');
   }
   if (!input.idempotencyKey.trim()) {
-    throw new MultipartWriterError('INVALID_INPUT', 'idempotencyKey must be a non-empty string.', 400);
+    throw new MultipartWriterError('INVALID_INPUT', 'idempotencyKey must be a non-empty string.');
   }
 
   if (!Number.isInteger(input.expectedVersion) || input.expectedVersion < 0) {
     throw new MultipartWriterError(
       'INVALID_INPUT',
       'expectedVersion must be a non-negative integer.',
-      400,
     );
   }
 
@@ -65,18 +64,17 @@ export function validatePersistInput(input: PersistMultipartInput): {
     throw new MultipartWriterError(
       'INVALID_INPUT',
       `maxChunkBytes must be an integer between 1 and ${MULTIPART_LIMITS.MAX_CHUNK_BYTES}.`,
-      400,
     );
   }
 
   const leaseTtlSec = input.leaseTtlSec ?? MULTIPART_LIMITS.DEFAULT_LEASE_TTL_SEC;
   if (!Number.isInteger(leaseTtlSec) || leaseTtlSec <= 0) {
-    throw new MultipartWriterError('INVALID_INPUT', 'leaseTtlSec must be a positive integer.', 400);
+    throw new MultipartWriterError('INVALID_INPUT', 'leaseTtlSec must be a positive integer.');
   }
 
   const bytes = normalizePayloadBytes(input.payload);
   if (bytes.byteLength === 0) {
-    throw new MultipartWriterError('INVALID_INPUT', 'payload must not be empty.', 400);
+    throw new MultipartWriterError('INVALID_INPUT', 'payload must not be empty.');
   }
 
   return { bytes, maxChunkBytes, leaseTtlSec };
@@ -87,10 +85,10 @@ export function partitionPayloadIntoChunks(
   maxChunkBytes: number,
 ): MultipartChunkPart[] {
   if (bytes.byteLength === 0) {
-    throw new MultipartWriterError('INVALID_INPUT', 'Cannot partition empty payload.', 400);
+    throw new MultipartWriterError('INVALID_INPUT', 'Cannot partition empty payload.');
   }
   if (!Number.isInteger(maxChunkBytes) || maxChunkBytes <= 0) {
-    throw new MultipartWriterError('INVALID_INPUT', 'maxChunkBytes must be a positive integer.', 400);
+    throw new MultipartWriterError('INVALID_INPUT', 'maxChunkBytes must be a positive integer.');
   }
 
   const parts: MultipartChunkPart[] = [];

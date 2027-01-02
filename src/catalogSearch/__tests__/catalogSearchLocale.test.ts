@@ -10,7 +10,17 @@ test('catalogSearchLocale: normalizes BCP-47 tags and rejects malformed tags', (
 
   assert.throws(
     () => normalizeLocaleTag('invalid!locale'),
-    (err: unknown) => err instanceof CatalogSearchError && err.catalogSearchCode === 'INVALID_CATALOG_LOCALE',
+    (err: unknown) =>
+      err instanceof CatalogSearchError &&
+      err.catalogSearchCode === 'INVALID_CATALOG_LOCALE' &&
+      err.statusCode === 400,
+  );
+  assert.throws(
+    () => resolveLocalizedFields({}, 'en-US', 'en-US'),
+    (err: unknown) =>
+      err instanceof CatalogSearchError &&
+      err.catalogSearchCode === 'INVALID_CATALOG_LOCALE' &&
+      err.statusCode === 400,
   );
 });
 

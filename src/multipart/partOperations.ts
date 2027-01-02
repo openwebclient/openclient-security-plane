@@ -32,7 +32,6 @@ export async function readMultipartDocumentBytes(
     throw new MultipartWriterError(
       'INCOMPLETE_UPLOAD',
       `Document "${header.documentId}" expected ${header.chunkCount} chunks, found ${chunks.length}.`,
-      500,
     );
   }
 
@@ -43,13 +42,12 @@ export async function readMultipartDocumentBytes(
       throw new MultipartWriterError(
         'INCOMPLETE_UPLOAD',
         `Missing chunk index ${i} for "${header.documentId}".`,
-        500,
       );
     }
 
     const decoded = Buffer.from(chunk.payloadBase64, 'base64');
     if (createHash('sha256').update(decoded).digest('hex') !== chunk.chunkHash) {
-      throw new MultipartWriterError('INCOMPLETE_UPLOAD', `Chunk hash mismatch at index ${i}.`, 500);
+      throw new MultipartWriterError('INCOMPLETE_UPLOAD', `Chunk hash mismatch at index ${i}.`);
     }
     buffers.push(decoded);
   }
@@ -108,7 +106,6 @@ export async function writeMultipartPart(
             throw new MultipartWriterError(
               'STALE_FENCING_TOKEN',
               `Part ${part.partIndex} conflicts with existing write.`,
-              409,
             );
           }
           throw err;
@@ -131,7 +128,6 @@ export async function writeMultipartPart(
     throw new MultipartWriterError(
       'CHUNK_WRITE_EXHAUSTED',
       `Chunk ${part.partIndex} write failed after retries: ${message}`,
-      503,
     );
   }
 }
@@ -154,7 +150,6 @@ export async function commitMultipartUpload(
     throw new MultipartWriterError(
       'INCOMPLETE_UPLOAD',
       `Cannot commit upload ${lease.uploadId}: expected ${lease.chunkCount} chunks, found ${parts.length}.`,
-      409,
     );
   }
 
@@ -166,7 +161,6 @@ export async function commitMultipartUpload(
     throw new MultipartWriterError(
       'VERSION_CONFLICT',
       `Expected version ${lease.expectedVersion}, but committed version is ${prevVersion}.`,
-      409,
     );
   }
 
@@ -187,7 +181,7 @@ export async function commitMultipartUpload(
   } catch (err: unknown) {
     if (err instanceof ConditionalWriteConflictError) {
       metrics.versionConflicts += 1;
-      throw new MultipartWriterError('VERSION_CONFLICT', `Concurrent commit won version ${nextVersion}.`, 409);
+      throw new MultipartWriterError('VERSION_CONFLICT', `Concurrent commit won version ${nextVersion}.`);
     }
     throw err;
   }

@@ -41,7 +41,7 @@ export function validatePinFormat(pin: string, label = 'pin'): string {
   if (!PIN_RE.test(pin)) {
     throw new SecurityDomainError(
       'Invalid Request',
-      'INVALID_PROFILE_PIN',
+      'INVALID_PROFILE_INPUT',
       `${label} must be ${PROFILE_LIMITS.minPinLength}-${PROFILE_LIMITS.maxPinLength} numeric digits.`,
       400,
     );

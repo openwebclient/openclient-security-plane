@@ -62,7 +62,7 @@ export class MultipartDocumentWriter {
 
   async readHeader(documentId: string): Promise<MultipartHeaderRecord | null> {
     if (!documentId.trim()) {
-      throw new MultipartWriterError('INVALID_INPUT', 'documentId must be a non-empty string.', 400);
+      throw new MultipartWriterError('INVALID_INPUT', 'documentId must be a non-empty string.');
     }
 
     return parseMultipartHeader(await this.store.getItem(toDocumentPk(documentId), 'HEADER', true));
