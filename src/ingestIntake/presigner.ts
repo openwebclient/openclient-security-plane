@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import type { PresignedUploadGrant } from '#contracts/index';
+import { TRAILING_SLASHES_PATTERN } from '#src/constants/index';
 
 /** Parameters required to generate a constrained presigned upload grant. */
 export interface PresignUploadRequest {
@@ -20,7 +21,7 @@ export function createDeterministicPresigner(
   baseUploadUrl: string,
   signingSecret: string,
 ): UploadPresignerPort {
-  const normalizedBase = baseUploadUrl.replace(/\/+$/, '');
+  const normalizedBase = baseUploadUrl.replace(TRAILING_SLASHES_PATTERN, '');
 
   return {
     presignPut(request: PresignUploadRequest): PresignedUploadGrant {

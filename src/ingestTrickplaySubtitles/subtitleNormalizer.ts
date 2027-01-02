@@ -1,3 +1,4 @@
+import { CRLF_PATTERN } from '#src/constants/index';
 import { INGEST_TRICKPLAY_LIMITS } from './constants.ts';
 import {
   INGEST_TRICKPLAY_SUBTITLES_SCHEMA_VERSION,
@@ -42,7 +43,7 @@ function parseHmsTimestamp(raw: string): number {
 }
 
 function parseSrtCues(rawContent: string): NormalizedCue[] {
-  const blocks = rawContent.replace(/\r\n/g, '\n').trim().split(/\n{2,}/);
+  const blocks = rawContent.replace(CRLF_PATTERN, '\n').trim().split(/\n{2,}/);
   const cues: NormalizedCue[] = [];
 
   for (const block of blocks) {
@@ -67,7 +68,7 @@ function parseSrtCues(rawContent: string): NormalizedCue[] {
 }
 
 function parseAssCues(rawContent: string): NormalizedCue[] {
-  const lines = rawContent.replace(/\r\n/g, '\n').split('\n');
+  const lines = rawContent.replace(CRLF_PATTERN, '\n').split('\n');
   let formatColumns: string[] = ['Layer', 'Start', 'End', 'Style', 'Name', 'MarginL', 'MarginR', 'MarginV', 'Effect', 'Text'];
   const cues: NormalizedCue[] = [];
 
@@ -101,7 +102,7 @@ function parseAssCues(rawContent: string): NormalizedCue[] {
 }
 
 function parseWebVttCues(rawContent: string): NormalizedCue[] {
-  const normalized = rawContent.replace(/\r\n/g, '\n').trim();
+  const normalized = rawContent.replace(CRLF_PATTERN, '\n').trim();
   if (!normalized.startsWith('WEBVTT')) {
     throw new IngestTrickplaySubtitlesError({
       code: TRICKPLAY_SUBTITLE_ERROR_CODES.MALFORMED_SUBTITLE,

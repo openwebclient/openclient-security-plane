@@ -5,6 +5,14 @@ export {
 } from './cli.ts';
 export { SECURITY_PLANE_CONFIG_DEFAULTS } from './configDefaults.ts';
 export { INGEST_PROBE_STAGE_REQUIRED_FIELDS } from './ingest.ts';
+export {
+  CRLF_PATTERN,
+  EMAIL_ADDRESS_PATTERN,
+  SAFE_IDENTIFIER_128_PATTERN,
+  SHA256_HEX_PATTERN,
+  TRAILING_SLASHES_PATTERN,
+  WHITESPACE_RUN_PATTERN,
+} from './patterns.ts';
 export { SECURITY_PLANE_ROUTE_PATHS } from './routes.ts';
 export {
   DEFAULT_SECURITY_HEADERS,

@@ -1,3 +1,4 @@
+import { TRAILING_SLASHES_PATTERN } from '#src/constants/index';
 import { SECURITY_PLANE_CONFIG_DEFAULTS } from '../constants/configDefaults.ts';
 import { createFailedResponse } from '../constants/envelopes.ts';
 import type { Middleware } from './types.ts';
@@ -34,7 +35,7 @@ function readHeaderCaseInsensitive(
 export function corsAllowlistMiddleware(options: CorsAllowlistOptions): Middleware {
   const normalizedSet = new Set(
     options.allowedOrigins
-      .map((o) => o.trim().replace(/\/+$/, ''))
+      .map((o) => o.trim().replace(TRAILING_SLASHES_PATTERN, ''))
       .filter((o) => Boolean(o) && o !== '*'),
   );
   const methodsHeader = (options.allowedMethods ?? DEFAULT_METHODS).join(', ');
@@ -43,7 +44,7 @@ export function corsAllowlistMiddleware(options: CorsAllowlistOptions): Middlewa
 
   return async function _corsAllowlistMiddleware(event, next) {
     const rawOrigin = readHeaderCaseInsensitive(event.headers, 'origin');
-    const cleanOrigin = rawOrigin ? rawOrigin.replace(/\/+$/, '') : null;
+    const cleanOrigin = rawOrigin ? rawOrigin.replace(TRAILING_SLASHES_PATTERN, '') : null;
     const isAllowed = Boolean(cleanOrigin && normalizedSet.has(cleanOrigin));
 
     if (event.method.toUpperCase() === 'OPTIONS') {

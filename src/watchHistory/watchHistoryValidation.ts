@@ -1,3 +1,4 @@
+import { SAFE_IDENTIFIER_128_PATTERN } from '#src/constants/index';
 import { WatchHistoryError } from './WatchHistoryError.ts';
 import {
   DEFAULT_WATCH_HISTORY_POLICY,
@@ -7,8 +8,6 @@ import {
   type WatchHistoryPolicyConfig,
 } from './watchHistoryTypes.ts';
 
-const SAFE_IDENTIFIER_PATTERN = /^[a-zA-Z0-9._:-]{1,128}$/;
-
 /** Validates and normalizes an opaque identifier (accountId, profileId, mediaId, clientEventId). */
 export function assertValidIdentifier(value: unknown, field: string): string {
   if (typeof value !== 'string') {
@@ -16,7 +15,7 @@ export function assertValidIdentifier(value: unknown, field: string): string {
   }
 
   const trimmed = value.trim();
-  if (!SAFE_IDENTIFIER_PATTERN.test(trimmed)) {
+  if (!SAFE_IDENTIFIER_128_PATTERN.test(trimmed)) {
     throw new WatchHistoryError(
       WATCH_HISTORY_ERROR_CODES.INVALID_INPUT,
       `${field} must be 1-128 safe characters (alphanumeric, ., _, :, -).`,

@@ -1,3 +1,4 @@
+import { SAFE_IDENTIFIER_128_PATTERN } from '#src/constants/index';
 import { RECOMMENDATIONS_LIMITS, VARIANT_RANKING_WEIGHTS } from './constants.ts';
 import {
   RECOMMENDATIONS_ERROR_CODES,
@@ -9,12 +10,10 @@ import {
 import { isCatalogItem, isViewEvent } from './guards.ts';
 import { RecommendationsFeedError } from './RecommendationsFeedError.ts';
 
-const SAFE_ID_PATTERN = /^[a-zA-Z0-9._:-]{1,128}$/;
-
 /** Validates an identifier against safe bounded characters. */
 export function assertValidIdentifier(value: string, fieldName: string): string {
   const trimmed = value.trim();
-  if (!SAFE_ID_PATTERN.test(trimmed)) {
+  if (!SAFE_IDENTIFIER_128_PATTERN.test(trimmed)) {
     throw new RecommendationsFeedError(
       RECOMMENDATIONS_ERROR_CODES.INVALID_INPUT,
       `Invalid ${fieldName}: must be 1-128 characters matching [a-zA-Z0-9._:-].`,

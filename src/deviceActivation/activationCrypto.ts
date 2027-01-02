@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { WHITESPACE_RUN_PATTERN } from '#src/constants/index';
 import { SecurityDomainError } from '#src/errors/index';
 import {
   DEVICE_ACTIVATION_LIMITS,
@@ -42,7 +43,7 @@ export function normalizeAndHashFingerprint(
   rawFingerprint: string | Readonly<Record<string, unknown>>,
 ): DeviceFingerprintBinding {
   if (typeof rawFingerprint === 'string') {
-    const normalized = rawFingerprint.trim().replace(/\s+/g, ' ').toLowerCase();
+    const normalized = rawFingerprint.trim().replace(WHITESPACE_RUN_PATTERN, ' ').toLowerCase();
     if (!normalized || normalized.length > DEVICE_ACTIVATION_LIMITS.maxFingerprintLength) {
       throw new SecurityDomainError(
         'Invalid Request',
@@ -70,7 +71,7 @@ export function normalizeAndHashFingerprint(
     const value = rawFingerprint[key];
     if (value === undefined || value === null) continue;
     const normKey = key.trim().toLowerCase();
-    const normVal = String(value).trim().replace(/\s+/g, ' ').toLowerCase();
+    const normVal = String(value).trim().replace(WHITESPACE_RUN_PATTERN, ' ').toLowerCase();
     if (!normKey || !normVal) continue;
     normalizedEntries.push([normKey, normVal]);
   }

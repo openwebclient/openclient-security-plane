@@ -1,3 +1,4 @@
+import { SHA256_HEX_PATTERN } from '#src/constants/index';
 import {
   INGEST_INTAKE_ERROR_CODES,
   type IngestIntakeSubmitInput,
@@ -6,13 +7,12 @@ import { sha256Hex } from '#src/crypto/tokenUtils';
 import { CONTENT_TYPE_MAGIC_PREFIXES, INGEST_INTAKE_LIMITS } from './constants.ts';
 import { IngestIntakeError } from './IngestIntakeError.ts';
 
-const SHA256_HEX_REGEX = /^[a-f0-9]{64}$/;
 const SAFE_FILENAME_REGEX = /^[a-zA-Z0-9._-]+$/;
 
 /** Builds a content-addressed immutable S3 key (`assets/{sha256}/{filename}`). */
 export function buildContentAddressedObjectKey(checksumSha256: string, filename: string): string {
   const normalizedHash = checksumSha256.trim().toLowerCase();
-  if (!SHA256_HEX_REGEX.test(normalizedHash)) {
+  if (!SHA256_HEX_PATTERN.test(normalizedHash)) {
     throw new IngestIntakeError({
       code: INGEST_INTAKE_ERROR_CODES.INVALID_CHECKSUM,
       message: 'checksumSha256 must be a 64-character lowercase hexadecimal SHA-256 digest.',
@@ -38,7 +38,7 @@ export function buildContentAddressedObjectKey(checksumSha256: string, filename:
 /** Verifies that an object key matches the immutable `assets/{sha256}/{filename}` invariant. */
 export function verifyContentAddressedObjectKey(objectKey: string, checksumSha256: string): boolean {
   const normalizedHash = checksumSha256.trim().toLowerCase();
-  if (!SHA256_HEX_REGEX.test(normalizedHash)) return false;
+  if (!SHA256_HEX_PATTERN.test(normalizedHash)) return false;
 
   const prefix = `assets/${normalizedHash}/`;
   if (!objectKey.startsWith(prefix)) return false;
