@@ -1,3 +1,4 @@
+import { MS_PER_SECOND } from '#src/constants/time';
 import type { NormalizedRealtimeEvent, RealtimeEventKind } from './realtimeWssTypes.ts';
 
 const EVENTSUB_KIND_MAP = Object.freeze({
@@ -98,7 +99,7 @@ export class TokenBucketLimiter {
   constructor(capacity: number, refillPerSec: number, nowMs: number) {
     this.capacity = Math.max(1, capacity);
     this.tokens = this.capacity;
-    this.refillPerMs = Math.max(0.001, refillPerSec / 1000);
+    this.refillPerMs = Math.max(0.001, refillPerSec / MS_PER_SECOND);
     this.lastRefillMs = nowMs;
   }
 

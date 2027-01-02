@@ -1,3 +1,4 @@
+import { HTTP_STATUS } from './httpStatus.ts';
 import type { ApiResponseEnvelope, HttpResponse, SecurityAuditRecord } from '#src/types/event';
 
 /**
@@ -15,7 +16,7 @@ export const DEFAULT_SECURITY_HEADERS: Readonly<Record<string, string>> = Object
 export function createSuccessfulResponse<T>(
   message: string,
   data?: T,
-  statusCode = 200,
+  statusCode: number = HTTP_STATUS.OK,
   extraHeaders: Record<string, string> = {},
 ): HttpResponse<T> {
   const body: ApiResponseEnvelope<T> = data !== undefined
@@ -33,7 +34,7 @@ export function createSuccessfulResponse<T>(
 export function createFailedResponse(
   type: string,
   message: string,
-  statusCode = 400,
+  statusCode: number = HTTP_STATUS.BAD_REQUEST,
   errorCode?: string,
   retryAfterSeconds?: number,
 ): HttpResponse<{ errorCode: string; retryAfterSeconds?: number } | undefined> {

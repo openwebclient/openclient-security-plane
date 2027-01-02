@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { SECURITY_PLANE_CONFIG_DEFAULTS } from '#src/constants/configDefaults';
+import { HTTP_STATUS } from '#src/constants/httpStatus';
 import type { OttEdgeService } from './ottEdgeService.ts';
 
 /** Minimal HTTP request contract consumed by `createOttEdgeRouter` (Lambda v2 & local Node HTTP). */
@@ -36,7 +37,7 @@ export async function routeOttAuthRequest(
 ): Promise<OttEdgeResponse | null> {
   if (method === 'POST' && path === '/auth/v1/device/code') {
     const code = crypto.randomBytes(3).toString('hex').toUpperCase();
-    return buildOttJsonResponse(200, {
+    return buildOttJsonResponse(HTTP_STATUS.OK, {
       user_code: `${code.slice(0, 3)}-${code.slice(3)}`,
       device_code: `ott-dc-${crypto.randomBytes(12).toString('hex')}`,
       verification_uri: 'https://app.openclient.local/activate',
@@ -46,14 +47,14 @@ export async function routeOttAuthRequest(
 
   if (method === 'POST' && path === '/auth/v1/token') {
     try {
-      return buildOttJsonResponse(200, await service.issueTokens(body));
+      return buildOttJsonResponse(HTTP_STATUS.OK, await service.issueTokens(body));
     } catch {
-      return buildOttJsonResponse(401, { error: 'invalid_grant' });
+      return buildOttJsonResponse(HTTP_STATUS.UNAUTHORIZED, { error: 'invalid_grant' });
     }
   }
 
   if (method === 'POST' && path === '/auth/v1/revoke') {
-    return buildOttJsonResponse(200, { revoked: true });
+    return buildOttJsonResponse(HTTP_STATUS.OK, { revoked: true });
   }
 
   return null;
@@ -70,24 +71,24 @@ export async function routeOttProfileAndCatalog(
   const body = req.body ?? {};
 
   if (method === 'GET' && req.path === '/accounts/v1/me/multiprofiles') {
-    return buildOttJsonResponse(200, { profiles: await service.listProfiles(accountId) });
+    return buildOttJsonResponse(HTTP_STATUS.OK, { profiles: await service.listProfiles(accountId) });
   }
 
   if (method === 'POST' && req.path === '/accounts/v1/me/multiprofiles') {
     const created = await service.upsertProfile(accountId, body);
-    return buildOttJsonResponse(201, { ...created });
+    return buildOttJsonResponse(HTTP_STATUS.CREATED, { ...created });
   }
 
   const activateMatch = /^\/accounts\/v1\/me\/multiprofiles\/([^/]+)\/activate$/.exec(req.path);
   if (method === 'POST' && activateMatch?.[1]) {
-    return buildOttJsonResponse(200, { activeProfileId: decodeURIComponent(activateMatch[1]) });
+    return buildOttJsonResponse(HTTP_STATUS.OK, { activeProfileId: decodeURIComponent(activateMatch[1]) });
   }
 
   if (method === 'GET' && req.path === '/content/v2/discover/home_feed') {
     const items = await service.listCatalog();
     const continueWatching = await service.listWatchHistory(accountId, profileId);
 
-    return buildOttJsonResponse(200, {
+    return buildOttJsonResponse(HTTP_STATUS.OK, {
       hero: items[0] ?? null,
       continue_watching: continueWatching,
       next_up: items.slice(1),
@@ -98,7 +99,7 @@ export async function routeOttProfileAndCatalog(
   const objectMatch = /^\/content\/v2\/cms\/objects\/([^/]+)$/.exec(req.path);
   if (method === 'GET' && objectMatch?.[1]) {
     const item = await service.getCatalogItem(decodeURIComponent(objectMatch[1]));
-    return item ? buildOttJsonResponse(200, { ...item }) : buildOttJsonResponse(404, { error: 'not_found' });
+    return item ? buildOttJsonResponse(HTTP_STATUS.OK, { ...item }) : buildOttJsonResponse(HTTP_STATUS.NOT_FOUND, { error: 'not_found' });
   }
 
   return null;

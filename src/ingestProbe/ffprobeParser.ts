@@ -6,6 +6,7 @@ import {
   type IngestProbeLoudnessInfo,
   type ProbeResult,
 } from '#contracts/index';
+import { MS_PER_SECOND } from '#src/constants/time';
 import { createHash } from 'node:crypto';
 import { INGEST_PROBE_LIMITS } from './constants.ts';
 import { IngestProbeError } from './IngestProbeError.ts';
@@ -58,7 +59,7 @@ export function parseFfprobeOutput(
   const streams = sortedRawStreams.map(normalizeStream);
   const containerFormat = normalizeContainerFormat(rawOutput.format.format_name);
 
-  const durationMs = Math.max(1, Math.round(durationSec * 1000));
+  const durationMs = Math.max(1, Math.round(durationSec * MS_PER_SECOND));
   const roundedSize = Math.max(1, Math.round(fileSizeBytes));
   const formatBitrate = parsePositiveNumber(rawOutput.format.bit_rate);
   const probeId = `probe-${createHash('sha256').update(`${assetId}:${containerFormat}:${durationMs}:${roundedSize}`).digest('hex').slice(0, 16)}`;

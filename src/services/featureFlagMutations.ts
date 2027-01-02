@@ -1,4 +1,5 @@
 import { SECURITY_AUDIT_EVENTS } from '#src/constants/security';
+import { MS_PER_SECOND } from '#src/constants/time';
 import {
   FEATURE_FLAG_SCHEMA_VERSION,
   validateFeatureFlagInput,
@@ -46,7 +47,7 @@ export async function persistFeatureFlagUpsert(
   const action: FeatureFlagAuditAction = existing ? 'UPDATED' : 'CREATED';
   await appendFeatureAudit(store, 'flag', definition.flagKey, action, actor, version, now, `${action} flag v${version}`);
   emitAudit({
-    timestamp: new Date(now * 1000).toISOString(),
+    timestamp: new Date(now * MS_PER_SECOND).toISOString(),
     correlationId: `ff-${definition.flagKey}-v${version}`,
     eventType: SECURITY_AUDIT_EVENTS.FEATURE_FLAG_UPDATED,
     severity: 'INFO',
@@ -91,7 +92,7 @@ export async function persistRemoteConfigUpsert(
   const action: FeatureFlagAuditAction = existing ? 'UPDATED' : 'CREATED';
   await appendFeatureAudit(store, 'config', entry.configKey, action, actor, version, now, `${action} ${entry.releaseChannel} v${version}`);
   emitAudit({
-    timestamp: new Date(now * 1000).toISOString(),
+    timestamp: new Date(now * MS_PER_SECOND).toISOString(),
     correlationId: `rc-${entry.releaseChannel}-${entry.configKey}-v${version}`,
     eventType: SECURITY_AUDIT_EVENTS.REMOTE_CONFIG_UPDATED,
     severity: 'INFO',

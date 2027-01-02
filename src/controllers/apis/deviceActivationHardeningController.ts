@@ -1,4 +1,5 @@
 import { createFailedResponse, createSuccessfulResponse } from '#src/constants/envelopes';
+import { HTTP_STATUS } from '#src/constants/httpStatus';
 import type { SignedQrActivationToken } from '#src/deviceActivation/index';
 import type { RequestWithDependencies } from '#src/middleware/types';
 import type { HttpResponse } from '#src/types/event';
@@ -73,7 +74,7 @@ export async function startHardenedDeviceAuthController(event: RequestWithDepend
   const rawDeviceId = event.body?.['deviceId'];
   const deviceId = typeof rawDeviceId === 'string' ? rawDeviceId.trim() : '';
   if (!deviceId) {
-    return createFailedResponse('Invalid Request', 'Field "deviceId" is required.', 400);
+    return createFailedResponse('Invalid Request', 'Field "deviceId" is required.', HTTP_STATUS.BAD_REQUEST);
   }
 
   const rawClientClass = event.body?.['clientClass'];
@@ -89,14 +90,14 @@ export async function startHardenedDeviceAuthController(event: RequestWithDepend
     event.correlationId,
   );
 
-  return createSuccessfulResponse('Hardened device activation challenge created', result, 201);
+  return createSuccessfulResponse('Hardened device activation challenge created', result, HTTP_STATUS.CREATED);
 }
 
 /** Verifies and atomically consumes an ES256 signed QR activation payload (`POST /v1/device-auth/qr/verify`). */
 export async function verifyQrActivationController(event: RequestWithDependencies): Promise<HttpResponse> {
   const qrToken = parseSignedQrToken(event.body?.['qrToken']);
   if (!qrToken) {
-    return createFailedResponse('Invalid Request', 'Valid "qrToken" object is required.', 400);
+    return createFailedResponse('Invalid Request', 'Valid "qrToken" object is required.', HTTP_STATUS.BAD_REQUEST);
   }
 
   const result = await event.dependencies.deviceAuthService.verifyQrActivationToken(
@@ -108,7 +109,7 @@ export async function verifyQrActivationController(event: RequestWithDependencie
     event.correlationId,
   );
 
-  return createSuccessfulResponse('QR activation payload verified', result, 200);
+  return createSuccessfulResponse('QR activation payload verified', result, HTTP_STATUS.OK);
 }
 
 /** Explicitly revokes a pending or approved device activation challenge (`POST /v1/device-auth/revoke`). */
@@ -119,7 +120,7 @@ export async function revokeDeviceActivationController(event: RequestWithDepende
   const reason = typeof event.body?.['reason'] === 'string' ? event.body['reason'].trim() : undefined;
 
   if (!challengeId && !deviceCode && !userCode) {
-    return createFailedResponse('Invalid Request', 'One of "challengeId", "deviceCode", or "userCode" is required.', 400);
+    return createFailedResponse('Invalid Request', 'One of "challengeId", "deviceCode", or "userCode" is required.', HTTP_STATUS.BAD_REQUEST);
   }
 
   const result = await event.dependencies.deviceAuthService.revokeDeviceAuthorization(
@@ -133,17 +134,17 @@ export async function revokeDeviceActivationController(event: RequestWithDepende
     event.correlationId,
   );
 
-  return createSuccessfulResponse('Device activation challenge revoked', result, 200);
+  return createSuccessfulResponse('Device activation challenge revoked', result, HTTP_STATUS.OK);
 }
 
 /** Returns sanitized activation audit trail entries for a challenge (`GET /v1/device-auth/audit/{challengeId}`). */
 export async function getActivationAuditController(event: RequestWithDependencies): Promise<HttpResponse> {
   const challengeId = event.pathParams['challengeId']?.trim() ?? '';
   if (!challengeId) {
-    return createFailedResponse('Invalid Request', 'Path parameter "challengeId" is required.', 400);
+    return createFailedResponse('Invalid Request', 'Path parameter "challengeId" is required.', HTTP_STATUS.BAD_REQUEST);
   }
 
   const entries = await event.dependencies.deviceAuthService.getActivationAuditTrail(challengeId);
 
-  return createSuccessfulResponse('Activation audit trail', { challengeId, entries }, 200);
+  return createSuccessfulResponse('Activation audit trail', { challengeId, entries }, HTTP_STATUS.OK);
 }

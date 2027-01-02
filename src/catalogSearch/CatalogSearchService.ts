@@ -1,3 +1,4 @@
+import { MS_PER_SECOND } from '#src/constants/time';
 import type { SecurityAuditRecord } from '#src/types/event';
 import { CatalogSearchError } from './CatalogSearchError.ts';
 import { normalizeLocaleTag } from './catalogSearchLocale.ts';
@@ -53,7 +54,7 @@ export class CatalogSearchService {
     await this.backend.upsertItem(normalized);
 
     this.emitAudit({
-      timestamp: new Date(this.nowEpochSec() * 1000).toISOString(),
+      timestamp: new Date(this.nowEpochSec() * MS_PER_SECOND).toISOString(),
       correlationId: `cat-upsert-${normalized.itemId}`,
       eventType: CATALOG_SEARCH_AUDIT_EVENTS.ITEM_UPSERTED,
       severity: 'INFO',
@@ -98,7 +99,7 @@ export class CatalogSearchService {
 
     if (deleted) {
       this.emitAudit({
-        timestamp: new Date(this.nowEpochSec() * 1000).toISOString(),
+        timestamp: new Date(this.nowEpochSec() * MS_PER_SECOND).toISOString(),
         correlationId: `cat-del-${cleanItem}`,
         eventType: CATALOG_SEARCH_AUDIT_EVENTS.ITEM_DELETED,
         severity: 'INFO',

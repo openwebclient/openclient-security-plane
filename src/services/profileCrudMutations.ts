@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { SECURITY_AUDIT_EVENTS } from '#src/constants/security';
+import { MS_PER_SECOND } from '#src/constants/time';
 import { SecurityDomainError } from '#src/errors/index';
 import {
   hashProfilePin,
@@ -54,7 +55,7 @@ export async function createProfileRecord(
 
   await saveProfile(store, record);
   emitAudit({
-    timestamp: new Date(nowSec * 1000).toISOString(),
+    timestamp: new Date(nowSec * MS_PER_SECOND).toISOString(),
     correlationId: `profile-${profileId}`,
     eventType: SECURITY_AUDIT_EVENTS.PROFILE_CREATED,
     severity: 'INFO',
@@ -87,7 +88,7 @@ export async function updateProfileRecord(
 
   await saveProfile(store, updated);
   emitAudit({
-    timestamp: new Date(nowSec * 1000).toISOString(),
+    timestamp: new Date(nowSec * MS_PER_SECOND).toISOString(),
     correlationId: `profile-${profileId}`,
     eventType: SECURITY_AUDIT_EVENTS.PROFILE_UPDATED,
     severity: 'INFO',

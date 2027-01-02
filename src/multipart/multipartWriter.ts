@@ -1,3 +1,4 @@
+import { MS_PER_SECOND } from '#src/constants/time';
 import type { DocumentAndTtlKvStorePort } from '#src/ports/storagePort';
 import { partitionPayloadIntoChunks, toDocumentPk, validatePersistInput } from './chunking.ts';
 import {
@@ -52,7 +53,7 @@ export class MultipartDocumentWriter {
 
   constructor(options: MultipartDocumentWriterOptions) {
     this.store = options.store;
-    this.nowEpochSec = options.nowEpochSec ?? (() => Math.floor(Date.now() / 1000));
+    this.nowEpochSec = options.nowEpochSec ?? (() => Math.floor(Date.now() / MS_PER_SECOND));
     this.retryPolicy = options.retryPolicy ?? {};
   }
 

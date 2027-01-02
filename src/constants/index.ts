@@ -4,7 +4,9 @@ export {
   type ServiceCliFlag,
 } from './cli.ts';
 export { SECURITY_PLANE_CONFIG_DEFAULTS } from './configDefaults.ts';
+export { HTTP_STATUS, type HttpStatusCode } from './httpStatus.ts';
 export { INGEST_PROBE_STAGE_REQUIRED_FIELDS } from './ingest.ts';
+export { MS_PER_SECOND, TIME_CONSTANTS } from './time.ts';
 export {
   CRLF_PATTERN,
   EMAIL_ADDRESS_PATTERN,

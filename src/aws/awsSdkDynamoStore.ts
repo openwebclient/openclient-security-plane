@@ -1,3 +1,4 @@
+import { MS_PER_SECOND } from '#src/constants/time';
 import {
   DynamoConditionalCheckError,
   type DynamoDocumentStore,
@@ -52,7 +53,7 @@ export function createAwsSdkDynamoStore(options: AwsSdkDynamoStoreOptions): Dyna
   }
 
   const { tableName, transport } = options;
-  const nowEpochSec = options.nowEpochSec ?? (() => Math.floor(Date.now() / 1000));
+  const nowEpochSec = options.nowEpochSec ?? (() => Math.floor(Date.now() / MS_PER_SECOND));
 
   const isExpired = (record: DynamoRecord): boolean =>
     typeof record.ttl === 'number' && record.ttl <= nowEpochSec();

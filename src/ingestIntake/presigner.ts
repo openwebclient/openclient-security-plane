@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import type { PresignedUploadGrant } from '#contracts/index';
-import { TRAILING_SLASHES_PATTERN } from '#src/constants/index';
+import { MS_PER_SECOND, TRAILING_SLASHES_PATTERN } from '#src/constants/index';
 
 /** Parameters required to generate a constrained presigned upload grant. */
 export interface PresignUploadRequest {
@@ -25,7 +25,7 @@ export function createDeterministicPresigner(
 
   return {
     presignPut(request: PresignUploadRequest): PresignedUploadGrant {
-      const expiresAt = new Date(request.expiresAtEpochSec * 1000).toISOString();
+      const expiresAt = new Date(request.expiresAtEpochSec * MS_PER_SECOND).toISOString();
       const canonical = [
         'PUT',
         request.objectKey,

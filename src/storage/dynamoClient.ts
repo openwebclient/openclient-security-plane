@@ -1,3 +1,4 @@
+import { MS_PER_SECOND } from '#src/constants/time';
 import {
   ConditionalWriteConflictError,
   type DocumentAndTtlKvStorePort,
@@ -41,7 +42,7 @@ export interface DynamoDocumentStore extends DocumentAndTtlKvStorePort {
  * Creates a zero-dependency in-memory DynamoDB single-table emulator honoring
  * composite keys, conditional puts, and TTL expiration filtering.
  */
-export function createInMemoryDynamoStore(nowEpochSec: () => number = () => Math.floor(Date.now() / 1000)): DynamoDocumentStore {
+export function createInMemoryDynamoStore(nowEpochSec: () => number = () => Math.floor(Date.now() / MS_PER_SECOND)): DynamoDocumentStore {
   const table = new Map<string, DynamoRecord>();
 
   const toKey = (pk: string, sk: string): string => `${pk}\u0000${sk}`;

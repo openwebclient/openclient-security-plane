@@ -1,3 +1,4 @@
+import { MS_PER_SECOND } from '#src/constants/time';
 import type { DynamoDocumentStore } from '#src/storage/dynamoClient';
 import type { SecurityAuditRecord } from '#src/types/event';
 import { WatchHistoryError } from './WatchHistoryError.ts';
@@ -107,7 +108,7 @@ export class WatchHistoryService {
     const deletedCount = await deleteSingleWatchHistoryItem(this.store, cleanAccount, cleanProfile, cleanMedia);
 
     this.emitAudit({
-      timestamp: new Date(this.nowEpochSec() * 1000).toISOString(),
+      timestamp: new Date(this.nowEpochSec() * MS_PER_SECOND).toISOString(),
       correlationId: `wh-del-${cleanMedia}`,
       eventType: WATCH_HISTORY_AUDIT_EVENTS.HISTORY_DELETED,
       severity: 'INFO',
@@ -122,7 +123,7 @@ export class WatchHistoryService {
     const cleanProfile = assertValidIdentifier(profileId, 'profileId');
     const deletedCount = await deleteAllProfileWatchHistory(this.store, cleanAccount, cleanProfile);
     this.emitAudit({
-      timestamp: new Date(this.nowEpochSec() * 1000).toISOString(),
+      timestamp: new Date(this.nowEpochSec() * MS_PER_SECOND).toISOString(),
       correlationId: `wh-del-${cleanProfile}`,
       eventType: WATCH_HISTORY_AUDIT_EVENTS.HISTORY_DELETED,
       severity: 'INFO',

@@ -1,4 +1,5 @@
 import { createFailedResponse, createSuccessfulResponse } from '#src/constants/envelopes';
+import { HTTP_STATUS } from '#src/constants/httpStatus';
 import { isMaturityRating, MATURITY_RATINGS } from '#src/constants/security';
 import type { RequestWithDependencies } from '#src/middleware/types';
 import type { UserEntitlements } from '#src/types/domain';
@@ -28,7 +29,7 @@ export async function getJwksController(event: RequestWithDependencies): Promise
     ? await event.dependencies.crypto.getPublicJwks()
     : [await event.dependencies.crypto.getPublicJwk()];
 
-  return createSuccessfulResponse('JWKS public signing keys', { keys }, 200, {
+  return createSuccessfulResponse('JWKS public signing keys', { keys }, HTTP_STATUS.OK, {
     'cache-control': 'public, max-age=300',
   });
 }
@@ -41,7 +42,7 @@ export async function startDeviceAuthController(event: RequestWithDependencies):
   const clientClass = typeof rawClientClass === 'string' ? rawClientClass.trim() : 'smart-tv';
 
   if (!deviceId) {
-    return createFailedResponse('Invalid Request', 'Field "deviceId" is required.', 400);
+    return createFailedResponse('Invalid Request', 'Field "deviceId" is required.', HTTP_STATUS.BAD_REQUEST);
   }
 
   const result = await event.dependencies.deviceAuthService.startDeviceAuthorization(
@@ -50,7 +51,7 @@ export async function startDeviceAuthController(event: RequestWithDependencies):
     event.correlationId,
   );
 
-  return createSuccessfulResponse('Device activation code created', result, 201);
+  return createSuccessfulResponse('Device activation code created', result, HTTP_STATUS.CREATED);
 }
 
 /** Approves or denies a pending device activation challenge (`POST /v1/device-auth/approve`). */
@@ -62,7 +63,7 @@ export async function approveDeviceAuthController(event: RequestWithDependencies
   const approve = event.body?.['approve'] !== false;
 
   if (!userCode || !userId) {
-    return createFailedResponse('Invalid Request', 'Fields "userCode" and "userId" are required.', 400);
+    return createFailedResponse('Invalid Request', 'Fields "userCode" and "userId" are required.', HTTP_STATUS.BAD_REQUEST);
   }
 
   const entitlements = parseEntitlements(event.body?.['entitlements']);
@@ -75,7 +76,7 @@ export async function approveDeviceAuthController(event: RequestWithDependencies
     event.correlationId,
   );
 
-  return createSuccessfulResponse('Device activation updated', result, 200);
+  return createSuccessfulResponse('Device activation updated', result, HTTP_STATUS.OK);
 }
 
 /** Exchanges an approved device code for an OAuth 2.1 token pair (`POST /v1/device-auth/token`). */
@@ -83,7 +84,7 @@ export async function exchangeDeviceTokenController(event: RequestWithDependenci
   const rawDeviceCode = event.body?.['deviceCode'];
   const deviceCode = typeof rawDeviceCode === 'string' ? rawDeviceCode.trim() : '';
   if (!deviceCode) {
-    return createFailedResponse('Invalid Request', 'Field "deviceCode" is required.', 400);
+    return createFailedResponse('Invalid Request', 'Field "deviceCode" is required.', HTTP_STATUS.BAD_REQUEST);
   }
 
   const rawFingerprint = event.body?.['deviceFingerprint'];
@@ -109,7 +110,7 @@ export async function exchangeDeviceTokenController(event: RequestWithDependenci
     { deviceFingerprint, clientIp },
   );
 
-  return createSuccessfulResponse('Device tokens issued', tokens, 200);
+  return createSuccessfulResponse('Device tokens issued', tokens, HTTP_STATUS.OK);
 }
 
 /** Rotates a refresh token within its family with replay detection (`POST /v1/tokens/refresh`). */
@@ -120,7 +121,7 @@ export async function rotateRefreshTokenController(event: RequestWithDependencie
   const refreshToken = typeof rawRefreshToken === 'string' ? rawRefreshToken.trim() : '';
 
   if (!familyId || !refreshToken) {
-    return createFailedResponse('Invalid Request', 'Fields "familyId" and "refreshToken" are required.', 400);
+    return createFailedResponse('Invalid Request', 'Fields "familyId" and "refreshToken" are required.', HTTP_STATUS.BAD_REQUEST);
   }
 
   const tokens = await event.dependencies.deviceAuthService.rotateRefreshToken(
@@ -129,5 +130,5 @@ export async function rotateRefreshTokenController(event: RequestWithDependencie
     event.correlationId,
   );
 
-  return createSuccessfulResponse('Token pair rotated', tokens, 200);
+  return createSuccessfulResponse('Token pair rotated', tokens, HTTP_STATUS.OK);
 }

@@ -1,5 +1,6 @@
 import { createSecurityAuditRecord } from '#src/constants/envelopes';
 import { SECURITY_AUDIT_EVENTS, SECURITY_AUDIT_SEVERITIES, type SecurityAuditSeverity } from '#src/constants/security';
+import { MS_PER_SECOND } from '#src/constants/time';
 import type { KmsCryptoProvider } from '#src/crypto/kmsSigner';
 import {
   ACTIVATION_AUDIT_ACTIONS,
@@ -75,7 +76,7 @@ export async function recordActivationAudit(
     severity: params.severity,
     ...(params.clientIp ? { actorIpHash: hashIpAddress(params.clientIp) } : {}),
     ...(params.fingerprintHash ? { fingerprintHash: params.fingerprintHash } : {}),
-    timestamp: new Date(now * 1000).toISOString(),
+    timestamp: new Date(now * MS_PER_SECOND).toISOString(),
     correlationId: params.correlationId,
     ...(params.reason ? { reason: params.reason } : {}),
   };
