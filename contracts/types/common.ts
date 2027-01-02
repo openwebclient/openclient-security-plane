@@ -33,6 +33,12 @@ const CONTRACT_VALIDATION_ERROR_CODE_SET: ReadonlySet<unknown> = new Set(
 export const isContractValidationErrorCode = (value: unknown): value is ContractValidationErrorCode =>
   typeof value === 'string' && CONTRACT_VALIDATION_ERROR_CODE_SET.has(value);
 
+/** Canonical metadata descriptor coupling a contract error code to its HTTP status and default message. */
+export interface ContractErrorDescriptor {
+  readonly httpStatus: number;
+  readonly defaultMessage: string;
+}
+
 /** Single field-level schema validation failure detail. */
 export interface ValidationIssue {
   readonly path: string;

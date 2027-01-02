@@ -1,4 +1,5 @@
 export {
+  CONTRACT_VALIDATION_ERROR_REGISTRY,
   ContractValidationError,
   type ContractValidationErrorOptions,
 } from './errors/index.ts';
@@ -99,6 +100,7 @@ export {
   type BexErrorMetadata,
   type BexGateAction,
   type BexHttpStatus,
+  type ContractErrorDescriptor,
   type ContractErrorShape,
   type ContractValidationErrorCode,
   type CorpusFixtureSpec,

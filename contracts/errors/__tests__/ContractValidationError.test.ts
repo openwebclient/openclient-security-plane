@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { ContractValidationError } from '../ContractValidationError.ts';
+import { CONTRACT_VALIDATION_ERROR_CODES } from '../../types/index.ts';
+import {
+  CONTRACT_VALIDATION_ERROR_REGISTRY,
+  ContractValidationError,
+} from '../ContractValidationError.ts';
 
 describe('ContractValidationError', () => {
   it('captures typed metadata, hop, schemaVersion, and issues', () => {
@@ -32,5 +36,15 @@ describe('ContractValidationError', () => {
     assert.deepEqual(err.issues, []);
     assert.equal(err.schemaVersion, undefined);
     assert.equal(err.hop, undefined);
+    assert.equal(err.statusCode, 404);
+  });
+
+  it('derives defaultMessage and httpStatus from CONTRACT_VALIDATION_ERROR_REGISTRY', () => {
+    for (const code of Object.values(CONTRACT_VALIDATION_ERROR_CODES)) {
+      const descriptor = CONTRACT_VALIDATION_ERROR_REGISTRY[code];
+      const err = new ContractValidationError({ code, contractName: 'MediaAsset' });
+      assert.equal(err.statusCode, descriptor.httpStatus);
+      assert.equal(err.message, descriptor.defaultMessage);
+    }
   });
 });

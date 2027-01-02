@@ -22,3 +22,6 @@ export const CRLF_PATTERN = /\r\n/g;
 
 /** Global whitespace run pattern for normalizing device fingerprint strings. */
 export const WHITESPACE_RUN_PATTERN = /\s+/g;
+
+/** Case-insensitive audit record key pattern for redacting sensitive fields. */
+export const SENSITIVE_AUDIT_KEY_PATTERN = /token|secret|password|cookie|key/i;

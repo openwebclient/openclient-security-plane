@@ -16,6 +16,7 @@ export {
   type ExpectedGoldenArtifacts,
 } from './goldenComparator.ts';
 export {
+  INGEST_ACCEPTANCE_ERROR_REGISTRY,
   IngestAcceptanceError,
   type IngestAcceptanceErrorOptions,
   type IngestAcceptanceValidationIssue,
