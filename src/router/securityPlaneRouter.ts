@@ -1,4 +1,5 @@
 import { createFailedResponse, createSuccessfulResponse } from '#src/constants/envelopes';
+import { SECURITY_PLANE_ROUTE_PATHS } from '#src/constants/routes';
 import {
   approveDeviceAuthController,
   authorizePlaybackController,
@@ -53,9 +54,9 @@ interface RouteEntry {
 }
 
 const ROUTES: ReadonlyArray<RouteEntry> = [
-  { method: 'GET', openApiPath: '/healthz', pattern: /^\/healthz$/, paramNames: [], handler: async () => createSuccessfulResponse('ok', { status: 'healthy' }) },
-  { method: 'GET', openApiPath: '/.well-known/jwks.json', pattern: /^\/\.well-known\/jwks\.json$/, paramNames: [], handler: getJwksController },
-  { method: 'POST', openApiPath: '/v1/device-auth/start', pattern: /^\/v1\/device-auth\/start$/, paramNames: [], handler: startDeviceAuthController },
+  { method: 'GET', openApiPath: SECURITY_PLANE_ROUTE_PATHS.HEALTHZ, pattern: /^\/healthz$/, paramNames: [], handler: async () => createSuccessfulResponse('ok', { status: 'healthy' }) },
+  { method: 'GET', openApiPath: SECURITY_PLANE_ROUTE_PATHS.JWKS, pattern: /^\/\.well-known\/jwks\.json$/, paramNames: [], handler: getJwksController },
+  { method: 'POST', openApiPath: SECURITY_PLANE_ROUTE_PATHS.DEVICE_AUTH_START, pattern: /^\/v1\/device-auth\/start$/, paramNames: [], handler: startDeviceAuthController },
   { method: 'POST', openApiPath: '/v1/device-auth/hardened/start', pattern: /^\/v1\/device-auth\/hardened\/start$/, paramNames: [], handler: startHardenedDeviceAuthController },
   { method: 'POST', openApiPath: '/v1/device-auth/qr/verify', pattern: /^\/v1\/device-auth\/qr\/verify$/, paramNames: [], handler: verifyQrActivationController },
   { method: 'POST', openApiPath: '/v1/device-auth/revoke', pattern: /^\/v1\/device-auth\/revoke$/, paramNames: [], handler: revokeDeviceActivationController },

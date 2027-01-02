@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { SECURITY_PLANE_CONFIG_DEFAULTS } from '#src/constants/configDefaults';
 import type { CryptographicKmsPort, PublicJwk } from '#src/ports/kmsPort';
 
 export type { PublicJwk } from '#src/ports/kmsPort';
@@ -25,8 +26,8 @@ const GCM_TAG_BYTES = 16;
  * asymmetric signing and a separate AES-256-GCM key for vault envelope encryption.
  */
 export function createLocalKmsCryptoProvider(
-  signingKeyId = 'alias/openclient-jwt-signing',
-  vaultKeyId = 'alias/openclient-oauth-vault',
+  signingKeyId: string = SECURITY_PLANE_CONFIG_DEFAULTS.signingKeyId,
+  vaultKeyId: string = SECURITY_PLANE_CONFIG_DEFAULTS.vaultKeyId,
   options: LocalKmsCryptoOptions = {},
 ): KmsCryptoProvider {
   const { publicKey, privateKey } = crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' });

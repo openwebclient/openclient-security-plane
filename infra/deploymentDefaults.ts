@@ -1,9 +1,11 @@
+import { SECURITY_PLANE_CONFIG_DEFAULTS } from '#src/constants/configDefaults';
+
 /**
  * Composition-root deployment defaults for this repository.
  * Override any value via CDK `-c` context or environment variables where supported.
  */
 export const DEPLOYMENT_DEFAULTS = Object.freeze({
-  stage: 'dev',
+  stage: SECURITY_PLANE_CONFIG_DEFAULTS.stage,
   stackPrefix: 'openclient-security-plane',
   allowedBranch: 'main',
   githubOrg: 'openwebclient',
@@ -41,6 +43,6 @@ export const LAMBDA_FUNCTION_DEFAULTS = Object.freeze({
 
 /** Default shared Lambda environment identifiers for local/dev synthesis. */
 export const SHARED_LAMBDA_ENV_DEFAULTS = Object.freeze({
-  audience: 'openclient-media',
-  cloudfrontKeyPairId: 'KOPENCLIENTDEV',
+  audience: SECURITY_PLANE_CONFIG_DEFAULTS.audience,
+  cloudfrontKeyPairId: SECURITY_PLANE_CONFIG_DEFAULTS.cloudfrontKeyPairId,
 } as const);

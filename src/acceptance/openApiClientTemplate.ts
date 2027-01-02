@@ -1,3 +1,4 @@
+import { SECURITY_PLANE_ROUTE_PATHS } from '#src/constants/routes';
 import type { OpenApiOperationSpec } from './types.ts';
 
 /** Result of comparing OpenAPI 3.1 operations against registered router routes. */
@@ -105,10 +106,10 @@ export function createGeneratedAcceptanceClient(
   }
 
   return {
-    healthz: () => request('GET', '/healthz'),
-    getJwks: () => request('GET', '/.well-known/jwks.json'),
+    healthz: () => request('GET', SECURITY_PLANE_ROUTE_PATHS.HEALTHZ),
+    getJwks: () => request('GET', SECURITY_PLANE_ROUTE_PATHS.JWKS),
     getAcceptanceFloor: () => request('GET', '/v1/ops/acceptance/floor'),
-    startDeviceAuth: (deviceId: string) => request('POST', '/v1/device-auth/start', { deviceId }),
+    startDeviceAuth: (deviceId: string) => request('POST', SECURITY_PLANE_ROUTE_PATHS.DEVICE_AUTH_START, { deviceId }),
     authorizePlayback: (accessToken: string, assetId: string) => request('POST', '/v1/playback/authorize', { assetId }, accessToken),
   };
 }

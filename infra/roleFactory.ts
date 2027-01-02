@@ -2,6 +2,8 @@ import * as iam from 'aws-cdk-lib/aws-iam';
 import type { Construct } from 'constructs';
 import { buildDynamoPartitionPolicy, buildKmsScopedPolicy, createScopedLambdaRole } from './iamPolicies.ts';
 
+const KMS_SIGNING_KEY_ACTIONS = Object.freeze(['kms:Sign', 'kms:Verify', 'kms:GetPublicKey'] as const);
+
 /**
  * Resource ARNs injected when assembling per-function least-privilege Lambda roles.
  */
@@ -41,7 +43,7 @@ export function createSecurityPlaneRoles(scope: Construct, arns: SecurityPlaneRo
         ['dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:Query', 'dynamodb:DeleteItem'],
         ['DEVICE#*', 'USERCODE#*', 'TOKEN#*', 'RATE_LIMIT#*', 'QR_NONCE#*', 'ACTIVATION_AUDIT#*'],
       ),
-      buildKmsScopedPolicy(arns.signingKeyArn, ['kms:Sign', 'kms:Verify', 'kms:GetPublicKey']),
+      buildKmsScopedPolicy(arns.signingKeyArn, KMS_SIGNING_KEY_ACTIONS),
     ],
   });
 
@@ -54,7 +56,7 @@ export function createSecurityPlaneRoles(scope: Construct, arns: SecurityPlaneRo
         ['dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:Query', 'dynamodb:DeleteItem'],
         ['LEASE#*'],
       ),
-      buildKmsScopedPolicy(arns.signingKeyArn, ['kms:Sign', 'kms:Verify', 'kms:GetPublicKey']),
+      buildKmsScopedPolicy(arns.signingKeyArn, KMS_SIGNING_KEY_ACTIONS),
     ],
   });
 
@@ -94,7 +96,7 @@ export function createSecurityPlaneRoles(scope: Construct, arns: SecurityPlaneRo
         ['dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:Query', 'dynamodb:DeleteItem'],
         ['OTT_CATALOG#*', 'OTT_USER#*'],
       ),
-      buildKmsScopedPolicy(arns.signingKeyArn, ['kms:Sign', 'kms:Verify', 'kms:GetPublicKey']),
+      buildKmsScopedPolicy(arns.signingKeyArn, KMS_SIGNING_KEY_ACTIONS),
     ],
   });
 
@@ -113,7 +115,7 @@ export function createSecurityPlaneRoles(scope: Construct, arns: SecurityPlaneRo
         ['dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:Query'],
         ['FEATURE_FLAG#*', 'REMOTE_CONFIG#*', 'FEATURE_AUDIT#*'],
       ),
-      buildKmsScopedPolicy(arns.signingKeyArn, ['kms:Sign', 'kms:Verify', 'kms:GetPublicKey']),
+      buildKmsScopedPolicy(arns.signingKeyArn, KMS_SIGNING_KEY_ACTIONS),
     ],
   });
 
