@@ -1,3 +1,4 @@
+import { MS_PER_SECOND } from '#src/constants/time';
 import { createLocalKmsCryptoProvider } from '#src/crypto/kmsSigner';
 import { redactSensitiveFields } from '#src/crypto/tokenUtils';
 import { createInMemoryDynamoStore } from '#src/storage/dynamoClient';
@@ -70,7 +71,7 @@ export function createServices(
 ): SecurityPlaneServices {
   assertValidConfig(config);
 
-  const nowEpochSec = overrides.nowEpochSec ?? (() => Math.floor(Date.now() / 1000));
+  const nowEpochSec = overrides.nowEpochSec ?? (() => Math.floor(Date.now() / MS_PER_SECOND));
   const store = overrides.store ?? createInMemoryDynamoStore(nowEpochSec);
   const crypto = overrides.crypto ?? createLocalKmsCryptoProvider(config.signingKeyId, config.vaultKeyId);
   const upstreamOAuth = overrides.upstreamOAuth ?? DEFAULT_UPSTREAM_OAUTH;

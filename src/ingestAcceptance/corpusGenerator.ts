@@ -10,6 +10,7 @@ import {
   type ProbeResult,
   type TranscodeJob,
 } from '#contracts/index';
+import { MS_PER_SECOND } from '#src/constants/time';
 import { sha256Hex } from '../crypto/index.ts';
 import { DEFAULT_1080P_CORPUS_SPEC, validateCorpusSpec } from './corpusSpec.ts';
 import {
@@ -50,7 +51,7 @@ export function generateCorpusFixture(
     tenantId: spec.tenantId,
     sourceUri: `s3://ingest-source/${spec.tenantId}/${spec.fixtureId}/source.mp4`,
     contentType: 'video/mp4',
-    fileSizeBytes: Math.max(1024, Math.floor((spec.durationMs / 1000) * 650_000)),
+    fileSizeBytes: Math.max(1024, Math.floor((spec.durationMs / MS_PER_SECOND) * 650_000)),
     checksumSha256: sha256Hex(sourceSeed),
     createdAt: FIXED_CREATED_AT,
     title: spec.title,
@@ -103,7 +104,7 @@ export function generateCorpusFixture(
     profileId,
     name: `${spec.packagingFormat.toUpperCase()} Local Acceptance Profile`,
     format: spec.packagingFormat,
-    segmentDurationSeconds: SEGMENT_DURATION_MS / 1000,
+    segmentDurationSeconds: SEGMENT_DURATION_MS / MS_PER_SECOND,
     encryptionRequired: false,
     createdAt: FIXED_CREATED_AT,
   };

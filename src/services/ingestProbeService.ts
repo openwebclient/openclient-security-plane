@@ -10,6 +10,7 @@ import {
   type IngestProbeValidateResult,
 } from '#contracts/index';
 import { SECURITY_AUDIT_EVENTS } from '#src/constants/security';
+import { MS_PER_SECOND } from '#src/constants/time';
 import { INGEST_INTAKE_PARTITION_PREFIX } from '#src/ingestIntake/index';
 import {
   DEFAULT_INGEST_PROBE_POLICY,
@@ -73,7 +74,7 @@ export class IngestProbeService {
       throw new IngestProbeError({ code: INGEST_PROBE_ERROR_CODES.ASSET_NOT_READY, message: `Ingestion asset "${assetId}" is in status "${manifest.status}" and cannot be probed.` });
     }
 
-    const nowIso = new Date(this.nowEpochSec() * 1000).toISOString();
+    const nowIso = new Date(this.nowEpochSec() * MS_PER_SECOND).toISOString();
     const extraction = parseFfprobeOutput(rawInput.ffprobeOutput, assetId, nowIso, rawInput.loudness);
     const policy = rawInput.policy ? resolveIngestProbePolicy(rawInput.policy) : this.defaultPolicy;
     const violations = validateProbeAgainstPolicy(extraction, policy);

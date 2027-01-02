@@ -1,4 +1,5 @@
 import { createFailedResponse, createSuccessfulResponse } from '#src/constants/envelopes';
+import { HTTP_STATUS } from '#src/constants/httpStatus';
 import { IngestIntakeError } from '#src/ingestIntake/index';
 import type { RequestWithDependencies } from '#src/middleware/types';
 import type { HttpResponse } from '#src/types/event';
@@ -18,7 +19,7 @@ export async function submitIngestIntakeController(
   event: RequestWithDependencies,
 ): Promise<HttpResponse> {
   if (!event.body) {
-    return createFailedResponse('INGEST_INTAKE_INVALID_INPUT', 'JSON request body is required.', 400);
+    return createFailedResponse('INGEST_INTAKE_INVALID_INPUT', 'JSON request body is required.', HTTP_STATUS.BAD_REQUEST);
   }
 
   try {
@@ -26,7 +27,7 @@ export async function submitIngestIntakeController(
     return createSuccessfulResponse(
       result.deduplicated ? 'Ingestion intake deduplicated' : 'Ingestion intake accepted',
       result,
-      result.deduplicated ? 200 : 201,
+      result.deduplicated ? HTTP_STATUS.OK : HTTP_STATUS.CREATED,
     );
   } catch (err) {
     return mapIngestIntakeError(err);
@@ -40,7 +41,7 @@ export async function finalizeIngestIntakeController(
   event: RequestWithDependencies,
 ): Promise<HttpResponse> {
   if (!event.body) {
-    return createFailedResponse('INGEST_INTAKE_INVALID_INPUT', 'JSON request body is required.', 400);
+    return createFailedResponse('INGEST_INTAKE_INVALID_INPUT', 'JSON request body is required.', HTTP_STATUS.BAD_REQUEST);
   }
 
   const tenantId = event.pathParams['tenantId'] ?? '';
@@ -52,7 +53,7 @@ export async function finalizeIngestIntakeController(
       tenantId,
       assetId,
     });
-    return createSuccessfulResponse('Ingestion upload verified', result, 200);
+    return createSuccessfulResponse('Ingestion upload verified', result, HTTP_STATUS.OK);
   } catch (err) {
     return mapIngestIntakeError(err);
   }
@@ -67,15 +68,15 @@ export async function getIngestManifestController(
   const tenantId = event.pathParams['tenantId'] ?? '';
   const assetId = event.pathParams['assetId'] ?? '';
   if (!tenantId || !assetId) {
-    return createFailedResponse('INGEST_INTAKE_INVALID_INPUT', 'tenantId and assetId path parameters are required.', 400);
+    return createFailedResponse('INGEST_INTAKE_INVALID_INPUT', 'tenantId and assetId path parameters are required.', HTTP_STATUS.BAD_REQUEST);
   }
 
   const manifest = await event.dependencies.ingestIntakeService.getManifest(tenantId, assetId);
   if (!manifest) {
-    return createFailedResponse('INGEST_INTAKE_ASSET_NOT_FOUND', `Asset "${assetId}" not found.`, 404);
+    return createFailedResponse('INGEST_INTAKE_ASSET_NOT_FOUND', `Asset "${assetId}" not found.`, HTTP_STATUS.NOT_FOUND);
   }
 
-  return createSuccessfulResponse('Ingestion manifest retrieved', manifest, 200, {
+  return createSuccessfulResponse('Ingestion manifest retrieved', manifest, HTTP_STATUS.OK, {
     'cache-control': 'no-store',
   });
 }

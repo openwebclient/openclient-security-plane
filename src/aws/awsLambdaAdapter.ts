@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { HTTP_STATUS } from '#src/constants/httpStatus';
 import {
   handleTtlRefreshStreamController,
   type TtlRefreshBatchResult,
@@ -77,11 +78,12 @@ export function createHttpApiLambdaHandler(
       request = adaptApiGatewayV2Event(event);
     } catch (error: unknown) {
       const isTooLarge = error instanceof Error && error.name === PAYLOAD_TOO_LARGE_CODE;
+      const errorStatus = isTooLarge ? HTTP_STATUS.PAYLOAD_TOO_LARGE : HTTP_STATUS.BAD_REQUEST;
       return {
-        statusCode: isTooLarge ? 413 : 400,
+        statusCode: errorStatus,
         headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
         body: JSON.stringify({
-          code: isTooLarge ? 413 : 400,
+          code: errorStatus,
           type: isTooLarge ? 'Payload Too Large' : 'Invalid Request',
           message: isTooLarge ? 'Request body exceeds 64KB limit.' : 'Malformed JSON request body.',
         }),
@@ -90,7 +92,7 @@ export function createHttpApiLambdaHandler(
 
     const res = await route(request);
     const defaultHeaders: Record<string, string> =
-      res.statusCode >= 400
+      res.statusCode >= HTTP_STATUS.BAD_REQUEST
         ? { 'content-type': 'application/json', 'cache-control': 'no-store' }
         : { 'content-type': 'application/json' };
 

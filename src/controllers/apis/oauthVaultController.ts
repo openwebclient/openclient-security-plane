@@ -1,4 +1,5 @@
 import { createFailedResponse, createSuccessfulResponse } from '#src/constants/envelopes';
+import { HTTP_STATUS } from '#src/constants/httpStatus';
 import type { RequestWithDependencies } from '#src/middleware/types';
 import type { HttpResponse } from '#src/types/event';
 
@@ -21,7 +22,7 @@ export async function storeOAuthTokenController(event: RequestWithDependencies):
     return createFailedResponse(
       'Invalid Request',
       'Fields "provider", "userId", "accessToken", "refreshToken", and positive "expiresAtEpochSec" are required.',
-      400,
+      HTTP_STATUS.BAD_REQUEST,
     );
   }
 
@@ -31,7 +32,7 @@ export async function storeOAuthTokenController(event: RequestWithDependencies):
     event.correlationId,
   );
 
-  return createSuccessfulResponse('Partner OAuth credential encrypted and stored', status, 201);
+  return createSuccessfulResponse('Partner OAuth credential encrypted and stored', status, HTTP_STATUS.CREATED);
 }
 
 /** Returns non-secret partner OAuth vault connection metadata (`GET /v1/vault/tokens/{provider}/status`). */
@@ -40,10 +41,10 @@ export async function getOAuthStatusController(event: RequestWithDependencies): 
   const userId = event.query['userId'] ?? '';
 
   if (!provider || !userId) {
-    return createFailedResponse('Invalid Request', 'Parameters "provider" and "userId" are required.', 400);
+    return createFailedResponse('Invalid Request', 'Parameters "provider" and "userId" are required.', HTTP_STATUS.BAD_REQUEST);
   }
 
   const status = await event.dependencies.oauthVaultService.getPartnerStatus(userId, provider);
 
-  return createSuccessfulResponse('Partner OAuth vault status', status, 200);
+  return createSuccessfulResponse('Partner OAuth vault status', status, HTTP_STATUS.OK);
 }

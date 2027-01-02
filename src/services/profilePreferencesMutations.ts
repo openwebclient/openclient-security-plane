@@ -1,4 +1,5 @@
 import { BEX_CODES, MATURITY_RANK, SECURITY_AUDIT_EVENTS } from '#src/constants/security';
+import { MS_PER_SECOND } from '#src/constants/time';
 import { BusinessRestrictionError, SecurityDomainError } from '#src/errors/index';
 import {
   buildDefaultPreferences,
@@ -62,7 +63,7 @@ export async function updateProfilePinRecord(
   await saveProfile(store, updated);
 
   emitAudit({
-    timestamp: new Date(nowSec * 1000).toISOString(),
+    timestamp: new Date(nowSec * MS_PER_SECOND).toISOString(),
     correlationId: `profile-${profileId}`,
     eventType: SECURITY_AUDIT_EVENTS.PROFILE_PIN_UPDATED,
     severity: 'INFO',
@@ -132,7 +133,7 @@ export async function syncProfilePreferencesRecord(
 
   await savePreferences(store, next);
   emitAudit({
-    timestamp: new Date(nowSec * 1000).toISOString(),
+    timestamp: new Date(nowSec * MS_PER_SECOND).toISOString(),
     correlationId: `profile-${profileId}`,
     eventType: SECURITY_AUDIT_EVENTS.PROFILE_PREFERENCES_SYNCED,
     severity: 'INFO',

@@ -1,4 +1,5 @@
 import { createFailedResponse, createSuccessfulResponse } from '#src/constants/envelopes';
+import { HTTP_STATUS } from '#src/constants/httpStatus';
 import type { RequestWithDependencies } from '#src/middleware/types';
 import { OPS_SIGNALS_LIMITS } from '#src/services/opsSignalsService';
 import type { HttpResponse } from '#src/types/event';
@@ -15,7 +16,7 @@ export async function ingestOpsSignalsController(event: RequestWithDependencies)
   const body = event.body;
   const rawEvents = body?.['events'];
   if (!body || !Array.isArray(rawEvents)) {
-    return createFailedResponse('Invalid Request', 'Field "events" must be a JSON array.', 400);
+    return createFailedResponse('Invalid Request', 'Field "events" must be a JSON array.', HTTP_STATUS.BAD_REQUEST);
   }
 
   const approxBytes = Buffer.byteLength(JSON.stringify(body), 'utf8');
@@ -23,7 +24,7 @@ export async function ingestOpsSignalsController(event: RequestWithDependencies)
     return createFailedResponse(
       'Payload Too Large',
       `Signal batch exceeds ${OPS_SIGNALS_LIMITS.maxPayloadBytes} byte ceiling.`,
-      413,
+      HTTP_STATUS.PAYLOAD_TOO_LARGE,
     );
   }
 
@@ -38,7 +39,7 @@ export async function ingestOpsSignalsController(event: RequestWithDependencies)
     events: rawEvents.filter(isRecordEntry),
   });
 
-  return createSuccessfulResponse('Operational signals accepted', result, 202);
+  return createSuccessfulResponse('Operational signals accepted', result, HTTP_STATUS.ACCEPTED);
 }
 
 /**
@@ -47,7 +48,7 @@ export async function ingestOpsSignalsController(event: RequestWithDependencies)
 export async function getOpsSignalsSummaryController(event: RequestWithDependencies): Promise<HttpResponse> {
   const summary = event.dependencies.opsSignalsService.getSummary();
 
-  return createSuccessfulResponse('Operational signals summary', summary, 200, {
+  return createSuccessfulResponse('Operational signals summary', summary, HTTP_STATUS.OK, {
     'cache-control': 'no-store',
   });
 }

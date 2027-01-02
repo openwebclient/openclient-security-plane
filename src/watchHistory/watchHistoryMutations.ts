@@ -1,3 +1,4 @@
+import { MS_PER_SECOND } from '#src/constants/time';
 import type { DynamoDocumentStore } from '#src/storage/dynamoClient';
 import type { SecurityAuditRecord } from '#src/types/event';
 import { WatchHistoryError } from './WatchHistoryError.ts';
@@ -36,7 +37,7 @@ export async function executeRecordWatchProgress(
 
   await saveWatchHistoryItem(store, candidate);
   emitAudit({
-    timestamp: new Date(nowEpochSec * 1000).toISOString(),
+    timestamp: new Date(nowEpochSec * MS_PER_SECOND).toISOString(),
     correlationId: `wh-${clean.clientEventId}`,
     eventType: WATCH_HISTORY_AUDIT_EVENTS.PROGRESS_RECORDED,
     severity: 'INFO',
@@ -105,7 +106,7 @@ export async function executeBatchSync(
   }
 
   emitAudit({
-    timestamp: new Date(nowEpochSec() * 1000).toISOString(),
+    timestamp: new Date(nowEpochSec() * MS_PER_SECOND).toISOString(),
     correlationId: `wh-batch-${profileId}`,
     eventType: WATCH_HISTORY_AUDIT_EVENTS.BATCH_SYNCED,
     severity: rejected > 0 ? 'WARN' : 'INFO',

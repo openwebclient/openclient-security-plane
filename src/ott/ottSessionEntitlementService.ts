@@ -1,4 +1,6 @@
+import { HTTP_STATUS } from '#src/constants/httpStatus';
 import { BEX_CODES } from '#src/constants/security';
+import { MS_PER_SECOND } from '#src/constants/time';
 import type { KmsCryptoProvider } from '#src/crypto/kmsSigner';
 import { generateOpaqueToken, signJwt } from '#src/crypto/tokenUtils';
 import { BusinessRestrictionError, SecurityDomainError } from '#src/errors/index';
@@ -42,7 +44,7 @@ export class OttSessionEntitlementService {
     config: SecurityPlaneConfig,
     store: DynamoDocumentStore,
     cryptoProvider: KmsCryptoProvider,
-    nowEpochSec: () => number = () => Math.floor(Date.now() / 1000),
+    nowEpochSec: () => number = () => Math.floor(Date.now() / MS_PER_SECOND),
   ) {
     this.config = config;
     this.store = store;
@@ -122,7 +124,7 @@ export class OttSessionEntitlementService {
       : leases.find((lease) => lease.deviceId === deviceId && lease.itemId === itemId) ?? leases.find((lease) => lease.deviceId === deviceId);
 
     if (leaseId && !target) {
-      throw new SecurityDomainError('Not Found', 'LEASE_NOT_FOUND', 'Playback lease not found or expired.', 404);
+      throw new SecurityDomainError('Not Found', 'LEASE_NOT_FOUND', 'Playback lease not found or expired.', HTTP_STATUS.NOT_FOUND);
     }
     if (!target) {
       return { schemaVersion: '1.0.0', ok: true, itemId, leaseId: null, expiresAtEpochSec: null, activeStreams: leases.length };

@@ -1,3 +1,4 @@
+import { MS_PER_SECOND } from '#src/constants/time';
 import { AcceptanceValidationError } from './AcceptanceValidationError.ts';
 import type { FetchLike } from './openApiClientTemplate.ts';
 import type { LatencySummary } from './types.ts';
@@ -92,7 +93,7 @@ export async function runAcceptanceLoadProbe(options: LoadProbeOptions): Promise
   const workerCount = Math.min(options.concurrency, options.iterations);
   await Promise.all(Array.from({ length: workerCount }, () => worker()));
 
-  const totalSec = Math.max(0.001, (performance.now() - startedAt) / 1000);
+  const totalSec = Math.max(0.001, (performance.now() - startedAt) / MS_PER_SECOND);
   const percentiles = computeLatencyPercentiles(latenciesMs);
 
   return {

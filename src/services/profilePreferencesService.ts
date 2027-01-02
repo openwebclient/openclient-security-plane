@@ -1,4 +1,5 @@
 import { SECURITY_AUDIT_EVENTS } from '#src/constants/security';
+import { MS_PER_SECOND } from '#src/constants/time';
 import { SecurityDomainError } from '#src/errors/index';
 import {
   assertValidIdentifier,
@@ -70,7 +71,7 @@ export class ProfilePreferencesService {
     await requireProfile(this.store, cleanAccount, cleanProfile);
     await deleteProfileAndPrefs(this.store, cleanAccount, cleanProfile);
     this.emitAudit({
-      timestamp: new Date(this.nowEpochSec() * 1000).toISOString(),
+      timestamp: new Date(this.nowEpochSec() * MS_PER_SECOND).toISOString(),
       correlationId: `profile-${cleanProfile}`,
       eventType: SECURITY_AUDIT_EVENTS.PROFILE_DELETED,
       severity: 'INFO',
@@ -97,7 +98,7 @@ export class ProfilePreferencesService {
 
     const verified = verifyProfilePinHash(pin, existing.pinSalt, existing.pinHash);
     this.emitAudit({
-      timestamp: new Date(this.nowEpochSec() * 1000).toISOString(),
+      timestamp: new Date(this.nowEpochSec() * MS_PER_SECOND).toISOString(),
       correlationId: `profile-${cleanProfile}`,
       eventType: SECURITY_AUDIT_EVENTS.PROFILE_PIN_VERIFIED,
       severity: verified ? 'INFO' : 'WARN',

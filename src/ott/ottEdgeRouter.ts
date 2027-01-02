@@ -1,3 +1,4 @@
+import { HTTP_STATUS } from '#src/constants/httpStatus';
 import { SecurityDomainError } from '#src/errors/index';
 import type { DynamoDocumentStore } from '#src/storage/dynamoClient';
 import { withConcurrentStreamsLimiting } from './concurrentStreamsInterceptor.ts';
@@ -30,7 +31,7 @@ export function createOttEdgeRouter(
 
     const session = await service.verifySession(req.headers['authorization']);
     if (!session) {
-      return buildOttJsonResponse(401, { error: 'unauthorized' });
+      return buildOttJsonResponse(HTTP_STATUS.UNAUTHORIZED, { error: 'unauthorized' });
     }
 
     const accountId = session.accountId;
@@ -42,35 +43,35 @@ export function createOttEdgeRouter(
 
     if (method === 'GET' && req.path === '/content/v2/discover/watchlist') {
       const items = await service.listWatchlist(accountId, profileId);
-      return buildOttJsonResponse(200, { items, total: items.length });
+      return buildOttJsonResponse(HTTP_STATUS.OK, { items, total: items.length });
     }
 
     if (method === 'POST' && req.path === '/content/v2/discover/watchlist') {
       const contentId = String(body['content_id'] || '');
-      if (!contentId) return buildOttJsonResponse(400, { error: 'content_id_required' });
+      if (!contentId) return buildOttJsonResponse(HTTP_STATUS.BAD_REQUEST, { error: 'content_id_required' });
       await service.setWatchlistItem(accountId, profileId, contentId, true);
 
-      return buildOttJsonResponse(200, { content_id: contentId, saved: true });
+      return buildOttJsonResponse(HTTP_STATUS.OK, { content_id: contentId, saved: true });
     }
 
     const wlDelete = /^\/content\/v2\/discover\/watchlist\/([^/]+)$/.exec(req.path);
     if (method === 'DELETE' && wlDelete?.[1]) {
       await service.setWatchlistItem(accountId, profileId, decodeURIComponent(wlDelete[1]), false);
-      return buildOttJsonResponse(200, { removed: true });
+      return buildOttJsonResponse(HTTP_STATUS.OK, { removed: true });
     }
 
     if (method === 'GET' && req.path === '/content/v2/discover/watch-history') {
       const items = await service.listWatchHistory(accountId, profileId);
-      return buildOttJsonResponse(200, { items, total: items.length });
+      return buildOttJsonResponse(HTTP_STATUS.OK, { items, total: items.length });
     }
 
     const playMatch = /^\/playback\/v2\/([^/]+)\/play$/.exec(req.path);
     if (method === 'GET' && playMatch?.[1]) {
       const item = await service.getCatalogItem(decodeURIComponent(playMatch[1]));
-      if (!item) return buildOttJsonResponse(404, { error: 'item_not_found' });
+      if (!item) return buildOttJsonResponse(HTTP_STATUS.NOT_FOUND, { error: 'item_not_found' });
 
       return withConcurrentStreamsLimiting(req, session, profileId, item, service.entitlements, async ({ grant }) =>
-        buildOttJsonResponse(200, {
+        buildOttJsonResponse(HTTP_STATUS.OK, {
           url: item.streamUrl,
           format: item.format,
           token: grant.playbackToken,
@@ -93,7 +94,7 @@ export function createOttEdgeRouter(
         const hb = await service.entitlements.heartbeatSession(accountId, itemId, deviceId, leaseId);
         await service.recordPlayhead(accountId, profileId, itemId, Number(body['playhead'] || 0), String(body['state'] || 'playing'));
 
-        return buildOttJsonResponse(200, {
+        return buildOttJsonResponse(HTTP_STATUS.OK, {
           ok: true,
           itemId,
           lease_id: hb.leaseId,
@@ -116,7 +117,7 @@ export function createOttEdgeRouter(
         : req.query?.['lease_id'];
       const released = await service.entitlements.releaseSession(accountId, itemId, deviceId, leaseId);
 
-      return buildOttJsonResponse(200, {
+      return buildOttJsonResponse(HTTP_STATUS.OK, {
         released: released.released,
         itemId: released.itemId,
         active_streams: released.activeStreams,
@@ -128,6 +129,6 @@ export function createOttEdgeRouter(
       if (extended) return extended;
     }
 
-    return buildOttJsonResponse(404, { error: 'route_not_found' });
+    return buildOttJsonResponse(HTTP_STATUS.NOT_FOUND, { error: 'route_not_found' });
   };
 }

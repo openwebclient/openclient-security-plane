@@ -6,6 +6,7 @@ import {
   SECURITY_AUDIT_SEVERITIES,
   type SecurityAuditSeverity,
 } from '#src/constants/security';
+import { MS_PER_SECOND } from '#src/constants/time';
 import type { KmsCryptoProvider } from '#src/crypto/kmsSigner';
 import { buildCloudFrontSignedCookies, generateOpaqueToken, signJwt, verifyJwt } from '#src/crypto/tokenUtils';
 import { BusinessRestrictionError, SecurityDomainError } from '#src/errors/index';
@@ -120,7 +121,7 @@ export class PlaybackLeaseService {
 
   private audit(correlationId: string, eventType: string, severity: SecurityAuditSeverity, details: Record<string, unknown>): void {
     this.emitAudit(createSecurityAuditRecord({
-      timestamp: new Date(this.nowEpochSec() * 1000).toISOString(),
+      timestamp: new Date(this.nowEpochSec() * MS_PER_SECOND).toISOString(),
       correlationId,
       eventType,
       severity,

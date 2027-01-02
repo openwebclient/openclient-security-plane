@@ -6,6 +6,7 @@ import {
   type IngestUploadFinalizeResult,
 } from '#contracts/index';
 import { SECURITY_AUDIT_EVENTS } from '#src/constants/security';
+import { MS_PER_SECOND } from '#src/constants/time';
 import {
   buildContentAddressedObjectKey,
   computeDeterministicAssetId,
@@ -61,7 +62,7 @@ export class IngestIntakeService {
   async submitUpload(rawInput: unknown): Promise<IngestIntakeSubmitResult> {
     const input = validateIngestSubmitInput(rawInput, this.policy);
     const nowSec = this.nowEpochSec();
-    const nowIso = new Date(nowSec * 1000).toISOString();
+    const nowIso = new Date(nowSec * MS_PER_SECOND).toISOString();
     const requestDigest = computeSubmitRequestDigest(input);
     const idemPk = `${INGEST_INTAKE_PARTITION_PREFIX.IDEMPOTENCY}${input.tenantId}#${input.idempotencyKey}`;
 
@@ -134,7 +135,7 @@ export class IngestIntakeService {
       });
     }
 
-    const nowIso = new Date(this.nowEpochSec() * 1000).toISOString();
+    const nowIso = new Date(this.nowEpochSec() * MS_PER_SECOND).toISOString();
     const updated = await verifyAndFinalizeIngestManifest(this.store, manifest, input, nowIso, this.emitAudit);
 
     return { schemaVersion: INGEST_INTAKE_SCHEMA_VERSION, manifest: updated, verified: true };

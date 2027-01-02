@@ -4,6 +4,7 @@ import type {
   GoldenRungArtifact,
   GoldenSubtitleArtifact,
 } from '#contracts/index';
+import { MS_PER_SECOND } from '#src/constants/time';
 import { sha256Hex } from '../crypto/index.ts';
 
 export const SEGMENT_DURATION_MS = 6000;
@@ -19,12 +20,12 @@ export function buildGoldenRung(
   const lines = [
     '#EXTM3U',
     '#EXT-X-VERSION:6',
-    `#EXT-X-TARGETDURATION:${String(Math.ceil(SEGMENT_DURATION_MS / 1000))}`,
+    `#EXT-X-TARGETDURATION:${String(Math.ceil(SEGMENT_DURATION_MS / MS_PER_SECOND))}`,
     '#EXT-X-PLAYLIST-TYPE:VOD',
   ];
 
   for (let i = 0; i < segmentCount; i += 1) {
-    lines.push(`#EXTINF:${(SEGMENT_DURATION_MS / 1000).toFixed(3)},`);
+    lines.push(`#EXTINF:${(SEGMENT_DURATION_MS / MS_PER_SECOND).toFixed(3)},`);
     lines.push(`${fixtureId}/${renditionId}/seg_${String(i).padStart(4, '0')}.ts`);
   }
 

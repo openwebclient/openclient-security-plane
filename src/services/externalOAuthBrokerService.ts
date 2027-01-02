@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { SECURITY_PLANE_CONFIG_DEFAULTS } from '#src/constants/configDefaults';
 import { SECURITY_AUDIT_EVENTS } from '#src/constants/security';
+import { MS_PER_SECOND } from '#src/constants/time';
 import { generateOpaqueToken } from '#src/crypto/tokenUtils';
 import { SecurityDomainError } from '#src/errors/index';
 import type { DynamoDocumentStore } from '#src/storage/dynamoClient';
@@ -143,7 +144,7 @@ export class ExternalOAuthBrokerService {
       userId: input.userId, providerId: provider.providerId, deviceCode, intervalSec, expiresAtEpochSec,
     });
     this.emitAudit({
-      timestamp: new Date(this.nowEpochSec() * 1000).toISOString(), correlationId: input.correlationId,
+      timestamp: new Date(this.nowEpochSec() * MS_PER_SECOND).toISOString(), correlationId: input.correlationId,
       eventType: SECURITY_AUDIT_EVENTS.DEVICE_AUTH_STARTED, severity: 'INFO',
       details: { userId: input.userId, providerId: provider.providerId },
     });

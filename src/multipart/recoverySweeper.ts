@@ -1,3 +1,4 @@
+import { MS_PER_SECOND } from '#src/constants/time';
 import type { DocumentAndTtlKvStorePort } from '#src/ports/storagePort';
 import { toDocumentPk } from './chunking.ts';
 import { parseMultipartHeader, parseMultipartLease } from './recordParsers.ts';
@@ -25,7 +26,7 @@ function extractUploadIdFromChunkSk(sk: string): string | null {
 export async function sweepMultipartOrphans(
   store: DocumentAndTtlKvStorePort,
   options: RecoverySweepOptions,
-  nowEpochSec: () => number = () => Math.floor(Date.now() / 1000),
+  nowEpochSec: () => number = () => Math.floor(Date.now() / MS_PER_SECOND),
 ): Promise<RecoverySweepReport> {
   const dryRun = options.dryRun ?? false;
   const now = nowEpochSec();

@@ -1,4 +1,5 @@
 import { createFailedResponse, createSuccessfulResponse } from '#src/constants/envelopes';
+import { HTTP_STATUS } from '#src/constants/httpStatus';
 import { isMaturityRating, type MaturityRating } from '#src/constants/security';
 import type { RequestWithDependencies } from '#src/middleware/types';
 import type { HttpResponse } from '#src/types/event';
@@ -31,11 +32,11 @@ export async function authorizePlaybackController(event: RequestWithDependencies
   const mediaId = typeof rawMediaId === 'string' ? rawMediaId.trim() : '';
 
   if (!accessToken) {
-    return createFailedResponse('Unauthorized', 'Authorization Bearer token is required.', 401);
+    return createFailedResponse('Unauthorized', 'Authorization Bearer token is required.', HTTP_STATUS.UNAUTHORIZED);
   }
 
   if (!mediaId) {
-    return createFailedResponse('Invalid Request', 'Field "mediaId" is required.', 400);
+    return createFailedResponse('Invalid Request', 'Field "mediaId" is required.', HTTP_STATUS.BAD_REQUEST);
   }
 
   const maturityRating = parseMaturityRating(event.body?.['maturityRating']);
@@ -56,7 +57,7 @@ export async function authorizePlaybackController(event: RequestWithDependencies
     event.correlationId,
   );
 
-  return createSuccessfulResponse('Playback authorized', grant, 200);
+  return createSuccessfulResponse('Playback authorized', grant, HTTP_STATUS.OK);
 }
 
 /** Extends the TTL of an active playback concurrency lease (`POST /v1/playback/heartbeat`). */
@@ -67,12 +68,12 @@ export async function heartbeatLeaseController(event: RequestWithDependencies): 
   const leaseId = typeof rawLeaseId === 'string' ? rawLeaseId.trim() : '';
 
   if (!userId || !leaseId) {
-    return createFailedResponse('Invalid Request', 'Fields "userId" and "leaseId" are required.', 400);
+    return createFailedResponse('Invalid Request', 'Fields "userId" and "leaseId" are required.', HTTP_STATUS.BAD_REQUEST);
   }
 
   const result = await event.dependencies.playbackLeaseService.heartbeatLease(userId, leaseId);
 
-  return createSuccessfulResponse('Playback lease extended', result, 200);
+  return createSuccessfulResponse('Playback lease extended', result, HTTP_STATUS.OK);
 }
 
 /** Releases an active playback concurrency lease (`DELETE /v1/playback/leases/{leaseId}`). */
@@ -82,10 +83,10 @@ export async function releaseLeaseController(event: RequestWithDependencies): Pr
   const userId = event.query['userId'] ?? (typeof bodyUserId === 'string' ? bodyUserId : '');
 
   if (!leaseId || !userId) {
-    return createFailedResponse('Invalid Request', 'Parameters "leaseId" and "userId" are required.', 400);
+    return createFailedResponse('Invalid Request', 'Parameters "leaseId" and "userId" are required.', HTTP_STATUS.BAD_REQUEST);
   }
 
   await event.dependencies.playbackLeaseService.releaseLease(userId, leaseId);
 
-  return createSuccessfulResponse('Playback lease released', { leaseId, released: true }, 200);
+  return createSuccessfulResponse('Playback lease released', { leaseId, released: true }, HTTP_STATUS.OK);
 }

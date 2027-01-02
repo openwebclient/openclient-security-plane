@@ -1,3 +1,4 @@
+import { MS_PER_SECOND } from '#src/constants/time';
 import type { KmsCryptoProvider } from '#src/crypto/kmsSigner';
 import type { DynamoDocumentStore } from '#src/storage/dynamoClient';
 import type { SecurityPlaneConfig } from '#src/types/config';
@@ -35,7 +36,7 @@ export class OttEdgeService {
     config: SecurityPlaneConfig,
     store: DynamoDocumentStore,
     cryptoProvider: KmsCryptoProvider,
-    nowEpochSec: () => number = () => Math.floor(Date.now() / 1000),
+    nowEpochSec: () => number = () => Math.floor(Date.now() / MS_PER_SECOND),
   ) {
     this.config = config;
     this.store = store;
