@@ -2,6 +2,11 @@ import { TRAILING_SLASHES_PATTERN } from '#src/constants/index';
 import { SECURITY_PLANE_ROUTE_PATHS } from '#src/constants/routes';
 import type { OpenApiOperationSpec } from './types.ts';
 
+const OPENAPI_PATHS_HEADER_PATTERN = /^paths:\s*$/;
+const TOP_LEVEL_YAML_KEY_PATTERN = /^\S/;
+const OPENAPI_PATH_ENTRY_PATTERN = /^  (\/[^:\s]+):\s*$/;
+const OPENAPI_METHOD_ENTRY_PATTERN = /^    (get|post|put|patch|delete|head|options):\s*$/;
+
 /** Result of comparing OpenAPI 3.1 operations against registered router routes. */
 export interface OpenApiParityResult {
   readonly passed: boolean;
@@ -34,24 +39,24 @@ export function extractOpenApiOperations(yamlText: string): ReadonlyArray<OpenAp
   let inPaths = false;
 
   for (const line of yamlText.split('\n')) {
-    if (/^paths:\s*$/.test(line)) {
+    if (OPENAPI_PATHS_HEADER_PATTERN.test(line)) {
       inPaths = true;
       continue;
     }
-    if (inPaths && /^\S/.test(line)) {
+    if (inPaths && TOP_LEVEL_YAML_KEY_PATTERN.test(line)) {
       inPaths = false;
       currentPath = null;
       continue;
     }
     if (!inPaths) continue;
 
-    const pathMatch = line.match(/^  (\/[^:\s]+):\s*$/);
+    const pathMatch = line.match(OPENAPI_PATH_ENTRY_PATTERN);
     if (pathMatch) {
       currentPath = pathMatch[1] ?? null;
       continue;
     }
 
-    const methodMatch = line.match(/^    (get|post|put|patch|delete|head|options):\s*$/);
+    const methodMatch = line.match(OPENAPI_METHOD_ENTRY_PATTERN);
     if (methodMatch && methodMatch[1] && currentPath) {
       ops.push({ method: methodMatch[1].toUpperCase(), path: currentPath });
     }

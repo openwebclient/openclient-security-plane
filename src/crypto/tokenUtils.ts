@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { SENSITIVE_AUDIT_KEY_PATTERN } from '#src/constants/patterns';
 import { REDACTED_AUDIT_FIELDS } from '#src/constants/security';
 import type { KmsCryptoProvider } from './kmsSigner.ts';
 
@@ -135,7 +136,7 @@ export async function buildCloudFrontSignedCookies(
 export function redactSensitiveFields(input: AuditRecord): AuditRecord {
   const output: AuditRecord = {};
   for (const [key, value] of Object.entries(input)) {
-    if (REDACTED_AUDIT_FIELDS.has(key) || /token|secret|password|cookie|key/i.test(key)) {
+    if (REDACTED_AUDIT_FIELDS.has(key) || SENSITIVE_AUDIT_KEY_PATTERN.test(key)) {
       output[key] = '[REDACTED]';
     } else if (isPlainRecord(value)) {
       output[key] = redactSensitiveFields(value);

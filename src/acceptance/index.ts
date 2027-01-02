@@ -1,4 +1,5 @@
 export {
+  ACCEPTANCE_ERROR_REGISTRY,
   AcceptanceValidationError,
   type AcceptanceValidationErrorOptions,
   type AcceptanceValidationIssue,
@@ -26,7 +27,9 @@ export {
 } from './schema.ts';
 export { evaluateServiceAcceptance } from './serviceAcceptanceRunner.ts';
 export {
+  ACCEPTANCE_ERROR_CODES,
   ACCEPTANCE_SCHEMA_VERSION,
+  isAcceptanceErrorCode,
   type AcceptanceCheckCategory,
   type AcceptanceCheckResult,
   type AcceptanceErrorCode,

@@ -17,6 +17,7 @@ export {
   isContractValidationErrorCode,
   isJsonSchemaType,
   JSON_SCHEMA_TYPES,
+  type ContractErrorDescriptor,
   type ContractValidationErrorCode,
   type IngestContractName,
   type JsonSchemaDefinition,

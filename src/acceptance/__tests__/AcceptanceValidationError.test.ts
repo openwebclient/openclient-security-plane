@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { AcceptanceValidationError } from '../AcceptanceValidationError.ts';
+import {
+  ACCEPTANCE_ERROR_REGISTRY,
+  AcceptanceValidationError,
+} from '../AcceptanceValidationError.ts';
+import { ACCEPTANCE_ERROR_CODES, isAcceptanceErrorCode } from '../types.ts';
 
 describe('AcceptanceValidationError', () => {
   it('captures typed code, message, and optional validation issues', () => {
@@ -24,5 +28,18 @@ describe('AcceptanceValidationError', () => {
     });
 
     assert.deepEqual(err.issues, []);
+    assert.equal(err.statusCode, 400);
+  });
+
+  it('couples every ACCEPTANCE_ERROR_CODES entry in ACCEPTANCE_ERROR_REGISTRY and validates guard', () => {
+    for (const code of Object.values(ACCEPTANCE_ERROR_CODES)) {
+      assert.equal(isAcceptanceErrorCode(code), true);
+      const descriptor = ACCEPTANCE_ERROR_REGISTRY[code];
+      const err = new AcceptanceValidationError({ code });
+      assert.equal(err.statusCode, descriptor.httpStatus);
+      assert.equal(err.message, descriptor.defaultMessage);
+    }
+    assert.equal(isAcceptanceErrorCode('UNKNOWN_CODE'), false);
+    assert.equal(isAcceptanceErrorCode(42), false);
   });
 });
